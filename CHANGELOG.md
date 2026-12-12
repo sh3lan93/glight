@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.1.0]
+
+### ⚠️ Upgrade note
+
+- **CI that reads `.glight/results/` from the repository must read the files
+  the run writes instead.** Once `glight setup` has upgraded a workspace's
+  `.gitignore`, result files are no longer committed. Read the result files
+  `glight run` writes in the job, or upload them as artifacts.
+- **To upgrade, re-run `glight setup`.** It upgrades a `.glight/.gitignore`
+  you never edited. If you edited it, add the lines `results/` and
+  `memory/run-history.md` yourself.
+- **Files git already tracks stay tracked** until you untrack them:
+  `git rm -r --cached .glight/results .glight/memory/run-history.md`.
+
+### 🔄 Changed
+
+- **`glight setup` now ignores `results/` and `memory/run-history.md`**
+  ([#536](https://github.com/sh3lan93/glight/issues/536), part of
+  [#534](https://github.com/sh3lan93/glight/issues/534)). A result file holds
+  assertion `actual` text and captured variables read off the app's screen,
+  and `run-history.md` is harvested from results, so neither belongs in a
+  commit. `memory/app-knowledge.md` and `memory/preferences.md` stay
+  committed.
+
 ## [2.0.1]
 
 ### 🐛 Fixed

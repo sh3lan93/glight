@@ -128,7 +128,7 @@ Demonstrates handling of RecyclerView/ListViews, scrolling to elements, and sele
   "description": "User scrolls through a product list and selects an item to view details",
   "platform": "android",
   "app_package": "com.example.shop",
-  "metadata": { "app_version": "2.1.0", "environment": "staging" },
+  "metadata": { "app_version": "4.2.0", "environment": "staging" },
   "tags": ["navigation", "list", "scrolling"],
   "variables": {
     "product_price": { "type": "string", "description": "Price text captured from the product detail screen" }
