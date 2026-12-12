@@ -42,9 +42,6 @@ Demonstrates handling biometric authentication with Face ID and fallback to pass
   "app_package": "com.example.app",
   "metadata": { "app_version": "4.2.0", "environment": "staging" },
   "tags": ["authentication", "biometric", "face-id", "ios"],
-  "variables": {
-    "test_password": { "type": "string", "description": "Password used for the fallback authentication path", "value": "SecurePassword123!" }
-  },
   "preconditions": {
     "app_state": "logged_out",
     "notes": ["Start on the login screen with a biometric identity enrolled"]
@@ -57,7 +54,7 @@ Demonstrates handling biometric authentication with Face ID and fallback to pass
     { "id": "cancel_biometric", "action": "tap", "description": "Tap cancel on the biometric prompt to trigger the fallback", "target": "biometric prompt cancel button" },
     { "id": "wait_for_fallback", "action": "wait_for_element", "description": "Wait for the password input field to appear", "target": "password input field", "wait_config": { "type": "element_visible", "timeout_ms": 3000 } },
     { "id": "tap_password_field", "action": "tap", "description": "Tap the password input field", "target": "password input field" },
-    { "id": "enter_password", "action": "type", "description": "Enter the password for fallback authentication", "target": "password input field", "value": "SecurePassword123!" },
+    { "id": "enter_password", "action": "type", "description": "Enter the password for fallback authentication", "target": "password input field", "value": "${env.LOGIN_PASSWORD}" },
     { "id": "tap_login_button", "action": "tap", "description": "Tap the login button", "target": "login button" },
     { "id": "wait_for_dashboard", "action": "wait_for_element", "description": "Wait for the dashboard to load after password login", "target": "dashboard title", "wait_config": { "type": "element_visible", "timeout_ms": 5000 } }
   ],
@@ -65,7 +62,7 @@ Demonstrates handling biometric authentication with Face ID and fallback to pass
     { "id": "login_screen_loaded", "after_step": "wait_for_login_screen", "type": "element_exists", "description": "Login screen is displayed", "element_description": "login screen title" },
     { "id": "biometric_button_available", "after_step": "wait_for_login_screen", "type": "element_visible", "description": "Face ID button is available and visible", "element_description": "Face ID button", "expected_visible": true },
     { "id": "password_field_shown_after_cancel", "after_step": "wait_for_fallback", "type": "element_exists", "description": "Password input field appears after biometric cancel", "element_description": "password input field" },
-    { "id": "password_entered", "after_step": "enter_password", "type": "element_text", "description": "Password is entered in the field", "element_description": "password input field", "expected_value": "SecurePassword123!" },
+    { "id": "password_entered", "after_step": "enter_password", "type": "text_not_empty", "description": "Password is entered in the field", "element_description": "password input field" },
     { "id": "login_button_enabled", "after_step": "enter_password", "type": "element_state", "description": "Login button is enabled when the password is entered", "element_description": "login button", "state_property": "enabled" },
     { "id": "dashboard_accessible", "after_step": "wait_for_dashboard", "type": "screen_title", "description": "Dashboard is displayed after fallback login", "expected_text": "Dashboard" },
     { "id": "no_error_on_fallback", "after_step": "wait_for_dashboard", "type": "element_not_exists", "description": "No error message on successful fallback", "element_description": "error message banner" }

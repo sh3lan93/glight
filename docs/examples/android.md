@@ -73,7 +73,7 @@ A realistic login scenario demonstrating email validation, password entry, loadi
     { "id": "tap_email_field", "action": "tap", "description": "Tap on the email input field", "target": "email input field" },
     { "id": "enter_email", "action": "type", "description": "Enter the test user email address", "target": "email input field", "value": "testuser@example.com" },
     { "id": "tap_password_field", "action": "tap", "description": "Tap on the password input field", "target": "password input field" },
-    { "id": "enter_password", "action": "type", "description": "Enter the user password", "target": "password input field", "value": "SecurePassword123!" },
+    { "id": "enter_password", "action": "type", "description": "Enter the user password", "target": "password input field", "value": "${env.LOGIN_PASSWORD}" },
     { "id": "tap_login_button", "action": "tap", "description": "Tap the login button to submit the form", "target": "login button" },
     { "id": "wait_for_loading", "action": "wait_for_loading_complete", "description": "Wait for the loading animation to complete", "wait_config": { "type": "loading_complete", "indicator": "spinner", "timeout_ms": 10000 } },
     { "id": "verify_dashboard_reached", "action": "wait_for_element", "description": "Verify the dashboard screen is displayed", "target": "dashboard screen title", "wait_config": { "type": "element_visible", "timeout_ms": 5000 } }
@@ -99,7 +99,7 @@ A realistic login scenario demonstrating email validation, password entry, loadi
 
 ### Adaptation Tips
 
-- Change email/password credentials for different test accounts
+- Set `LOGIN_PASSWORD` to the password of each test account; the scenario reads it with `${env.LOGIN_PASSWORD}`
 - Modify timeout values based on network speed
 - Add additional assertions for custom dashboard elements
 - Capture dynamic values (like the dashboard title) into declared `variables`
@@ -385,7 +385,7 @@ Demonstrates verification of error states, network errors, and validation error 
 
 When adapting these examples:
 
-1. **Use realistic test data** — Replace placeholder values with actual test account credentials
+1. **Use realistic test data** — Use real test accounts, and keep their passwords in environment variables read with `${env.NAME}`, never in the scenario
 2. **Set appropriate timeouts** — Consider network speed and device performance
 3. **Handle loading states** — Always wait for loading indicators to complete
 4. **Verify in layers** — Use multiple assertions to catch different issues

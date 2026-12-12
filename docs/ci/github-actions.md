@@ -123,6 +123,21 @@ glight run .glight/scenarios/login.json --update-references
 
 Then commit the images under `.glight/screenshots/reference/`. A `glight setup` workspace from 0.40.3 or later tracks that directory and ignores the rest of `screenshots/`. A missing baseline is not a failure; it returns `needs_agent`, which is still exit `7` in CI.
 
+## Secrets
+
+A scenario that signs in reads its password with `${env.NAME}` ([schema](../reference/schema.md#environment-variables-envname)). Map the repository secret into the step that runs `glight`, here the emulator step of the workflow above:
+
+```yaml
+      - name: Run the suite on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          LOGIN_PASSWORD: ${{ secrets.LOGIN_PASSWORD }}
+        with:
+          # ... as above
+```
+
+An unset or empty variable fails the step that reads it. A pull request from a fork gets no repository secrets, so on such a run those steps fail. `glight` writes each value as `***` in the result file, the JUnit and HTML reports and the run output.
+
 ## Reports
 
 `--junit <path>` writes a JUnit XML report for the run or suite. Every assertion and every step becomes a test case. A `needs_agent` assertion, a skipped step, or a status the schema does not know appears as `<skipped>`, never as a pass. A failed step's screenshot, and a failed `screenshot_match`'s actual, reference, and diff images, are `[[ATTACHMENT|<path>]]` lines that GitLab, Jenkins, and Allure read. Archive `.glight/screenshots/` with the report so those paths resolve.

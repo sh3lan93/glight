@@ -81,7 +81,7 @@ This launches the generate workflow. Describe what you want to test:
 
 Example prompt:
 
-> "Test the login flow: 1) Launch the app, 2) Tap the login button, 3) Enter email 'test@example.com', 4) Enter password 'password123', 5) Tap Sign In, 6) Wait for home screen to load, 7) Verify welcome message appears"
+> "Test the login flow: 1) Launch the app, 2) Tap the login button, 3) Enter email 'test@example.com', 4) Enter the password from LOGIN_PASSWORD, 5) Tap Sign In, 6) Wait for home screen to load, 7) Verify welcome message appears"
 
 The agent drives the app through `glight` verbs and writes a complete test scenario in JSON, including:
 

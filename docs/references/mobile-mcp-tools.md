@@ -23,7 +23,7 @@ takes a `device` id, which `glight` injects for you.
 | `launch_app`      | `glight launch`          | `mobile_terminate_app` + `mobile_launch_app` | Restart the app on the connected device so it opens on its initial screen; with `"cold": false` (`glight launch --resume`) only `mobile_launch_app` runs, bringing a running app to the front |
 | (stop app)        | `glight terminate`       | `mobile_terminate_app`                       | Stop a running app; also the first half of `glight launch`'s cold start |
 | `tap`             | `glight tap`             | `mobile_click_on_screen_at_coordinates`      | Tap on screen at specific coordinates |
-| `type`            | `glight type <text>`     | `mobile_type_keys`                           | Type text into focused input field |
+| `type`            | `glight type <text>` or `glight type --env <NAME>` | `mobile_type_keys`                           | Type text into focused input field |
 | `swipe`           | `glight swipe`           | `mobile_swipe_on_screen`                     | Swipe in a direction (up, down, left, right) |
 | `press_button`    | `glight press <button>`  | `mobile_press_button`                        | Press hardware/system buttons (back, home) |
 | `wait`            | (use delay/polling)     | (use delay/polling)                          | Wait for a condition or duration |

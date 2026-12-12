@@ -58,7 +58,7 @@ These verbs drive the screen. Each accepts `--device <id>` to target a specific 
 | `glight elements` | List the platform-agnostic UI elements currently on screen |
 | `glight screenshot <path>` | Save a screenshot to `<path>` |
 | `glight tap --at <x,y>` | Tap at absolute coordinates |
-| `glight type <text>` | Type text into the focused element |
+| `glight type <text>` / `glight type --env <NAME>` | Type text into the focused element. With `--env NAME`, type the value of environment variable `NAME` instead, so a password or token never appears on the command line or in the output; the envelope is `{typed, env}` (`typed` is the length). Pass exactly one of `<text>` and `--env`; an unset or empty variable fails `invalid_input` (exit `3`) naming the variable, before any device is reached. Record the step as `"value": "${env.NAME}"` ([schema](schema.md#environment-variables-envname)) **(`--env` new in 2.2.0)** |
 | `glight swipe --direction <up\|down\|left\|right>` | Swipe in a cardinal direction |
 | `glight press <button>` | Press a hardware button (`BACK`, `HOME`, `ENTER`, …) or a semantic action |
 | `glight long-press --at <x,y> [--duration <ms>]` | Long-press at coordinates **(new in 0.21.0)**; `--duration` defaults to 1000 ms (since 0.40.7) and `data.duration` reports the value used |
@@ -221,7 +221,7 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
     A file is invalid when it is not valid JSON, fails the subscenario schema, has a `subscenario_id` other than its file name, has blocking warnings, has a file name that is not a subscenario id, or is a link. The entry carries the message and hint only: where the hint points at `data.errors` or `data.warnings`, run `glight validate <file>` on the file to see them. A `subscenarios/` directory that is itself a link is refused with `environment` (exit `5`), as every workspace read is, and nothing is listed.
 
 !!! note "`validate` and replay warnings"
-    Schema-valid is not the same as replayable, so `validate` also reports replay warnings in `data.warnings`, with a summarising `hint`. A scenario with nothing to report gets the bare `{"valid": true}`.
+    Schema-valid is not the same as replayable, so `validate` also reports replay warnings in `data.warnings`, with a summarising `hint`. A scenario with nothing to report gets `{"valid": true, "env_missing": []}`.
 
     Every warning has the shape `{code, action, path, message}`, plus `step_id` for steps. `path` is `steps[N]` (nested steps read `steps[N].sub_steps[M]`), `preconditions.device_actions[N]`, or `assertions[N]`; an assertion warning carries `assertion_id` instead of `step_id` and has no `action`. Warnings are listed in document order (steps, then preconditions, then assertions), and the `hint` counts them per code, for example `N step(s) leave an optional field unset; set it explicitly — see data.warnings`.
 
@@ -244,6 +244,8 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 
     Under `--strict`, a blocking warning fails `validate` with exit code 3 and the error message `scenario cannot replay unattended; see data.warnings`.
 
+    **Environment references.** `data.env_missing` (new in 2.2.0) lists, sorted, each environment variable the document reads with [`${env.NAME}`](schema.md#environment-variables-envname) (a called subscenario's included) that is unset or empty in the shell running `validate`; `[]` when none. It never fails `validate`, with or without `--strict`, and it carries names only, never values. A text starting `${env.` that is not a well-formed reference fails `validate` with `invalid_input` (exit `3`), the message `scenario has malformed environment references` (`subscenario …` for a subscenario file) and one entry per bad reference in `data.errors`, whatever `--strict` says; `glight run` and `glight suite` refuse such a scenario the same way.
+
     **A subscenario file** (one with a `subscenario_id` and no `scenario_id`) is checked against the subscenario schema, then its file name must be `<subscenario_id>.json`, then its steps and assertions get the same warnings as a scenario's (a step or assertion may read any name declared in its `inputs`, `variables` or `outputs`), plus three of its own, all blocking:
 
     | Code | Trigger |
@@ -252,7 +254,7 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
     | `name_clash` | A name declared in more than one of `inputs`, `variables` and `outputs`; reported at each repeat after the first, `path` `<block>.<name>`. |
     | `capture_into_input` | A step's `capture_to`, or a call's `outputs` mapping, names an input that is not also a variable or an output, overwriting the caller's value; the message names the field (`capture_to` or `outputs.<output>`). |
 
-    A subscenario has no `--strict` mode to opt into, so `--strict` changes nothing for one: any blocking warning fails `validate` with exit code 3, the error message `subscenario has blocking findings; see data.warnings` and `data.valid: false`, and advisory ones come back on a success. A valid subscenario answers `{"valid": true, "kind": "subscenario"}`, plus `warnings` when there are advisory ones. A schema error fails with `subscenario failed schema validation` and `data.errors`, and a file name that does not match the id fails with `invalid_input` naming both.
+    A subscenario has no `--strict` mode to opt into, so `--strict` changes nothing for one: any blocking warning fails `validate` with exit code 3, the error message `subscenario has blocking findings; see data.warnings` and `data.valid: false`, and advisory ones come back on a success. A valid subscenario answers `{"valid": true, "kind": "subscenario", "env_missing": [...]}`, plus `warnings` when there are advisory ones. A schema error fails with `subscenario failed schema validation` and `data.errors`, and a file name that does not match the id fails with `invalid_input` naming both.
 
 <a id="validate-expanded"></a>
 

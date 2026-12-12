@@ -180,6 +180,14 @@ Intelligent observations detected during execution using observer traits:
 - **flakiness** — Timing issues, intermittent failures, or performance anomalies. Examples: "Step took 3.5s instead of typical 1.2s", "Loading indicator still visible on first attempt"
 - **state_context** — Device/environment context that may affect test reliability. Examples: "Network was slow (3G detected)", "Device has low memory (512MB free)"
 
+### Secrets read from the environment
+
+`glight run` (and `glight suite`) writes every value a scenario read with [`${env.NAME}`](schema.md#environment-variables-envname) as `***`, wherever it would appear: in any string of the result file (`error_message`, observation messages, assertion `expected`, `actual` and `message`, `captured_variables`), and so in the JUnit and HTML reports, `glight result export`, `memory/run-history.md`, and the `data.failures`, `error` and `hint` of the run's output (`--human` included). The value is masked in place: no field is added or removed, so the schema does not change. Every occurrence of the value is masked, including inside a longer string or a value captured from the screen, and short values are masked too.
+
+The device engine's log (`.glight/.session/daemon.log`) masks all typed text, whether or not it came from the environment, and a failed type call records no message in `.glight/.logs/daemon.ndjson`. If you set `LOG_FILE` for the engine yourself, that file is written by the engine unfiltered; `glight` never sets it.
+
+Text an agent records itself with `glight result add-step` or `add-assertion` is stored as given; an agent that types secrets with `glight type --env` never holds the value. Screenshots are not masked; a password field already hides its text on screen.
+
 ## Field Validation Rules
 
 - **run_id** — Must match pattern `^run_\d{8}_\d{6}$` (format: run_YYYYMMDD_HHMMSS)

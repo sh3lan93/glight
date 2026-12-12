@@ -300,35 +300,30 @@ In **platform-aware** mode, generate a scenario on each platform separately and 
 
 ### How do I parameterize tests (different data)?
 
-**Answer:** Use the `variables` section in scenarios:
+**Answer:** Read the data from environment variables with `${env.NAME}`. Any step `value` or `target`, assertion text field or subscenario `with` value can read one:
 
 ```json
 {
-  "variables": {
-    "test_email": {
-      "type": "string",
-      "description": "Email used to log in",
-      "value": "user@example.com"
-    },
-    "test_password": {
-      "type": "string",
-      "description": "Password used to log in",
-      "value": "SecurePassword123"
-    }
-  },
   "steps": [
     {
       "id": "enter_email",
       "action": "type",
       "target": "email_input",
-      "value": "{{test_email}}",
+      "value": "${env.TEST_EMAIL}",
       "description": "Type the test email into the email field"
+    },
+    {
+      "id": "enter_password",
+      "action": "type",
+      "target": "password_input",
+      "value": "${env.TEST_PASSWORD}",
+      "description": "Type the test password into the password field"
     }
   ]
 }
 ```
 
-For running with different values, manually edit the JSON or wire the values in from your CI pipeline.
+Run the same scenario with different values by exporting different values (`TEST_EMAIL=qa2@example.com glight run ...`), or set them from your CI secrets. An unset or empty variable fails the step that reads it, and every value read this way is written as `***` in results and reports. Values the app shows at run time go in the `variables` block instead, captured with a `capture_value` step.
 
 ### How do I reuse the same steps in several scenarios?
 
