@@ -37,12 +37,14 @@ This creates:
 .glight/
 ├── scenarios/      # generated test JSON files
 ├── screenshots/    # reference + execution screenshots
-├── results/        # execution result reports
+├── results/        # execution result reports (git-ignored)
 ├── memory/         # cross-session memory (run-history, app-knowledge, preferences)
 └── config.json     # project configuration (starter skeleton)
 ```
 
 Alongside `scenarios/`, `screenshots/`, and `results/`, setup also scaffolds a `memory/` subdirectory. This is where `glight` keeps cross-session memory so your agent gets smarter about *this* app over time — run history auto-harvested on `result finalize`, plus agent-authored app-knowledge and preferences.
+
+Setup also writes `.glight/.gitignore`. It ignores `results/` and `memory/run-history.md`, which hold values read off the app's screen, along with session state, logs and run screenshots; `scenarios/`, `config.json`, the reference screenshots and the other memory files stay tracked.
 
 The starter `config.json` written on first run:
 

@@ -553,6 +553,8 @@ The suite exits with the strongest outcome among its scenarios: `6` if any faile
 
 The recipe assumes the `.glight/` workspace (`config.json` and `scenarios/`) is committed to your repository, so CI needs neither `glight init` nor `glight setup`. `glight run` fails with an `environment` error when it finds no workspace.
 
+Since 2.1.0, the `.glight/.gitignore` that `glight setup` writes also ignores `results/` and `memory/run-history.md`, because both hold values read off the app's screen (assertion `actual` text, captured variables). CI must read or upload the result files the run writes, not result files from the repository. Re-running `glight setup` upgrades a `.gitignore` you never edited; if you edited it, add the lines `results/` and `memory/run-history.md` yourself. Files git already tracks stay tracked until you untrack them with `git rm -r --cached .glight/results .glight/memory/run-history.md`.
+
 **Exit codes of `glight run`:**
 
 | Exit code | Meaning | In CI |
@@ -574,7 +576,7 @@ No separate status parsing is needed: the result file and the reports are writte
 - Failure screenshots are attached: a failed step's screenshot and a failed `screenshot_match`'s actual, reference and diff images are `[[ATTACHMENT|<path>]]` lines in the test case's `<system-out>`, which GitLab, Jenkins (JUnit Attachments plugin) and Allure read. The paths are the ones in the result file, so archive `.glight/screenshots/` with the report
 - The HTML report is for a person: open it from the build's artifacts to see every step and assertion, with the screenshots embedded in the file, so it needs nothing else archived beside it. An assertion left `needs_agent` shows as pending, never as passed. See [the HTML report](reference/cli-verbs.md#result-export-and-html)
 - A scenario's [`tags`](reference/schema.md) are the suite's `tags` property (for example `smoke,p0`); use a tag to map a scenario to a case id in your test management tool
-- Archive `.glight/results/` and the reports as CI artifacts, also when the run fails
+- Archive `.glight/results/` and the reports as CI artifacts, also when the run fails: the results are git-ignored, so the artifact is the only copy the job keeps
 - Leave `--human` off: the default JSON envelope is machine-readable
 - Pass `--app-version` and `--environment` to record them in the result and the JUnit report; the device model and OS level are recorded for you
 - To re-render a report from result files that already exist, use `glight result export --run-id <id> --format junit --out <path>` (or `--format html`)

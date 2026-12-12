@@ -74,10 +74,12 @@ function safeVerbToken(verb) {
 // .glight/screenshots/<runId>/<verb>-<ts>.png.
 //
 // Under screenshots/, NOT results/<run_id>/screenshots/ which the execute guide
-// uses for agent-directed captures, because `glight setup` writes
-// .glight/.gitignore covering `screenshots/` and not the results tree.
-// A photograph of a failing app is precisely the artifact that must not ride
-// into a user's commit on a `git add -A`.
+// uses for agent-directed captures. Every .glight/.gitignore body `glight
+// setup` has shipped ignores screenshots/<runId>/, but `results/` is ignored
+// only since 2.1.0 (#536), and a .gitignore the user edited is never
+// upgraded, so a workspace can still track its results tree. A photograph of a
+// failing app is precisely the artifact that must not ride into a user's
+// commit on a `git add -A`, so it goes where every shipped body ignores it.
 function failureShotPath(projectRoot, runId, verb) {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   return path.join(

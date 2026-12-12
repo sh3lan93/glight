@@ -153,6 +153,10 @@ describe('workspace .gitignore', () => {
     expect(lines).toContain('screenshots/*');
     expect(lines).toContain('!screenshots/reference/');
     expect(lines).not.toContain('screenshots/');
+    // #536: run results and run history hold values read off the app's screen.
+    expect(lines).toContain('results/');
+    expect(lines).toContain('memory/run-history.md');
+    expect(lines).not.toContain('memory/');
     expect(body).toBe(GITIGNORE_BODIES[GITIGNORE_BODIES.length - 1]);
   });
 
@@ -163,6 +167,7 @@ describe('workspace .gitignore', () => {
     '1f69ab7950cc2d711b34055c90968d9a5bde5107d8f1cd85a5162afaaf9d87bc', // 0.25.0 → 0.40.2
     '1d05ec4f470a448268a1e2e67d562d49d4550ee69bda72cf786db02d84cf38df', // 0.40.3 (#328)
     '94efc8df4606533d05570b0e2131b38c970044befd2322b11077e4f48ab620e9', // 2.0.0 (#486): header names `glight`
+    'f187cb64f921a14200ff4cce390417ad2f234ccff7cfbf694297a58af3736fe6', // 2.1.0 (#536): results/ and memory/run-history.md ignored
   ];
 
   it('pins every shipped .gitignore body (append-only)', () => {
@@ -197,6 +202,11 @@ describe('workspace .gitignore', () => {
       actual: 'screenshots/s1/run_x/assert_a1.png',
       diff: 'screenshots/assert/assert_x/diff.png',
       log: '.session/daemon.log',
+      result: 'results/run_x.json',
+      runHistory: 'memory/run-history.md',
+      appKnowledge: 'memory/app-knowledge.md',
+      preferences: 'memory/preferences.md',
+      scenario: 'scenarios/s1.json',
     };
     for (const rel of Object.values(files)) {
       const abs = path.join(ws, rel);
@@ -216,6 +226,13 @@ describe('workspace .gitignore', () => {
     expect(ignored(files.actual)).toBe(true);
     expect(ignored(files.diff)).toBe(true);
     expect(ignored(files.log)).toBe(true);
+    // #536: results and the machine-harvested run history are ignored; the
+    // hand-kept memory files and the scenarios stay tracked.
+    expect(ignored(files.result)).toBe(true);
+    expect(ignored(files.runHistory)).toBe(true);
+    expect(ignored(files.appKnowledge)).toBe(false);
+    expect(ignored(files.preferences)).toBe(false);
+    expect(ignored(files.scenario)).toBe(false);
 
     const status = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: root, encoding: 'utf8' });
     expect(status).toContain(`.glight/${files.reference}`);

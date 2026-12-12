@@ -40,7 +40,7 @@ Demonstrates handling biometric authentication with Face ID and fallback to pass
   "description": "User authenticates with Face ID and falls back to password entry if biometric fails",
   "platform": "ios",
   "app_package": "com.example.app",
-  "metadata": { "app_version": "2.1.0", "environment": "staging" },
+  "metadata": { "app_version": "4.2.0", "environment": "staging" },
   "tags": ["authentication", "biometric", "face-id", "ios"],
   "variables": {
     "test_password": { "type": "string", "description": "Password used for the fallback authentication path", "value": "SecurePassword123!" }

@@ -18,7 +18,7 @@ The `generate` and `execute` guides now instruct the agent to **consult memory b
 
 ## Where Data Lives
 
-Memory lives in the `.glight/memory/` directory, scaffolded by `glight setup` alongside `scenarios/`, `screenshots/`, and `results/`. The files are plain, human-readable markdown — project data you can read, review, and (if you want the whole team to share what the agent has learned) commit to version control. The machine-local session state (sockets, pidfiles, the memory lock) lives separately under `.glight/.session/`.
+Memory lives in the `.glight/memory/` directory, scaffolded by `glight setup` alongside `scenarios/`, `screenshots/`, and `results/`. The files are plain, human-readable markdown — project data you can read and review. Commit `app-knowledge.md` and `preferences.md` if you want the whole team to share what the agent has learned. `run-history.md` is machine-owned and is added to by every `glight result finalize` from that run's result, which holds values read off the app's screen, so the `.glight/.gitignore` that `glight setup` writes ignores it (since 2.1.0), as it ignores `results/`. The machine-local session state (sockets, pidfiles, the memory lock) lives separately under `.glight/.session/`.
 
 ```
 .glight/
@@ -27,7 +27,7 @@ Memory lives in the `.glight/memory/` directory, scaffolded by `glight setup` al
 ├── screenshots/
 ├── results/
 └── memory/
-    ├── run-history.md      # machine-owned (auto-harvested)
+    ├── run-history.md      # machine-owned (auto-harvested), git-ignored
     ├── app-knowledge.md    # agent-authored
     └── preferences.md      # agent-authored
 ```

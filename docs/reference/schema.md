@@ -734,7 +734,7 @@ Design-time metadata about the scenario. Runtime metadata (device, API level, ti
 ```json
 {
   "metadata": {
-    "app_version": "2.1.0",
+    "app_version": "4.2.0",
     "environment": "staging",
     "target_version": "2.x"
   }
@@ -778,7 +778,7 @@ Categorization tags for filtering and organizing scenarios.
   "platform": "android",
   "app_package": "com.example.app",
   "metadata": {
-    "app_version": "2.1.0",
+    "app_version": "4.2.0",
     "environment": "staging"
   },
   "tags": ["auth", "p0", "smoke"],
