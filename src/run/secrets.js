@@ -9,7 +9,7 @@
 // writes: the result file (src/result/store.js, at its one write) and the
 // `glight run` envelope (src/run/handle.js).
 
-const MASK = '***';
+const { MASK } = require('../util/mask');
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

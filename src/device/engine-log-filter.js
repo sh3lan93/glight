@@ -18,9 +18,9 @@
 // and fails when these shapes change, so an engine bump cannot silently start
 // writing text this filter no longer recognises.
 
-const { MASK } = require('../run/secrets');
+const { MASK } = require('../util/mask');
+const { TYPE_TOOL } = require('./mobile-mcp-tools');
 
-const TYPE_TOOL = 'mobile_type_keys';
 // The engine's description of TYPE_TOOL, which is what its failure line names.
 const TYPE_DESCRIPTION = 'Type text into the focused element';
 // The engine's batch tool runs TYPE_TOOL as a step, with its args in `arguments`.
@@ -165,4 +165,4 @@ function pipeEngineLog(stream, fd, { fs = require('fs') } = {}) {
   };
 }
 
-module.exports = { TYPE_TOOL, TYPE_DESCRIPTION, BATCH_TOOL, createEngineLogFilter, pipeEngineLog };
+module.exports = { TYPE_DESCRIPTION, BATCH_TOOL, createEngineLogFilter, pipeEngineLog };

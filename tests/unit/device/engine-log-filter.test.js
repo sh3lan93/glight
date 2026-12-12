@@ -8,8 +8,8 @@ const os = require('os');
 const path = require('path');
 const { PassThrough } = require('stream');
 
+const { TYPE_TOOL } = require('../../../src/device/mobile-mcp-tools');
 const {
-  TYPE_TOOL,
   TYPE_DESCRIPTION,
   BATCH_TOOL,
   createEngineLogFilter,

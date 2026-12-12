@@ -29,9 +29,8 @@
 // has a failure mode that is silent if it is wrong. See the construction-time
 // validation below.
 
-const { isKnownTool } = require('./mobile-mcp-tools');
+const { isKnownTool, TYPE_TOOL } = require('./mobile-mcp-tools');
 const { SLOW_HOST_HINT } = require('./timeout-scale');
-const { TYPE_TOOL } = require('./engine-log-filter');
 
 // The typed error for "we stopped waiting for this device call" (#387), built
 // here for every path that can give up on one: this module's own bound (the
