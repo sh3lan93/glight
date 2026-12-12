@@ -1,5 +1,5 @@
 ---
-description: "Execute test scenarios on real devices and simulators with AI vision assertions, flakiness detection, and detailed result reports."
+description: "Execute test scenarios on real devices and simulators with mechanical and agent-judged assertions, flakiness detection, and detailed result reports."
 ---
 
 # Execute Command Guide
