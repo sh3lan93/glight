@@ -18,6 +18,7 @@ const { typedFail } = require('../output/typed-fail');
 const { isTypedRefusal } = require('../output/typed-refusal');
 const { isTimeoutError } = require('../device/device-call');
 const { isFailingStep, isFailingAssertion } = require('../result/outcome');
+const { makeRedactor } = require('./secrets');
 const configManager = require('../config/manager');
 
 // Write every report asked for, in REPORTS order (src/result/reports.js):
@@ -111,11 +112,19 @@ function hasEarlierFailure(store) {
 // "platform unknown"); `timeoutHint` the engine timeout's own hint for a run
 // with no verdict, else null. No report is written and no envelope built:
 // that is handleRun's.
-// `cwd` is the directory a relative scenario path is resolved against.
+// `cwd` is the directory a relative scenario path is resolved against; `env`
+// what `${env.NAME}` reads (#535).
+//
+// Secrets (#535): every value `${env.NAME}` resolves to joins the run's
+// secret set, and the run writes nothing that holds one. Every store this
+// run makes, the runner's and finalize's, is given the set's redactDeep, so
+// the result file, and the result the reports and the run history are made
+// from, are masked; the outcome's failures and hints are masked here, which
+// covers the envelope (and --human) of glight run and glight suite alike.
 async function replayAndFinalize(
   {
-    bridge, resultStoreFactory, memoryStoreFactory, projectRoot, finalizeRun,
-    cwd = process.cwd(), trace = NO_TRACE, clock = realClock,
+    bridge, resultStoreFactory: makeStore, memoryStoreFactory, projectRoot, finalizeRun,
+    cwd = process.cwd(), trace = NO_TRACE, clock = realClock, env = process.env,
     evaluator = require('../assertion/evaluator'),
     catalog = require('../device/action-catalog'),
     loadConfig = configManager.load,
@@ -127,6 +136,9 @@ async function replayAndFinalize(
     appVersion, environment,
   } = input;
   const scenarioId = scenario.scenario_id;
+  const secrets = new Set();
+  const { redactString, redactDeep } = makeRedactor(secrets);
+  const resultStoreFactory = (args) => makeStore({ ...args, redact: redactDeep });
   // The run's timings: the optional `run` block of the workspace config, with
   // --timeout-ms as a cap on every per-step wait.
   const settings = runSettings(loadConfig(projectRoot), { timeoutMs });
@@ -170,6 +182,8 @@ async function replayAndFinalize(
       trace,
       settings,
       updateReferences,
+      env,
+      secrets,
     });
   } catch (err) {
     // An unexpected error (a store write, a bug) still ends the run
@@ -180,21 +194,24 @@ async function replayAndFinalize(
     } catch {
       // The original error is the one worth reporting.
     }
+    if (err && typeof err.message === 'string') err.message = redactString(err.message);
     throw err;
   }
 
-  const { result, store: finalized, hints } = finalize();
+  const finalized = finalize();
+  const { result, store: finalStore } = finalized;
+  const hints = finalized.hints.map(redactString);
   if (!device) hints.push('platform unknown: the bridge could not report it');
   const data = runData(result, {
     projectRoot,
-    resultFile: finalized.file,
+    resultFile: finalStore.file,
     failedStep: outcome.failedStep,
-    failures: outcome.failures.map((f) => f.message),
+    failures: outcome.failures.map((f) => redactString(f.message)),
   });
   // No verdict: the engine did not answer, so the app was not judged. The
   // timeout's own hint says what to check before retrying.
   const noVerdict = allTimedOut(outcome.failures) && !earlierFailure;
-  const timeoutHint = noVerdict ? outcome.failures[0].error.hint || null : null;
+  const timeoutHint = noVerdict ? redactString(outcome.failures[0].error.hint || null) : null;
   return { result, data, exitKind: exitKindOf(result.status, noVerdict), hints, timeoutHint };
 }
 

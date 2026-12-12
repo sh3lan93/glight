@@ -145,7 +145,11 @@ function mergeTags(existing, incoming) {
 }
 
 class ResultStore {
-  constructor({ runId, scenarioId, projectRoot, metadata } = {}) {
+  // `redact` (#535), when given, is applied to the whole document at the one
+  // write (_writeDocument), in progress and finalized, so the file never holds
+  // what it masks: glight run passes its secrets' redactDeep
+  // (src/run/secrets.js), which reads the run's secret set at write time.
+  constructor({ runId, scenarioId, projectRoot, metadata, redact = null } = {}) {
     if (!projectRoot) throw new Error('ResultStore requires a projectRoot');
     // The one gate for every writer (#295): the id becomes `<runId>.json` and
     // `<runId>.lock` below, and atomicWorkspaceWrite creates parent directories, so an
@@ -159,6 +163,7 @@ class ResultStore {
     this.scenarioId = scenarioId || null;
     this.projectRoot = projectRoot;
     this._metadataOverrides = metadata || {};
+    this._redact = redact;
 
     this._dir = resultsDir(projectRoot);
     this._file = resultFile(projectRoot, runId);
@@ -267,6 +272,14 @@ class ResultStore {
     atomicWorkspaceWrite(this.projectRoot, this._file, contents);
   }
 
+  // The one write of the document: redacted first when the store was given a
+  // `redact`. Returns what was written.
+  _writeDocument(doc) {
+    const written = this._redact ? this._redact(doc) : doc;
+    this._atomicWrite(JSON.stringify(written, null, 2));
+    return written;
+  }
+
   // The per-runId lock, taken through safe-fs like every other workspace path.
   _withLock(fn) {
     return withLock(this.projectRoot, this._lock, fn);
@@ -291,7 +304,7 @@ class ResultStore {
     if (this._executor) snapshot.executor = this._executor;
     if (this._tags) snapshot.tags = this._tags;
     if (this._metadata) snapshot.metadata = this._metadata;
-    this._atomicWrite(JSON.stringify(snapshot, null, 2));
+    this._writeDocument(snapshot);
   }
 
   // What the run has recorded so far, for checking it against a scenario
@@ -572,8 +585,9 @@ class ResultStore {
       // the file it emitted before this field existed.
       if (this._crashes.length > 0) result.crashes = this._crashes;
 
-      this._atomicWrite(JSON.stringify(result, null, 2));
-      return result;
+      // What was written, redacted when the store redacts: the reports and
+      // the run history are rendered from it.
+      return this._writeDocument(result);
     });
   }
 }
