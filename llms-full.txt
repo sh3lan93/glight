@@ -17,7 +17,7 @@ Why Greenlight?
 Testing mobile apps manually is tedious and error-prone. Cross-platform testing doubles the pain: iOS, Android, Flutter, React Native, Kotlin Multiplatform—all with different build systems, package managers, and ecosystem conventions.
 Greenlight changes this. It's a host-agnostic CLI that any AI agent can drive:
 
-Learns your app: Auto-detects platform, architecture, build system, and business domain
+Learns your app: During setup your agent reads the project and the running app to infer its platform, business domain and critical flows, confirms them with you, and saves them to .glight/config.json
 Generates tests: Creates realistic test scenarios from natural language descriptions
 Asserts two ways: The CLI decides mechanical assertions and screenshot diffs itself; your agent judges the rest, so a green run means something specific
 Stays focused: Works only within your test project—no modifications to your source code
@@ -26,7 +26,7 @@ Key Features
 
 Brain / Hands Architecture: The agent (brain) decides what to do; glight (hands) performs deterministic actions via mobile-mcp
 Any Agent: Claude Code, Cursor, Gemini CLI, GitHub Copilot, and OpenAI Agents get one-command setup via glight init; any MCP-capable agent connects via glight mcp
-Platform Detection: Auto-discovers Android, iOS, Flutter, React Native, Kotlin Multiplatform, and Compose Multiplatform projects
+Any App Framework: Drives the app through the device's accessibility tree, so native, Flutter, React Native and Compose Multiplatform apps use the same verbs (what is verified)
 Platform-Agnostic by Default: One scenario runs on Android and iOS, with OS gestures mapped to semantic actions
 Schema: 20 action types, 27 assertion types, and advanced retry/condition logic
 Result Observations: Captures flakiness, regressions, and state context for smarter debugging
@@ -898,7 +898,7 @@ The device or emulator must be reachable from inside WSL — for example, pass a
 Platform-Specific Requirements
 Android
 
-Android SDK installed (API 21 / Android 5.0 or higher)
+Android SDK installed. CI verifies Android 16 / API 36 emulators only; older API levels are expected to work but are not verified, and some engine fixes need API 36 (see Known limitations)
 ADB (Android Debug Bridge) available in your PATH
 Android Emulator running OR physical device connected via USB
 Device must be in developer mode with USB debugging enabled
@@ -906,8 +906,7 @@ Device must be in developer mode with USB debugging enabled
 iOS
 
 Xcode and Command Line Tools installed
-iOS 12.0 or higher
-iPhone simulator or physical device connected
+iPhone simulator booted, or physical device connected. CI verifies simulators on the newest iOS runtime of the hosted macOS runner; real iOS devices are not verified (details)
 Sufficient disk space for simulator images (~10GB)
 
 Installation Steps
@@ -941,41 +940,33 @@ glight devices                  # lists devices; glight devices use <id> to pin 
 
 If a device or running emulator/simulator appears here, glight can drive it. If more than one is listed, pin the one you want with glight devices use <id> (and glight devices clear to unpin).
 Supported Platforms
+glight drives the app on screen through the device's accessibility tree, so it does not depend on how the app was built. Your agent reads the project during setup (glight guide setup) to infer its platform and business domain; the CLI itself detects neither.
 
-Platform
-Detection
-Build System
-Device Control
+Device
+Status
+Verified by
 
-Android
-✅ Native, Gradle
-Gradle
-✅ Emulator + Real Device
+Android emulator
+Verified
+Sample-app E2E (Flutter) on API 36, on both engines; weekly showcase replay (Compose Multiplatform); Notesnook case study (React Native)
 
-iOS
-✅ Native, Xcode
-Xcode
-✅ Simulator + Real Device
+Android real device
+Expected to work, not verified
+No CI job
 
-Flutter
-✅ Cross-platform
-Flutter CLI
-✅ All platforms
+iOS simulator
+Verified, not a required check
+Weekly sample-app E2E (Flutter) and showcase replay (details)
 
-React Native
-✅ Metro bundler
-React Native CLI
-✅ All platforms
+iOS real device
+Expected to work, not verified
+No CI job and no recorded manual run (details)
 
-Kotlin Multiplatform
-✅ KMP structure
-Gradle
-✅ Android + iOS
+App frameworks exercised in CI: Flutter, React Native and Compose Multiplatform. Native Android and native iOS apps go through the same engine path; Kotlin Multiplatform apps with native UI are not exercised separately.
+Known limitations
 
-Compose Multiplatform
-✅ CMP structure
-Gradle + Xcode
-✅ Android + iOS
+Flutter text fields: on the default engine, Android text-field labels can be missing from glight elements, and on an iOS simulator they are missing when the app is built with a recent Flutter (#251, #440). On Android, glight config set engine legacy recovers them from API 36 only (details).
+Real devices: see the table above; plan for that gap if your release gate needs them.
 
 Using Another Agent
 glight init ships native Agent Skills for Claude Code, Cursor, Gemini CLI, GitHub Copilot (copilot), and OpenAI Agents (agents). Any other AI agent can drive glight without an adapter:
@@ -5543,7 +5534,7 @@ Automatic with intelligent retries
 Manual explicit waits
 
 Domain Knowledge
-Auto-detected from project
+Inferred by your agent during setup, confirmed by you
 Embedded in test code
 
 Portability
@@ -6226,7 +6217,7 @@ Back to Docs →
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 
@@ -9737,7 +9728,7 @@ FAQ: Execution Issues
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 

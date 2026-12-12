@@ -618,6 +618,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Supported Platforms">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#known-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Known limitations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2407,6 +2424,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Supported Platforms">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#known-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Known limitations
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2540,7 +2574,7 @@
 <h3 id="platform-specific-requirements">Platform-Specific Requirements<a class="headerlink" href="#platform-specific-requirements" title="Permanent link">&para;</a></h3>
 <h4 id="android">Android<a class="headerlink" href="#android" title="Permanent link">&para;</a></h4>
 <ul>
-<li>Android SDK installed (API 21 / Android 5.0 or higher)</li>
+<li>Android SDK installed. CI verifies Android 16 / API 36 emulators only; older API levels are expected to work but are not verified, and some engine fixes need API 36 (see <a href="#known-limitations">Known limitations</a>)</li>
 <li>ADB (Android Debug Bridge) available in your PATH</li>
 <li>Android Emulator running OR physical device connected via USB</li>
 <li>Device must be in developer mode with USB debugging enabled</li>
@@ -2548,8 +2582,7 @@
 <h4 id="ios">iOS<a class="headerlink" href="#ios" title="Permanent link">&para;</a></h4>
 <ul>
 <li>Xcode and Command Line Tools installed</li>
-<li>iOS 12.0 or higher</li>
-<li>iPhone simulator or physical device connected</li>
+<li>iPhone simulator booted, or physical device connected. CI verifies simulators on the newest iOS runtime of the hosted macOS runner; real iOS devices are not verified (<a href="../../reference/ios-verification/">details</a>)</li>
 <li>Sufficient disk space for simulator images (~10GB)</li>
 </ul>
 <h2 id="installation-steps">Installation Steps<a class="headerlink" href="#installation-steps" title="Permanent link">&para;</a></h2>
@@ -2584,54 +2617,44 @@ glight<span class="w"> </span>setup<span class="w">                    </span><s
 </code></pre></div>
 <p>If a device or running emulator/simulator appears here, <code>glight</code> can drive it. If more than one is listed, pin the one you want with <code>glight devices use &lt;id&gt;</code> (and <code>glight devices clear</code> to unpin).</p>
 <h2 id="supported-platforms">Supported Platforms<a class="headerlink" href="#supported-platforms" title="Permanent link">&para;</a></h2>
+<p><code>glight</code> drives the app on screen through the device's accessibility tree, so it does not depend on how the app was built. Your agent reads the project during setup (<code>glight guide setup</code>) to infer its platform and business domain; the CLI itself detects neither.</p>
 <table>
 <thead>
 <tr>
-<th>Platform</th>
-<th>Detection</th>
-<th>Build System</th>
-<th>Device Control</th>
+<th>Device</th>
+<th>Status</th>
+<th>Verified by</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>Android</strong></td>
-<td>✅ Native, Gradle</td>
-<td>Gradle</td>
-<td>✅ Emulator + Real Device</td>
+<td><strong>Android emulator</strong></td>
+<td>Verified</td>
+<td>Sample-app E2E (Flutter) on API 36, on both engines; weekly showcase replay (Compose Multiplatform); <a href="../../case-studies/notesnook/">Notesnook case study</a> (React Native)</td>
 </tr>
 <tr>
-<td><strong>iOS</strong></td>
-<td>✅ Native, Xcode</td>
-<td>Xcode</td>
-<td>✅ Simulator + Real Device</td>
+<td><strong>Android real device</strong></td>
+<td>Expected to work, not verified</td>
+<td>No CI job</td>
 </tr>
 <tr>
-<td><strong>Flutter</strong></td>
-<td>✅ Cross-platform</td>
-<td>Flutter CLI</td>
-<td>✅ All platforms</td>
+<td><strong>iOS simulator</strong></td>
+<td>Verified, not a required check</td>
+<td>Weekly sample-app E2E (Flutter) and showcase replay (<a href="../../reference/ios-verification/">details</a>)</td>
 </tr>
 <tr>
-<td><strong>React Native</strong></td>
-<td>✅ Metro bundler</td>
-<td>React Native CLI</td>
-<td>✅ All platforms</td>
-</tr>
-<tr>
-<td><strong>Kotlin Multiplatform</strong></td>
-<td>✅ KMP structure</td>
-<td>Gradle</td>
-<td>✅ Android + iOS</td>
-</tr>
-<tr>
-<td><strong>Compose Multiplatform</strong></td>
-<td>✅ CMP structure</td>
-<td>Gradle + Xcode</td>
-<td>✅ Android + iOS</td>
+<td><strong>iOS real device</strong></td>
+<td>Expected to work, not verified</td>
+<td>No CI job and no recorded manual run (<a href="../../reference/ios-verification/">details</a>)</td>
 </tr>
 </tbody>
 </table>
+<p>App frameworks exercised in CI: Flutter, React Native and Compose Multiplatform. Native Android and native iOS apps go through the same engine path; Kotlin Multiplatform apps with native UI are not exercised separately.</p>
+<h3 id="known-limitations">Known limitations<a class="headerlink" href="#known-limitations" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Flutter text fields:</strong> on the default engine, Android text-field labels can be missing from <code>glight elements</code>, and on an iOS simulator they are missing when the app is built with a recent Flutter (<a href="https://github.com/sh3lan93/glight/issues/251">#251</a>, <a href="https://github.com/sh3lan93/glight/issues/440">#440</a>). On Android, <code>glight config set engine legacy</code> recovers them from API 36 only (<a href="../../flutter-test-automation/">details</a>).</li>
+<li><strong>Real devices:</strong> see the table above; plan for that gap if your release gate needs them.</li>
+</ul>
 <h2 id="using-another-agent">Using Another Agent<a class="headerlink" href="#using-another-agent" title="Permanent link">&para;</a></h2>
 <p><code>glight init</code> ships native Agent Skills for Claude Code, Cursor, Gemini CLI, GitHub Copilot (<code>copilot</code>), and OpenAI Agents (<code>agents</code>). Any other AI agent can drive <code>glight</code> without an adapter:</p>
 <ul>
@@ -2709,7 +2732,7 @@ glight<span class="w"> </span>setup<span class="w">                    </span><s
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 09:37:47 UTC">December 12, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 19:51:43 UTC">December 12, 2026</span>
   </span>
 
     
