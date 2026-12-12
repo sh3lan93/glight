@@ -148,7 +148,16 @@ async function resolveDeviceConnection({
     try {
       log.write(logBanner('one-shot'));
       const { call, close } = await createCall({ device, engine, stderr: log.stderr });
-      return { bridge: new DeviceBridge({ call, device, engine }), close, source: 'oneshot' };
+      // The engine's log reaches the fd through this process (#535), so the
+      // log stays open until the engine is closed.
+      const closeAll = async () => {
+        try {
+          await close();
+        } finally {
+          log.close();
+        }
+      };
+      return { bridge: new DeviceBridge({ call, device, engine }), close: closeAll, source: 'oneshot' };
     } catch (err) {
       // Never clobber a more specific hint, nor name a log nothing reached. A
       // connect timeout's hint only says how to wait longer (#387), so it gets
@@ -157,10 +166,8 @@ async function resolveDeviceConnection({
         if (!err.hint) err.hint = daemonLogHint(projectRoot);
         else if (err.code === 'ENGINE_CONNECT_TIMEOUT') err.hint = `${err.hint} ${daemonLogHint(projectRoot)}`;
       }
-      throw err;
-    } finally {
-      // The engine holds its own dup.
       log.close();
+      throw err;
     }
   };
 

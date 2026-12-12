@@ -47,11 +47,12 @@ function daemonLogHint(projectRoot) {
 //   stdio  the triple for child_process.spawn. stdout AND stderr point at the
 //          same fd on purpose: the child gets dups sharing one O_APPEND file
 //          description, so the two streams interleave without clobbering. That
-//          one descriptor also captures mobile-mcp, whose MCP stdio transport
-//          defaults its stderr to 'inherit' and therefore writes to whatever
-//          fd 2 the daemon has. Point fd 2 at /dev/null and its crashes vanish.
-//   stderr that same fd alone, or 'ignore': where a one-shot's engine writes
-//          (#385). Its stdout is the MCP pipe, so it has no use for the triple.
+//          one descriptor also captures mobile-mcp: createCall pipes the
+//          engine's stderr through engine-log-filter (#535) into the daemon's
+//          fd 2. Point fd 2 at /dev/null and its crashes vanish.
+//   stderr that same fd alone, or 'ignore': where a one-shot's engine log goes
+//          (#385), through the same filter. Its stdout is the MCP pipe, so it
+//          has no use for the triple. Keep it open until the engine is closed.
 //   write  for diagnostics only the PARENT can see. A spawn that fails to exec
 //          leaves the child with nothing to say, so this is the sole record of
 //          EMFILE/EACCES/ENOENT-on-the-bin (#163).

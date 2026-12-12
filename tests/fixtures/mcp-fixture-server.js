@@ -11,6 +11,8 @@
 //   exit-after-init  completes the handshake, then exits — an engine death
 //   noisy            stay-up that first writes a line to stderr, as mobile-mcp
 //                    logs there (#385)
+//   noisy-typing     stay-up that first logs a typed text to stderr the way the
+//                    pinned mobile-mcp does, split across writes (#535)
 //   stay-up          completes the handshake and stays up until closed
 //   slow-tool        stay-up that never answers a tool call (#387)
 //   tool-error-32001 stay-up that answers every tool call with a JSON-RPC error
@@ -25,6 +27,10 @@ const mode = process.argv[2];
 if (process.argv[3]) fs.writeFileSync(process.argv[3], String(process.pid));
 
 if (mode === 'noisy') process.stderr.write('glight-fixture: engine log line\n');
+if (mode === 'noisy-typing') {
+  process.stderr.write('Invoking mobile_type_keys with args: {"device":"d","text":"hun');
+  process.stderr.write('ter2"}\n=> Typed text: hunter2\n');
+}
 
 if (mode === 'never-init' || mode === 'wedged') {
   if (mode === 'wedged') process.on('SIGTERM', () => {});

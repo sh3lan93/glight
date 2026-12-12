@@ -12,6 +12,7 @@ const { argvPath } = require('./session-paths');
 const { callTimeoutError } = require('./device-call');
 const { SLOW_HOST_HINT, resolveTimeoutScale, scaleMs } = require('./timeout-scale');
 const { CLI_NAME } = require('../brand');
+const { pipeEngineLog } = require('./engine-log-filter');
 
 // Bound on mobile-mcp's MCP initialize handshake (#156). Measured at ~200ms on
 // mobile-mcp 1.0.5 — initialize touches no device — so 10s is ~50x headroom.
@@ -41,7 +42,11 @@ const oneShotCallTimeoutMs = (scale) => scaleMs(ONE_SHOT_CALL_TIMEOUT_MS, scale)
 // here is spent inside the spawner's readiness window. SIGTERM, SIGKILL after
 // ENGINE_KILL_GRACE_MS, then up to ENGINE_KILL_GRACE_MS more for the death.
 const ENGINE_KILL_GRACE_MS = 1000;
-const ENGINE_REAP_MAX_MS = 2 * ENGINE_KILL_GRACE_MS;
+// How long a closed engine's last log lines get to reach the log (#535): its
+// stderr is a pipe through engine-log-filter, which ends once the engine is
+// gone, so this bounds only a descendant still holding the pipe open.
+const ENGINE_LOG_DRAIN_MS = 250;
+const ENGINE_REAP_MAX_MS = 2 * ENGINE_KILL_GRACE_MS + ENGINE_LOG_DRAIN_MS;
 
 // Resolve the mobile-mcp server entry point from the bundled, pinned
 // dependency rather than fetching `@latest` at runtime. We read the package's
@@ -177,8 +182,11 @@ function pidTracking(Transport) {
 //
 // `stderr` (#385): where the engine writes its log, an fd or 'ignore'. A
 // one-shot passes the workspace log's, because its engine is the verb's own
-// child. Null leaves the SDK's 'inherit': the daemon passes nothing, and its
-// stderr already is daemon.log.
+// child. Null means this process's own fd 2: the daemon passes nothing, and its
+// stderr already is daemon.log. Either way the engine writes to a pipe, and
+// its log reaches the fd through engine-log-filter, which masks every typed
+// text (#535); the fd must stay open until close() resolves. 'ignore' stays
+// 'ignore'.
 //
 // `timeoutScale` (#387): the daemon passes the scale it records in its handle; a
 // one-shot takes its environment's. The two bounds derive from it.
@@ -206,13 +214,25 @@ async function createCall({
   const entry = () => (projectRoot ? argvPath(projectRoot, resolveServerEntry()) : resolveServerEntry());
   const { command, args } = server || { command: process.execPath, args: [entry()] };
   const Transport = pidTracking(sdk.StdioClientTransport);
+  const logged = stderr !== 'ignore';
   const transport = new Transport({
     command,
     args,
     env: buildEngineEnv({ device, engine, projectRoot }),
     ...(projectRoot ? { cwd: projectRoot } : {}),
-    ...(stderr !== null ? { stderr } : {}),
+    stderr: logged ? 'pipe' : 'ignore',
   });
+  // The SDK hands out the pipe before start(), so no early line is lost.
+  const engineLog = logged && transport.stderr ? pipeEngineLog(transport.stderr, typeof stderr === 'number' ? stderr : 2) : null;
+  // The engine is gone: let its last lines through, then write no more, since
+  // the caller may close the fd next.
+  async function settleLog() {
+    if (!engineLog) return;
+    let timer;
+    await Promise.race([engineLog.drained, new Promise((r) => { timer = setTimeout(r, ENGINE_LOG_DRAIN_MS); })]);
+    clearTimeout(timer);
+    engineLog.stop();
+  }
 
   const client = new sdk.Client({ name: CLI_NAME, version: '0.1.0' }, { capabilities: {} });
 
@@ -232,6 +252,7 @@ async function createCall({
   } catch (err) {
     closing = true;
     await reapEngine(transport.spawnedPid, reaper);
+    await settleLog();
     throw connectError(err, connectTimeoutMs);
   }
 
@@ -257,6 +278,7 @@ async function createCall({
     } catch (_e) {
       // best-effort teardown
     }
+    await settleLog();
   }
 
   return { call, close };
