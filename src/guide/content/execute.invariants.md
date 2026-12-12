@@ -4,3 +4,4 @@
 - Every assertion is backed by a screenshot recorded with `glight result add-step --screenshot`; record its verdict with `glight result add-assertion` and any observations with `--observation <type>:<message>`.
 - If this workspace has memory, read it first with `glight memory show`; save durable app facts and user corrections with `glight memory add`.
 - Export `GLIGHT_RUN_ID` before the first verb of a run, and pass the same identifier to every `glight result` verb. Verb events are correlated by that value; without it the run has no trace and its recorded duration is your own estimate rather than a measurement.
+- Type a step whose value is `${env.NAME}` with `glight type --env NAME`; never resolve, print or record the value yourself.

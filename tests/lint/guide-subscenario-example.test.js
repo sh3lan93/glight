@@ -21,8 +21,12 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
 const MODES = ['platform-aware', 'platform-agnostic'];
 
+// The scenario example reads its password from LOGIN_PASSWORD (#535); the
+// CLI runs without it, so validate lists it in env_missing.
 function runCli(args, cwd) {
-  const res = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: process.env });
+  const env = { ...process.env };
+  delete env.LOGIN_PASSWORD;
+  const res = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env });
   return { status: res.status, stdout: res.stdout || '', stderr: res.stderr || '' };
 }
 
@@ -100,7 +104,7 @@ describe.each(MODES)('generate guide (%s): the subscenario examples validate', (
     expect(subRun.status).toBe(0);
 
     const scenarioRun = runCli(['validate', scenarioFile, '--strict'], dir);
-    expect(JSON.parse(scenarioRun.stdout)).toEqual({ ok: true, data: { valid: true, env_missing: [] }, schema_version: SCHEMA_VERSION });
+    expect(JSON.parse(scenarioRun.stdout)).toEqual({ ok: true, data: { valid: true, env_missing: ['LOGIN_PASSWORD'] }, schema_version: SCHEMA_VERSION });
     expect(scenarioRun.status).toBe(0);
   });
 });

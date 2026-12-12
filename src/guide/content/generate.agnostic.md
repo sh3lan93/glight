@@ -63,7 +63,7 @@ While recording, you also **passively observe and report** (but never add extra 
 The user provides the test steps in natural language. Example:
 
 > "Generate a scenario: 1. Open the app 2. Navigate to More tab 3. Tap on Login
-> 4. Enter email test@example.com 5. Enter password Test123 6. Tap Login button
+> 4. Enter email test@example.com 5. Enter the password from LOGIN_PASSWORD 6. Tap Login button
 > 7. Validate welcome message shows 'Hi, there'"
 
 Parse the user's instructions into an ordered list of actions and preconditions.
@@ -87,7 +87,7 @@ A subscenario is a reusable block of steps with typed inputs and outputs, saved 
 **Before you record**, run `glight subscenario list`. Each entry in `data.subscenarios` has an `id`, a `file`, and `valid`. When a valid entry's `description`, `inputs` and `outputs` match a flow the user's steps describe (signing in, dismissing onboarding), call it:
 
 - Record one `run_scenario` step with `subscenario` set to its `id`. Pass the user's values for its `inputs` in `with`; an input with a `default` may be left out, and one without is required. To use an output later, map it in `outputs` to a variable declared in the root `variables` block with the output's `type`, and read that variable as `${name}`.
-- While recording, still drive the device through the flow: read the subscenario with `glight validate <its file> --expanded` (`data.subscenario` holds its steps, with any subscenario it calls expanded) and run each step with the matching `glight` verb, reading each `${input}` as the value you pass. Take one screenshot after the flow, named for the call step.
+- While recording, still drive the device through the flow: read the subscenario with `glight validate <its file> --expanded` (`data.subscenario` holds its steps, with any subscenario it calls expanded) and run each step with the matching `glight` verb, reading each `${input}` as the value you pass; when that value is `${env.NAME}`, type it with `glight type --env NAME`. Take one screenshot after the flow, named for the call step.
 - Never call an entry with `"valid": false`. Record the flow's steps inline instead, and tell the user its `file` is broken, quoting `error.message` and `error.hint`.
 
 **When to extract.** When the user calls a flow shared, or its steps already appear in another saved scenario, write it as a subscenario and call it, instead of recording a second copy. Tell the user which file you created; do not rewrite other scenarios unless they ask.
@@ -118,7 +118,7 @@ A subscenario file, `.glight/subscenarios/sign_in.json`:
 }
 ```
 
-A scenario that calls it, passing the required `password`, keeping the default `email`, and checking the returned greeting on a later screen:
+A scenario that calls it, passing the required `password` from the `LOGIN_PASSWORD` environment variable (see "Credentials" below), keeping the default `email`, and checking the returned greeting on a later screen:
 
 ```json
 {
@@ -136,7 +136,7 @@ A scenario that calls it, passing the required `password`, keeping the default `
   },
   "steps": [
     { "id": "launch", "action": "launch_app", "cold": true, "description": "Launch the app" },
-    { "id": "sign_in", "action": "run_scenario", "subscenario": "sign_in", "with": { "password": "Test123" }, "outputs": { "greeting": "user_greeting" }, "description": "Sign in with the shared flow" },
+    { "id": "sign_in", "action": "run_scenario", "subscenario": "sign_in", "with": { "password": "${env.LOGIN_PASSWORD}" }, "outputs": { "greeting": "user_greeting" }, "description": "Sign in with the shared flow" },
     { "id": "open_cart", "action": "tap", "target_pattern": "^Cart$", "description": "Open the cart" }
   ],
   "assertions": [
@@ -144,6 +144,16 @@ A scenario that calls it, passing the required `password`, keeping the default `
   ]
 }
 ```
+
+### Credentials
+
+Never put a password, token, API key or other secret in a scenario as literal text: scenarios are committed and shared. Read each secret from an environment variable instead.
+
+- When a step types a secret, ask the user which environment variable holds it, for example `LOGIN_PASSWORD`. Do not ask for the value. If the user wrote the value in their steps, do not record it: ask for a variable name and tell them to export the value under that name.
+- Type it with `glight type --env LOGIN_PASSWORD`. The CLI reads the value and types it, and the envelope returns only `{typed, env}`, never the value. If it fails because the variable is unset or empty, ask the user to export it in the shell that runs `glight`, then try again.
+- Record the step's `value` as the reference: `{ "id": "type_password", "action": "type", "value": "${env.LOGIN_PASSWORD}", "description": "Enter the password" }`. `${env.NAME}` works in every field that reads `${name}`: a step's `value` and `target`, preconditions, assertion text fields, and the values of a subscenario call's `with`.
+- `glight validate` lists each variable the scenario reads that is unset or empty in `data.env_missing`. This is not an error: tell the user which variables a run needs.
+- `glight run` reads the variables when it runs, fails the step that reads an unset or empty one, and writes each value as `***` in the result file, the reports and its output.
 
 ### 3. Execute & Record
 
@@ -154,7 +164,7 @@ For each step the user provided:
 3. **Wait for stability:** Poll `glight elements` until loading indicators ({{loading_indicators}}) have disappeared.
 4. **Capture screenshot:** Run `glight screenshot .glight/screenshots/<scenario_id>/step_<step_id>.png`.
 5. **Report back:** Describe what you see on screen after the action.
-6. **Record the step** with: action type (semantic or standard), semantic target description, value used, and a rich `expected_state` description of the resulting screen.
+6. **Record the step** with: action type (semantic or standard), semantic target description, value used (for a secret, the `${env.NAME}` reference, never the value), and a rich `expected_state` description of the resulting screen.
 
 **CRITICAL:** Always run `glight elements` before interacting. Never hardcode coordinates — resolve them from the latest `glight elements` output. Always record semantic actions by name (e.g., `press_back`) — never record their per-platform resolution.
 
@@ -171,7 +181,7 @@ Translate user language to action types and `glight` verbs:
 | "tap", "click", "press" | `tap` | `glight tap --at <x,y>` | Resolve coords from `glight elements` |
 | "long press", "hold" | `long_press` | `glight long-press --at <x,y>` | Resolve coords from `glight elements` |
 | "double tap", "double click" | `double_tap` | `glight double-tap --at <x,y>` | Resolve coords from `glight elements` |
-| "enter", "type", "input" | `type` | `glight type <text>` | |
+| "enter", "type", "input" | `type` | `glight type <text>` | For a secret, `glight type --env <NAME>` and record `"value": "${env.<NAME>}"` (see "Credentials") |
 | "swipe" | `swipe` | `glight swipe --direction <dir>` | Use `value` for direction |
 | "scroll to", "scroll until visible" | `scroll_to_element` | `glight swipe --direction <dir>` (repeated) | Target is the element to scroll to |
 | **"go back", "press back"** | **`press_back`** | **`glight press press_back`** | **Semantic — resolved by the executor per-platform.** |
@@ -304,6 +314,7 @@ After all steps are executed and recorded:
 - Add extra steps the user didn't ask for.
 - Modify app source code, including the protected directories set as `protected_directories` in `.glight/config.json`.
 - Hardcode coordinates.
+- Put a literal password, token or other secret in a scenario: record `${env.NAME}` instead.
 - Skip screenshots.
 - Embed any per-platform resolution in the scenario JSON — the scenario must be portable.
 - Ignore errors — report failures immediately.
