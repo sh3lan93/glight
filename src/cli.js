@@ -74,7 +74,8 @@ const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require(
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
 const { ownValue, ForbiddenSegmentError } = require('./util/own-key');
 const { envNamesRead } = require('./scenario/references');
-const { isEnvName } = require('./scenario/variables');
+const { readEnv } = require('./scenario/variables');
+const { typeInput } = require('./device/type-input');
 const { crashOutTarget, writeCrashReport } = require('./workspace/output-roots');
 
 // Commander throws (via exitOverride) for two very different reasons, and the
@@ -334,7 +335,7 @@ function handleValidate({ validators, projectRoot, env = process.env }, file, op
   const loaded = loadValidatable(validators, file, { strict: opts.strict, projectRoot });
   if (loaded.failure) return loaded.failure;
   const data = loaded.kind === 'subscenario' ? { valid: true, kind: 'subscenario' } : { valid: true };
-  data.env_missing = envNamesRead(loaded[loaded.kind]).filter((name) => !ownValue(env, name));
+  data.env_missing = envNamesRead(loaded[loaded.kind]).filter((name) => readEnv(env, name) === undefined);
   if (loaded.warnings.length > 0) data.warnings = loaded.warnings;
   if (opts.expanded) data[loaded.kind] = loaded[loaded.kind];
   return { envelope: ok(data, loaded.hint), exitKind: 'ok' };
@@ -562,30 +563,6 @@ async function handleOrientation({ deviceBridge }, orientation) {
   } catch (err) {
     return deviceFail(err);
   }
-}
-
-// What `glight type` types: `text`, or with `--env NAME` the value of that
-// environment variable (#535), so an agent can type a secret it never sees and
-// record `${env.NAME}` in the scenario. Exactly one of the two. Returns
-// { text, envName } or { failure }. A refusal names the variable, never its
-// value, and does not echo a name that is not one: it may be a value passed
-// by mistake.
-function typeInput(text, opts = {}, env = process.env) {
-  const refuse = (message, hint) => ({ failure: { envelope: fail('invalid_input', message, hint), exitKind: 'invalid_input' } });
-  const envName = opts.env;
-  if (envName === undefined) {
-    if (text === undefined) return refuse('glight type needs the text to type, or --env NAME', 'e.g. glight type "hello" or glight type --env APP_PASSWORD');
-    return { text: text == null ? '' : String(text), envName: null };
-  }
-  if (text !== undefined) return refuse('pass the text to type or --env NAME, not both', 'Use --env alone to type the value of an environment variable.');
-  if (!isEnvName(envName)) {
-    return refuse('--env takes the name of an environment variable', 'A name is letters, digits and _, not starting with a digit, e.g. --env APP_PASSWORD.');
-  }
-  const value = env[envName];
-  if (typeof value !== 'string' || value === '') {
-    return refuse(`environment variable "${envName}" is unset or empty`, `Export ${envName} in the shell glight runs in, then try again.`);
-  }
-  return { text: value, envName };
 }
 
 async function handleType({ deviceBridge, env = process.env }, text, opts = {}) {

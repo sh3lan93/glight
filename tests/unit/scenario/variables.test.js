@@ -18,7 +18,9 @@ describe('declaredNames', () => {
 
 // `${env.NAME}` (#535): the environment reference, defined beside
 // VARIABLE_REFERENCE so validate and glight run read one syntax.
-const { ENV_REFERENCE, envReferences, isEnvName, malformedEnvReferences, variableReferences } = require('../../../src/scenario/variables');
+const {
+  ENV_REFERENCE, envReferences, isEnvName, malformedEnvReferences, readEnv, variableReferences,
+} = require('../../../src/scenario/variables');
 
 describe('envReferences', () => {
   test('lists every well-formed ${env.NAME}, in order, POSIX names of any case', () => {
@@ -70,5 +72,35 @@ describe('isEnvName', () => {
 
   test.each(['', '1A', 'A-B', 'A B', 'a.b', '${env.A}', 'A\n', undefined, null, 7])('%p is not', (name) => {
     expect(isEnvName(name)).toBe(false);
+  });
+});
+
+// The one rule for an environment value being usable (#535): glight run's
+// `${env.NAME}`, glight type --env and validate's env_missing all read it.
+describe('readEnv', () => {
+  test('a non-empty string value is returned', () => {
+    expect(readEnv({ APP_PASSWORD: 'Hunter2' }, 'APP_PASSWORD')).toBe('Hunter2');
+    expect(readEnv({ A: ' ' }, 'A')).toBe(' ');
+  });
+
+  test.each([
+    ['unset', {}],
+    ['empty', { A: '' }],
+    ['a number', { A: 7 }],
+    ['null', { A: null }],
+    ['an object', { A: { toString: () => 'x' } }],
+  ])('%s is undefined', (_label, env) => {
+    expect(readEnv(env, 'A')).toBeUndefined();
+  });
+
+  test('only own keys are read', () => {
+    expect(readEnv({}, 'constructor')).toBeUndefined();
+    expect(readEnv({}, '__proto__')).toBeUndefined();
+    expect(readEnv({}, 'toString')).toBeUndefined();
+    const own = Object.fromEntries([['__proto__', 'p'], ['constructor', 'c']]);
+    expect(readEnv(own, '__proto__')).toBe('p');
+    expect(readEnv(own, 'constructor')).toBe('c');
+    const inherited = Object.create({ A: 'inherited' });
+    expect(readEnv(inherited, 'A')).toBeUndefined();
   });
 });

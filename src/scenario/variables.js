@@ -8,6 +8,7 @@
 // cannot drift apart (#448).
 
 const { isPlainObject } = require('../util/is-plain-object');
+const { ownValue } = require('../util/own-key');
 
 // `${name}` with a declared variable's name (`^[a-z][a-z0-9_]*$`); see
 // src/run/variables.js for the substitution rules. The one copy of the
@@ -34,6 +35,16 @@ const WHOLE_ENV_NAME = new RegExp(`^${ENV_NAME}$`);
 // takes the same names.
 function isEnvName(name) {
   return typeof name === 'string' && WHOLE_ENV_NAME.test(name);
+}
+
+// The value of environment variable `name` in `env`, when it is usable: an
+// own, non-empty string. Undefined when it is unset, empty (a CI secret a
+// fork PR cannot read arrives as "") or not a string. The one rule: glight
+// run's `${env.NAME}` (src/run/variables.js), `glight type --env`
+// (src/device/type-input.js) and validate's `env_missing` all read it here.
+function readEnv(env, name) {
+  const value = ownValue(env, name);
+  return typeof value === 'string' && value !== '' ? value : undefined;
 }
 
 // Every text starting `${env.`, up to and including its closing `}` (or to
@@ -121,6 +132,7 @@ module.exports = {
   variableReferences,
   ENV_REFERENCE,
   isEnvName,
+  readEnv,
   envReferences,
   malformedEnvReferences,
   stepReferenceFields,

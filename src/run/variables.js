@@ -21,7 +21,7 @@ const { scopedName } = require('../scenario/references');
 // The syntax and which fields read it are the scenario layer's, so validate
 // checks exactly what is substituted here (#448).
 const {
-  VARIABLE_REFERENCE, ENV_REFERENCE, stepReferenceFields, assertionReferenceFields,
+  VARIABLE_REFERENCE, ENV_REFERENCE, readEnv, stepReferenceFields, assertionReferenceFields,
 } = require('../scenario/variables');
 
 // Either reference: group 1 a variable's name, group 2 an environment name.
@@ -56,8 +56,8 @@ function substitute(text, variables = {}, source = {}) {
   const { env = {}, secrets } = source;
   return text.replace(REFERENCE, (_match, name, envName) => {
     if (envName !== undefined) {
-      const value = ownValue(env, envName);
-      if (typeof value !== 'string' || value === '') throw new UndefinedEnvError(envName);
+      const value = readEnv(env, envName);
+      if (value === undefined) throw new UndefinedEnvError(envName);
       if (secrets) secrets.add(value);
       return value;
     }
