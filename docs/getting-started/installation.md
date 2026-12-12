@@ -25,15 +25,14 @@ The device or emulator must be reachable from inside WSL — for example, pass a
 ### Platform-Specific Requirements
 
 #### Android
-- Android SDK installed (API 21 / Android 5.0 or higher)
+- Android SDK installed. CI verifies Android 16 / API 36 emulators only; older API levels are expected to work but are not verified, and some engine fixes need API 36 (see [Known limitations](#known-limitations))
 - ADB (Android Debug Bridge) available in your PATH
 - Android Emulator running OR physical device connected via USB
 - Device must be in developer mode with USB debugging enabled
 
 #### iOS
 - Xcode and Command Line Tools installed
-- iOS 12.0 or higher
-- iPhone simulator or physical device connected
+- iPhone simulator booted, or physical device connected. CI verifies simulators on the newest iOS runtime of the hosted macOS runner; real iOS devices are not verified ([details](../reference/ios-verification.md))
 - Sufficient disk space for simulator images (~10GB)
 
 ## Installation Steps
@@ -91,14 +90,21 @@ If a device or running emulator/simulator appears here, `glight` can drive it. I
 
 ## Supported Platforms
 
-| Platform | Detection | Build System | Device Control |
-|----------|-----------|--------------|----------------|
-| **Android** | ✅ Native, Gradle | Gradle | ✅ Emulator + Real Device |
-| **iOS** | ✅ Native, Xcode | Xcode | ✅ Simulator + Real Device |
-| **Flutter** | ✅ Cross-platform | Flutter CLI | ✅ All platforms |
-| **React Native** | ✅ Metro bundler | React Native CLI | ✅ All platforms |
-| **Kotlin Multiplatform** | ✅ KMP structure | Gradle | ✅ Android + iOS |
-| **Compose Multiplatform** | ✅ CMP structure | Gradle + Xcode | ✅ Android + iOS |
+`glight` drives the app on screen through the device's accessibility tree, so it does not depend on how the app was built. Your agent reads the project during setup (`glight guide setup`) to infer its platform and business domain; the CLI itself detects neither.
+
+| Device | Status | Verified by |
+|--------|--------|-------------|
+| **Android emulator** | Verified | Sample-app E2E (Flutter) on API 36, on both engines; weekly showcase replay (Compose Multiplatform); [Notesnook case study](../case-studies/notesnook.md) (React Native) |
+| **Android real device** | Expected to work, not verified | No CI job |
+| **iOS simulator** | Verified, not a required check | Weekly sample-app E2E (Flutter) and showcase replay ([details](../reference/ios-verification.md)) |
+| **iOS real device** | Expected to work, not verified | No CI job and no recorded manual run ([details](../reference/ios-verification.md)) |
+
+App frameworks exercised in CI: Flutter, React Native and Compose Multiplatform. Native Android and native iOS apps go through the same engine path; Kotlin Multiplatform apps with native UI are not exercised separately.
+
+### Known limitations
+
+- **Flutter text fields:** on the default engine, Android text-field labels can be missing from `glight elements`, and on an iOS simulator they are missing when the app is built with a recent Flutter ([#251](https://github.com/sh3lan93/glight/issues/251), [#440](https://github.com/sh3lan93/glight/issues/440)). On Android, `glight config set engine legacy` recovers them from API 36 only ([details](../flutter-test-automation.md)).
+- **Real devices:** see the table above; plan for that gap if your release gate needs them.
 
 ## Using Another Agent
 

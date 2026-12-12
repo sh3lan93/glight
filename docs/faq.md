@@ -35,7 +35,7 @@ Comprehensive guide to common questions, issues, and solutions when using Greenl
 | **Test Language** | Natural language descriptions | Code (Java, Python, Swift, Kotlin) |
 | **Selector Strategy** | Visible text + role + coordinates | Hard-coded IDs/XPaths |
 | **Wait Strategy** | Automatic with intelligent retries | Manual explicit waits |
-| **Domain Knowledge** | Auto-detected from project | Embedded in test code |
+| **Domain Knowledge** | Inferred by your agent during setup, confirmed by you | Embedded in test code |
 | **Portability** | One scenario runs on Android & iOS | Per-platform test suites |
 | **Learning Curve** | Minimal (describe in words) | Steep (framework-specific) |
 | **Maintenance** | Scenarios are plain JSON | Manual test updates |

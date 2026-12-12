@@ -17,7 +17,7 @@ Testing mobile apps manually is **tedious and error-prone**. Cross-platform test
 
 **Greenlight** changes this. It's a host-agnostic CLI that any AI agent can drive:
 
-- **Learns your app**: Auto-detects platform, architecture, build system, and business domain
+- **Learns your app**: During setup your agent reads the project and the running app to infer its platform, business domain and critical flows, confirms them with you, and saves them to `.glight/config.json`
 - **Generates tests**: Creates realistic test scenarios from natural language descriptions
 - **Asserts two ways**: The CLI decides mechanical assertions and screenshot diffs itself; your agent judges the rest, so a green run means something specific
 - **Stays focused**: Works only within your test project—no modifications to your source code
@@ -26,7 +26,7 @@ Testing mobile apps manually is **tedious and error-prone**. Cross-platform test
 
 - **Brain / Hands Architecture**: The agent (brain) decides *what* to do; `glight` (hands) performs deterministic actions via mobile-mcp
 - **Any Agent**: Claude Code, Cursor, Gemini CLI, GitHub Copilot, and OpenAI Agents get one-command setup via `glight init`; any MCP-capable agent connects via `glight mcp`
-- **Platform Detection**: Auto-discovers Android, iOS, Flutter, React Native, Kotlin Multiplatform, and Compose Multiplatform projects
+- **Any App Framework**: Drives the app through the device's accessibility tree, so native, Flutter, React Native and Compose Multiplatform apps use the same verbs ([what is verified](getting-started/installation.md#supported-platforms))
 - **Platform-Agnostic by Default**: One scenario runs on Android and iOS, with OS gestures mapped to semantic actions
 - **Schema**: 20 action types, 27 assertion types, and advanced retry/condition logic
 - **Result Observations**: Captures flakiness, regressions, and state context for smarter debugging
