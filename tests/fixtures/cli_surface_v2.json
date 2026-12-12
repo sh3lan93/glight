@@ -100,12 +100,13 @@
       "arguments": [
         {
           "name": "text",
-          "required": true,
+          "required": false,
           "variadic": false
         }
       ],
       "options": {
-        "--device": "<value>"
+        "--device": "<value>",
+        "--env": "<value>"
       }
     },
     "glight swipe": {

@@ -18,7 +18,7 @@ describe('declaredNames', () => {
 
 // `${env.NAME}` (#535): the environment reference, defined beside
 // VARIABLE_REFERENCE so validate and glight run read one syntax.
-const { ENV_REFERENCE, envReferences, malformedEnvReferences, variableReferences } = require('../../../src/scenario/variables');
+const { ENV_REFERENCE, envReferences, isEnvName, malformedEnvReferences, variableReferences } = require('../../../src/scenario/variables');
 
 describe('envReferences', () => {
   test('lists every well-formed ${env.NAME}, in order, POSIX names of any case', () => {
@@ -58,5 +58,17 @@ describe('malformedEnvReferences', () => {
 
   test.each([['${env.OK}'], ['${ENV.X}'], ['${envX}'], ['env.X'], ['${name}'], ['']])('leaves %s alone', (text) => {
     expect(malformedEnvReferences(text)).toEqual([]);
+  });
+});
+
+// `glight type --env NAME` takes the names `${env.NAME}` reads (#535).
+describe('isEnvName', () => {
+  test.each(['A', 'APP_PASSWORD', '_x', 'a1', 'Mixed_Case_9'])('%p is a name', (name) => {
+    expect(isEnvName(name)).toBe(true);
+    expect(envReferences(`\${env.${name}}`)).toEqual([name]);
+  });
+
+  test.each(['', '1A', 'A-B', 'A B', 'a.b', '${env.A}', 'A\n', undefined, null, 7])('%p is not', (name) => {
+    expect(isEnvName(name)).toBe(false);
   });
 });

@@ -26,7 +26,15 @@ function variableReferences(text) {
 // src/run/secrets.js masks every value it resolves to. The one copy of the
 // syntax, global like VARIABLE_REFERENCE. It cannot match a `${name}` (the
 // `.`), nor can VARIABLE_REFERENCE match it.
-const ENV_REFERENCE = /\$\{env\.([A-Za-z_][A-Za-z0-9_]*)\}/g;
+const ENV_NAME = '[A-Za-z_][A-Za-z0-9_]*';
+const ENV_REFERENCE = new RegExp(`\\$\\{env\\.(${ENV_NAME})\\}`, 'g');
+const WHOLE_ENV_NAME = new RegExp(`^${ENV_NAME}$`);
+
+// Is `name` an environment name `${env.NAME}` can read? `glight type --env`
+// takes the same names.
+function isEnvName(name) {
+  return typeof name === 'string' && WHOLE_ENV_NAME.test(name);
+}
 
 // Every text starting `${env.`, up to and including its closing `}` (or to
 // the end of the text when there is none): what is checked against
@@ -112,6 +120,7 @@ module.exports = {
   VARIABLE_REFERENCE,
   variableReferences,
   ENV_REFERENCE,
+  isEnvName,
   envReferences,
   malformedEnvReferences,
   stepReferenceFields,

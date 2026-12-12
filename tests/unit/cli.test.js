@@ -781,6 +781,67 @@ describe('cli handlers', () => {
       expect(calls).toEqual(['hello']);
       expect(envelope.data.typed).toBe(5);
     });
+
+    // #535: --env NAME types an environment value the caller never sees.
+    describe('--env', () => {
+      const SECRET = 'hunter2';
+      const typing = () => {
+        const calls = [];
+        return { calls, bridge: { type: async (t) => { calls.push(t); } } };
+      };
+
+      test('types the value of the variable; the envelope has its length and name, never the value', async () => {
+        const { calls, bridge } = typing();
+        const { envelope, exitKind } = await handleType({ deviceBridge: bridge, env: { APP_PASSWORD: SECRET } }, undefined, { env: 'APP_PASSWORD' });
+        expect(exitKind).toBe('ok');
+        expect(calls).toEqual([SECRET]);
+        expect(envelope.data).toEqual({ typed: SECRET.length, env: 'APP_PASSWORD' });
+        expect(JSON.stringify(envelope)).not.toContain(SECRET);
+      });
+
+      test.each([
+        ['unset', {}],
+        ['empty', { APP_PASSWORD: '' }],
+      ])('an %s variable fails invalid_input naming it, and types nothing', async (_n, env) => {
+        const { calls, bridge } = typing();
+        const { envelope, exitKind } = await handleType({ deviceBridge: bridge, env }, undefined, { env: 'APP_PASSWORD' });
+        expect(exitKind).toBe('invalid_input');
+        expect(envelope.ok).toBe(false);
+        expect(envelope.error.message).toContain('APP_PASSWORD');
+        expect(calls).toEqual([]);
+      });
+
+      test('text and --env together fail invalid_input', async () => {
+        const { calls, bridge } = typing();
+        const { envelope, exitKind } = await handleType({ deviceBridge: bridge, env: { APP_PASSWORD: SECRET } }, 'hello', { env: 'APP_PASSWORD' });
+        expect(exitKind).toBe('invalid_input');
+        expect(JSON.stringify(envelope)).not.toContain(SECRET);
+        expect(calls).toEqual([]);
+      });
+
+      test('neither text nor --env fails invalid_input', async () => {
+        const { calls, bridge } = typing();
+        const { exitKind } = await handleType({ deviceBridge: bridge, env: {} }, undefined, {});
+        expect(exitKind).toBe('invalid_input');
+        expect(calls).toEqual([]);
+      });
+
+      test('explicit empty text still types nothing, as before', async () => {
+        const { calls, bridge } = typing();
+        const { envelope, exitKind } = await handleType({ deviceBridge: bridge, env: {} }, '', {});
+        expect(exitKind).toBe('ok');
+        expect(calls).toEqual(['']);
+        expect(envelope.data).toEqual({ typed: 0 });
+      });
+
+      test.each(['1PASS', 'APP-PASSWORD', 'p@ss!', ''])('a name that is not an environment name (%p) fails invalid_input without echoing it', async (name) => {
+        const { calls, bridge } = typing();
+        const { envelope, exitKind } = await handleType({ deviceBridge: bridge, env: { [name]: SECRET } }, undefined, { env: name });
+        expect(exitKind).toBe('invalid_input');
+        if (name) expect(JSON.stringify(envelope)).not.toContain(name);
+        expect(calls).toEqual([]);
+      });
+    });
   });
 
   describe('handleSwipe', () => {

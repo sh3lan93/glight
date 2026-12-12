@@ -74,6 +74,7 @@ const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require(
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
 const { ownValue, ForbiddenSegmentError } = require('./util/own-key');
 const { envNamesRead } = require('./scenario/references');
+const { isEnvName } = require('./scenario/variables');
 const { crashOutTarget, writeCrashReport } = require('./workspace/output-roots');
 
 // Commander throws (via exitOverride) for two very different reasons, and the
@@ -563,11 +564,37 @@ async function handleOrientation({ deviceBridge }, orientation) {
   }
 }
 
-async function handleType({ deviceBridge }, text) {
-  const str = text == null ? '' : String(text);
+// What `glight type` types: `text`, or with `--env NAME` the value of that
+// environment variable (#535), so an agent can type a secret it never sees and
+// record `${env.NAME}` in the scenario. Exactly one of the two. Returns
+// { text, envName } or { failure }. A refusal names the variable, never its
+// value, and does not echo a name that is not one: it may be a value passed
+// by mistake.
+function typeInput(text, opts = {}, env = process.env) {
+  const refuse = (message, hint) => ({ failure: { envelope: fail('invalid_input', message, hint), exitKind: 'invalid_input' } });
+  const envName = opts.env;
+  if (envName === undefined) {
+    if (text === undefined) return refuse('glight type needs the text to type, or --env NAME', 'e.g. glight type "hello" or glight type --env APP_PASSWORD');
+    return { text: text == null ? '' : String(text), envName: null };
+  }
+  if (text !== undefined) return refuse('pass the text to type or --env NAME, not both', 'Use --env alone to type the value of an environment variable.');
+  if (!isEnvName(envName)) {
+    return refuse('--env takes the name of an environment variable', 'A name is letters, digits and _, not starting with a digit, e.g. --env APP_PASSWORD.');
+  }
+  const value = env[envName];
+  if (typeof value !== 'string' || value === '') {
+    return refuse(`environment variable "${envName}" is unset or empty`, `Export ${envName} in the shell glight runs in, then try again.`);
+  }
+  return { text: value, envName };
+}
+
+async function handleType({ deviceBridge, env = process.env }, text, opts = {}) {
+  const input = typeInput(text, opts, env);
+  if (input.failure) return input.failure;
   try {
-    await deviceBridge.type(str);
-    return { envelope: ok({ typed: str.length }), exitKind: 'ok' };
+    await deviceBridge.type(input.text);
+    const data = { typed: input.text.length, ...(input.envName ? { env: input.envName } : {}) };
+    return { envelope: ok(data), exitKind: 'ok' };
   } catch (err) {
     return deviceFail(err);
   }
@@ -2544,10 +2571,16 @@ function buildProgram(deps = {}) {
     .action(withEnvelope((opts) => withBridge(opts.device, (bridge) => handleTap({ deviceBridge: bridge }, opts.at))));
 
   program
-    .command('type <text>')
+    .command('type [text]')
     .description('Type text into the focused element')
+    .option('--env <name>', 'type the value of this environment variable instead of <text>; the value is never printed')
     .option('--device <id>', 'target device id')
-    .action(withEnvelope((text, opts) => withBridge(opts.device, (bridge) => handleType({ deviceBridge: bridge }, text))));
+    // A refusal needs no device, so it is made before one is connected.
+    .action(withEnvelope((text, opts) => {
+      const { failure } = typeInput(text, opts);
+      if (failure) return emit(failure, humanFlag());
+      return withBridge(opts.device, (bridge) => handleType({ deviceBridge: bridge }, text, opts));
+    }));
 
   program
     .command('swipe')
