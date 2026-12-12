@@ -4421,7 +4421,7 @@ Optional target major version (e.g., "v4.x") for compatibility
 Example:
 {
   "metadata": {
-    "app_version": "2.1.0",
+    "app_version": "4.2.0",
     "environment": "staging",
     "target_version": "2.x"
   }
@@ -4453,7 +4453,7 @@ Complete Example: Login Scenario with Variables
   "platform": "android",
   "app_package": "com.example.app",
   "metadata": {
-    "app_version": "2.1.0",
+    "app_version": "4.2.0",
     "environment": "staging"
   },
   "tags": ["auth", "p0", "smoke"],
@@ -4702,7 +4702,7 @@ Subscenarios — Reusable blocks of steps called with run_scenario
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 
@@ -4948,7 +4948,7 @@ app_version
 --app-version
 
 device_model
-The device's name when the engine reports a simulator or emulator, unless that name is only the device id. For any other device its model, never its name: a real phone's name is often its owner's, and result files get committed. The legacy engine reports a physical Android phone as an emulator; its name there is the product model
+The device's name when the engine reports a simulator or emulator, unless that name is only the device id. For any other device its model, never its name: a real phone's name is often its owner's, and result files get shared (as CI artifacts, or committed where the workspace's .gitignore was written before 2.1.0). The legacy engine reports a physical Android phone as an emulator; its name there is the product model
 --device-model
 
 api_level
@@ -5489,7 +5489,7 @@ MCP Tools Reference — Mobile automation primitives available to test steps
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 
@@ -5929,6 +5929,7 @@ glight suite .glight/scenarios --include-tags smoke --exclude-tags flaky \
 
 The suite exits with the strongest outcome among its scenarios: 6 if any failed, else 2 if any timed out, else 7 if any is incomplete, else 0. It goes on after a failed scenario unless you pass --fail-fast, and it stops after a timeout; the scenarios it never started are not_run in data.scenarios. See suite selection, policy and exit codes.
 The recipe assumes the .glight/ workspace (config.json and scenarios/) is committed to your repository, so CI needs neither glight init nor glight setup. glight run fails with an environment error when it finds no workspace.
+Since 2.1.0, the .glight/.gitignore that glight setup writes also ignores results/ and memory/run-history.md, because both hold values read off the app's screen (assertion actual text, captured variables). CI must read or upload the result files the run writes, not result files from the repository. Re-running glight setup upgrades a .gitignore you never edited; if you edited it, add the lines results/ and memory/run-history.md yourself. Files git already tracks stay tracked until you untrack them with git rm -r --cached .glight/results .glight/memory/run-history.md.
 Exit codes of glight run:
 
 Exit code
@@ -5964,7 +5965,7 @@ CI/CD tips:
 - Failure screenshots are attached: a failed step's screenshot and a failed screenshot_match's actual, reference and diff images are [[ATTACHMENT|<path>]] lines in the test case's <system-out>, which GitLab, Jenkins (JUnit Attachments plugin) and Allure read. The paths are the ones in the result file, so archive .glight/screenshots/ with the report
 - The HTML report is for a person: open it from the build's artifacts to see every step and assertion, with the screenshots embedded in the file, so it needs nothing else archived beside it. An assertion left needs_agent shows as pending, never as passed. See the HTML report
 - A scenario's tags are the suite's tags property (for example smoke,p0); use a tag to map a scenario to a case id in your test management tool
-- Archive .glight/results/ and the reports as CI artifacts, also when the run fails
+- Archive .glight/results/ and the reports as CI artifacts, also when the run fails: the results are git-ignored, so the artifact is the only copy the job keeps
 - Leave --human off: the default JSON envelope is machine-readable
 - Pass --app-version and --environment to record them in the result and the JUnit report; the device model and OS level are recorded for you
 - To re-render a report from result files that already exist, use glight result export --run-id <id> --format junit --out <path> (or --format html)
@@ -7005,6 +7006,7 @@ Scenarios: stored as JSON files in .glight/scenarios/
 - Replayed unattended by glight run, or step-by-step by the agent during execution
 Results: stored as JSON files in .glight/results/
 - Finalized via glight result add-step / glight result finalize; glight run writes the mechanical parts itself
+- Git-ignored by the .glight/.gitignore that glight setup writes (since 2.1.0), together with memory/run-history.md: both hold values read off the app's screen
 File Structure
 .glight/                          # created in the user's project by glight setup
 ├── config.json                            # project knowledge + mode
@@ -7017,7 +7019,7 @@ File Structure
 ├── screenshots/                           # reference screenshots for assertions
 │   ├── login_screen.png
 │   └── ...
-├── results/                               # test execution result reports
+├── results/                               # test execution result reports (git-ignored)
 │   ├── login_flow_20250227_143022.json
 │   └── ...
 └── .session/                              # persistent device-session state
@@ -7175,7 +7177,7 @@ Generate Guide — How test generation works
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 
@@ -7194,14 +7196,14 @@ Respect standing preferences about how you want tests written and run
 
 The generate and execute guides now instruct the agent to consult memory before doing work and to record durable knowledge it learns along the way.
 Where Data Lives
-Memory lives in the .glight/memory/ directory, scaffolded by glight setup alongside scenarios/, screenshots/, and results/. The files are plain, human-readable markdown — project data you can read, review, and (if you want the whole team to share what the agent has learned) commit to version control. The machine-local session state (sockets, pidfiles, the memory lock) lives separately under .glight/.session/.
+Memory lives in the .glight/memory/ directory, scaffolded by glight setup alongside scenarios/, screenshots/, and results/. The files are plain, human-readable markdown — project data you can read and review. Commit app-knowledge.md and preferences.md if you want the whole team to share what the agent has learned. run-history.md is machine-owned and is added to by every glight result finalize from that run's result, which holds values read off the app's screen, so the .glight/.gitignore that glight setup writes ignores it (since 2.1.0), as it ignores results/. The machine-local session state (sockets, pidfiles, the memory lock) lives separately under .glight/.session/.
 .glight/
 ├── config.json
 ├── scenarios/
 ├── screenshots/
 ├── results/
 └── memory/
-    ├── run-history.md      # machine-owned (auto-harvested)
+    ├── run-history.md      # machine-owned (auto-harvested), git-ignored
     ├── app-knowledge.md    # agent-authored
     └── preferences.md      # agent-authored
 
@@ -7292,7 +7294,7 @@ Executor Guide — how observations become run-history
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 
@@ -7947,7 +7949,7 @@ Scenario JSON
   "description": "User scrolls through a product list and selects an item to view details",
   "platform": "android",
   "app_package": "com.example.shop",
-  "metadata": { "app_version": "2.1.0", "environment": "staging" },
+  "metadata": { "app_version": "4.2.0", "environment": "staging" },
   "tags": ["navigation", "list", "scrolling"],
   "variables": {
     "product_price": { "type": "string", "description": "Price text captured from the product detail screen" }
@@ -8209,7 +8211,7 @@ Back to Examples →
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 
@@ -8246,7 +8248,7 @@ Scenario JSON
   "description": "User authenticates with Face ID and falls back to password entry if biometric fails",
   "platform": "ios",
   "app_package": "com.example.app",
-  "metadata": { "app_version": "2.1.0", "environment": "staging" },
+  "metadata": { "app_version": "4.2.0", "environment": "staging" },
   "tags": ["authentication", "biometric", "face-id", "ios"],
   "variables": {
     "test_password": { "type": "string", "description": "Password used for the fallback authentication path", "value": "SecurePassword123!" }
@@ -8600,7 +8602,7 @@ Back to Examples →
     
       
     
-    December 7, 2026
+    December 12, 2026
 
 ---
 
@@ -10341,11 +10343,12 @@ This creates:
 .glight/
 ├── scenarios/      # generated test JSON files
 ├── screenshots/    # reference + execution screenshots
-├── results/        # execution result reports
+├── results/        # execution result reports (git-ignored)
 ├── memory/         # cross-session memory (run-history, app-knowledge, preferences)
 └── config.json     # project configuration (starter skeleton)
 
 Alongside scenarios/, screenshots/, and results/, setup also scaffolds a memory/ subdirectory. This is where glight keeps cross-session memory so your agent gets smarter about this app over time — run history auto-harvested on result finalize, plus agent-authored app-knowledge and preferences.
+Setup also writes .glight/.gitignore. It ignores results/ and memory/run-history.md, which hold values read off the app's screen, along with session state, logs and run screenshots; scenarios/, config.json, the reference screenshots and the other memory files stay tracked.
 The starter config.json written on first run:
 {
   "mode": "platform-aware",
@@ -10525,7 +10528,7 @@ FAQ: Setup Issues
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 
