@@ -2,7 +2,10 @@
 
 const { targetActions, waitActions } = require('../device/action-catalog');
 const { bindInputs, bindOutputs } = require('./inputs');
-const { blockTypes, variableReferences, stepReferenceFields, assertionReferenceFields } = require('./variables');
+const {
+  blockTypes, variableReferences, envReferences, malformedEnvReferences, stepReferenceFields, assertionReferenceFields,
+} = require('./variables');
+const { flattenSteps } = require('./steps');
 const { isPlainObject } = require('../util/is-plain-object');
 
 // Referential checks for scenarios (#272). The schema types every reference as
@@ -321,7 +324,55 @@ function assertionReferences(scenario, index) {
   return findings;
 }
 
+// Environment references (#535). `${env.NAME}` is read by exactly the fields
+// that read `${name}`: a step's `value` / `target` (at any depth, and in
+// preconditions), an assertion's substituted fields, and a call's `with`
+// values. Each such string, as `{ path, text }`, in document order: steps
+// (depth-first, each step's `with` after its own fields), then preconditions,
+// then assertions. What validate checks and lists, over the same fields
+// glight run substitutes.
+function envReadTexts(doc) {
+  const out = [];
+  const fieldsOf = (object, base, keys) => {
+    for (const key of keys) out.push({ path: `${base}.${key}`, text: object[key] });
+  };
+  for (const { step, path } of flattenSteps(doc)) {
+    fieldsOf(step, path, stepReferenceFields(step));
+    if (isPlainObject(step.with)) {
+      fieldsOf(step.with, `${path}.with`, Object.keys(step.with).filter((k) => typeof step.with[k] === 'string'));
+    }
+  }
+  const pre = doc && doc.preconditions;
+  const deviceActions = pre && Array.isArray(pre.device_actions) ? pre.device_actions : [];
+  deviceActions.forEach((action, i) => {
+    if (isPlainObject(action)) fieldsOf(action, `preconditions.device_actions[${i}]`, stepReferenceFields(action));
+  });
+  const assertions = doc && Array.isArray(doc.assertions) ? doc.assertions : [];
+  assertions.forEach((a, i) => {
+    if (isPlainObject(a)) fieldsOf(a, `assertions[${i}]`, assertionReferenceFields(a));
+  });
+  return out;
+}
+
+// One error sentence per text in a variable-reading field that starts
+// `${env.` but is not a well-formed `${env.NAME}`: a hard validation error
+// (src/scenario/load.js), since glight run could only type it as written.
+function malformedEnvErrors(doc) {
+  return envReadTexts(doc).flatMap(({ path, text }) => malformedEnvReferences(text).map((bad) => (
+    `${path}: ${JSON.stringify(bad)} is not a valid environment reference; write \${env.NAME}, `
+    + 'NAME letters, digits and underscores, not starting with a digit'
+  )));
+}
+
+// Every environment name the document reads, sorted, each once.
+function envNamesRead(doc) {
+  return [...new Set(envReadTexts(doc).flatMap(({ text }) => envReferences(text)))].sort();
+}
+
 module.exports = {
+  envReadTexts,
+  malformedEnvErrors,
+  envNamesRead,
   SCOPE_SEPARATOR,
   scopeOf,
   scopedName,

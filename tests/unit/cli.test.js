@@ -230,7 +230,7 @@ describe('cli handlers', () => {
       const { envelope, exitKind } = handleValidate({ validators: { scenario: validator }, projectRoot: path.dirname(file) }, file);
       expect(exitKind).toBe('ok');
       expect(envelope.ok).toBe(true);
-      expect(envelope.data).toEqual({ valid: true });
+      expect(envelope.data).toEqual({ valid: true, env_missing: [] });
     });
 
     describe('unsupported actions (#166)', () => {
@@ -247,7 +247,7 @@ describe('cli handlers', () => {
 
       test('clean scenario -> no warnings key, no hint', () => {
         const { envelope } = run(validScenario());
-        expect(envelope.data).toEqual({ valid: true });
+        expect(envelope.data).toEqual({ valid: true, env_missing: [] });
         expect(envelope).not.toHaveProperty('hint');
       });
 
@@ -299,7 +299,7 @@ describe('cli handlers', () => {
       test('--strict + clean scenario -> ok', () => {
         const { envelope, exitKind } = run(validScenario(), { strict: true });
         expect(exitKind).toBe('ok');
-        expect(envelope.data).toEqual({ valid: true });
+        expect(envelope.data).toEqual({ valid: true, env_missing: [] });
       });
     });
 
@@ -404,6 +404,7 @@ describe('cli handlers', () => {
         expect(exitKind).toBe('ok');
         expect(envelope.data).toEqual({
           valid: true,
+          env_missing: [],
           scenario: loadValidatable(validators, file, { projectRoot: root }).scenario,
         });
         const call = envelope.data.scenario.steps.find((st) => st.id === 'sign_in');
@@ -416,7 +417,7 @@ describe('cli handlers', () => {
         const root = workspace();
         const file = path.join(root, '.glight', 'subscenarios', 'login.json');
         const { envelope } = handleValidate({ validators: createValidators(), projectRoot: root }, file, { expanded: true });
-        expect(envelope.data).toEqual({ valid: true, kind: 'subscenario', subscenario: SUB });
+        expect(envelope.data).toEqual({ valid: true, kind: 'subscenario', env_missing: [], subscenario: SUB });
         fs.rmSync(root, { recursive: true, force: true });
       });
 
@@ -426,7 +427,7 @@ describe('cli handlers', () => {
         fs.writeFileSync(file, JSON.stringify(caller()));
         const { envelope } = handleValidate({ validators: createValidators(), projectRoot: root }, file, {});
         expect(envelope).toEqual(handleValidate({ validators: createValidators(), projectRoot: root }, file).envelope);
-        expect(envelope.data).toEqual({ valid: true });
+        expect(envelope.data).toEqual({ valid: true, env_missing: [] });
         fs.rmSync(root, { recursive: true, force: true });
       });
 

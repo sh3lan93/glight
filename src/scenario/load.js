@@ -11,6 +11,7 @@ const { findReplayWarnings, summarize } = require('./replayability');
 const { findSubscenarioWarnings, summarizeSubscenarioWarnings } = require('./subscenario-checks');
 const { subscenarioPath, idRefusal, SUBSCENARIOS_DIRNAME } = require('./subscenario-store');
 const { expandCalls, subscenariosUsed } = require('./expand');
+const { malformedEnvErrors } = require('./references');
 
 // A loaded document's sha256 (#451): its file's hash when it reaches no
 // subscenario, else the hex SHA-256 of the file's hash together with every
@@ -130,6 +131,19 @@ function checkDoc(spec, validator, doc, sha256, file, opts, read) {
 
   const refused = spec.extraCheck(doc, file);
   if (refused) return refused;
+
+  // A text that starts `${env.` but is not a `${env.NAME}` (#535) fails every
+  // kind, whatever `strict` says: glight run could only type it as written.
+  // Checked on the authored document, so the paths are the file's own; a
+  // called subscenario is checked when the expansion loads it.
+  const malformed = malformedEnvErrors(doc);
+  if (malformed.length > 0) {
+    return invalidInput(
+      `${spec.kind} has malformed environment references`,
+      'See data.errors; an environment reference is ${env.NAME}, NAME letters, digits and underscores, not starting with a digit.',
+      { valid: false, errors: malformed }
+    );
+  }
 
   const expansion = expandCalls(doc, { read, chain: spec.chainOf(doc, opts) });
   if (expansion.failure) return { failure: expansion.failure };

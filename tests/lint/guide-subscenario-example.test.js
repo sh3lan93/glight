@@ -96,11 +96,11 @@ describe.each(MODES)('generate guide (%s): the subscenario examples validate', (
     fs.writeFileSync(scenarioFile, JSON.stringify(scenario, null, 2));
 
     const subRun = runCli(['validate', subFile], dir);
-    expect(JSON.parse(subRun.stdout)).toEqual({ ok: true, data: { valid: true, kind: 'subscenario' }, schema_version: SCHEMA_VERSION });
+    expect(JSON.parse(subRun.stdout)).toEqual({ ok: true, data: { valid: true, kind: 'subscenario', env_missing: [] }, schema_version: SCHEMA_VERSION });
     expect(subRun.status).toBe(0);
 
     const scenarioRun = runCli(['validate', scenarioFile, '--strict'], dir);
-    expect(JSON.parse(scenarioRun.stdout)).toEqual({ ok: true, data: { valid: true }, schema_version: SCHEMA_VERSION });
+    expect(JSON.parse(scenarioRun.stdout)).toEqual({ ok: true, data: { valid: true, env_missing: [] }, schema_version: SCHEMA_VERSION });
     expect(scenarioRun.status).toBe(0);
   });
 });

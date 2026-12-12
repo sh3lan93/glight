@@ -73,6 +73,7 @@ const { parsePositiveInt } = require('./util/parse-positive-int');
 const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require('./workspace/discover');
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
 const { ownValue, ForbiddenSegmentError } = require('./util/own-key');
+const { envNamesRead } = require('./scenario/references');
 const { crashOutTarget, writeCrashReport } = require('./workspace/output-roots');
 
 // Commander throws (via exitOverride) for two very different reasons, and the
@@ -323,10 +324,16 @@ async function handleScreenshot({ deviceBridge, projectRoot, cwd = process.cwd()
 // call's steps under `sub_steps` with ids `<call_id>.<inner_id>`), so the
 // agent reads the ids `glight run` and finalize use. Without it the envelope
 // is unchanged.
-function handleValidate({ validators, projectRoot }, file, opts = {}) {
+//
+// `data.env_missing` (#535) lists, sorted, each `${env.NAME}` the loaded
+// document reads (a reached subscenario's too) that is unset or empty in
+// `env`: never a failure, since validate runs where the secrets are not
+// (pre-commit, lint CI), and never a value.
+function handleValidate({ validators, projectRoot, env = process.env }, file, opts = {}) {
   const loaded = loadValidatable(validators, file, { strict: opts.strict, projectRoot });
   if (loaded.failure) return loaded.failure;
   const data = loaded.kind === 'subscenario' ? { valid: true, kind: 'subscenario' } : { valid: true };
+  data.env_missing = envNamesRead(loaded[loaded.kind]).filter((name) => !ownValue(env, name));
   if (loaded.warnings.length > 0) data.warnings = loaded.warnings;
   if (opts.expanded) data[loaded.kind] = loaded[loaded.kind];
   return { envelope: ok(data, loaded.hint), exitKind: 'ok' };
