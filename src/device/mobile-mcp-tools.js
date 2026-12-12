@@ -28,13 +28,6 @@
 // entries ARE ordinary indexed properties, so the freeze is real: push throws
 // (it must define a property on a non-extensible object) and no element
 // assignment can land.
-// The one primitive whose arguments carry text the user typed, which can be a
-// secret (#535): the engine log filter (engine-log-filter.js) masks it and a
-// failed call records no message (device-call.js). bridge.js names it as a
-// literal in `_call('mobile_type_keys', …)`, the form the coverage guard
-// reads; the guard ties that literal to this list, and so to this constant.
-const TYPE_TOOL = 'mobile_type_keys';
-
 const MOBILE_MCP_TOOL_NAMES = Object.freeze([
   'mobile_list_available_devices',
   'mobile_list_elements_on_screen',
@@ -42,7 +35,7 @@ const MOBILE_MCP_TOOL_NAMES = Object.freeze([
   'mobile_click_on_screen_at_coordinates',
   'mobile_long_press_on_screen_at_coordinates',
   'mobile_double_tap_on_screen',
-  TYPE_TOOL,
+  'mobile_type_keys',
   'mobile_swipe_on_screen',
   'mobile_get_screen_size',
   'mobile_press_button',
@@ -71,4 +64,19 @@ function isKnownTool(name) {
   return typeof name === 'string' && TOOL_SET.has(name);
 }
 
-module.exports = { MOBILE_MCP_TOOL_NAMES, TYPE_TOOL, isKnownTool };
+// The primitives whose arguments can carry a step's value text, which can be
+// a secret (#535), mapped to those argument names: { tool: [arg, …] }. Derived
+// from the action catalog's `valueArg`, so the catalog stays the one list. The
+// engine log filter (engine-log-filter.js) masks these arguments and their
+// echoes, and a failed call to one of these tools records no message
+// (device-call.js).
+const { ownValue } = require('../util/own-key');
+
+const VALUE_ARGS = require('./action-catalog').valueArgsByTool();
+
+// The value-carrying argument names of `tool`; [] for any other tool.
+function valueArgsOf(tool) {
+  return ownValue(VALUE_ARGS, tool, []);
+}
+
+module.exports = { MOBILE_MCP_TOOL_NAMES, VALUE_ARGS, valueArgsOf, isKnownTool };

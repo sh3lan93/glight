@@ -29,7 +29,7 @@
 // has a failure mode that is silent if it is wrong. See the construction-time
 // validation below.
 
-const { isKnownTool, TYPE_TOOL } = require('./mobile-mcp-tools');
+const { isKnownTool, valueArgsOf } = require('./mobile-mcp-tools');
 const { SLOW_HOST_HINT } = require('./timeout-scale');
 
 // The typed error for "we stopped waiting for this device call" (#387), built
@@ -161,10 +161,11 @@ function makeDeviceCall(call, { scheduleTimeout, observe, timeoutMs, nextCallId 
         // sends:false — an engine message can embed element labels, typed text
         // and filesystem paths. `err &&` because a caller can reject with a
         // falsy value, and reading .message off null here would replace an
-        // ordinary failure with a TypeError. None at all for a type call
-        // (#535): its message can echo the typed text, which may be a secret,
-        // and this log is kept on disk.
-        ...(tool === TYPE_TOOL ? {} : { message: err && (err.message || String(err)) }),
+        // ordinary failure with a TypeError. None at all for a call whose
+        // arguments carry a step's value (#535: typed text, a URL, a button,
+        // an app path, an orientation): its message can echo that value,
+        // which may be a secret, and this log is kept on disk.
+        ...(valueArgsOf(tool).length > 0 ? {} : { message: err && (err.message || String(err)) }),
       });
       throw err;
     }

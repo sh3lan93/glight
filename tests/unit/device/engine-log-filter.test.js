@@ -1,22 +1,28 @@
 'use strict';
 
-// #535: the engine logs every typed text to its stderr, which glight keeps in
-// daemon.log. engine-log-filter masks it on the way in.
+// #535: the engine logs every call's arguments to its stderr, which glight
+// keeps in daemon.log. engine-log-filter masks the ones a step's value can
+// reach (typed text, a URL, …) on the way in.
 
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { PassThrough } = require('stream');
 
-const { TYPE_TOOL } = require('../../../src/device/mobile-mcp-tools');
+const { VALUE_ARGS } = require('../../../src/device/mobile-mcp-tools');
 const {
-  TYPE_DESCRIPTION,
+  ENGINE_SHAPES,
   BATCH_TOOL,
   createEngineLogFilter,
   pipeEngineLog,
 } = require('../../../src/device/engine-log-filter');
 
 const SECRET = 'hunter2';
+const TYPE_TOOL = 'mobile_type_keys';
+const TYPE_DESCRIPTION = ENGINE_SHAPES[TYPE_TOOL].description;
+const OPEN_URL = 'mobile_open_url';
+const URL_DESCRIPTION = ENGINE_SHAPES[OPEN_URL].description;
+const SECRET_URL = `myapp://login?token=${SECRET}`;
 
 // Run `text` through one filter in the given chunks.
 function filterChunks(chunks) {
@@ -37,6 +43,72 @@ describe('createEngineLogFilter', () => {
     expect(out).toBe(
       `Invoking mobile_type_keys with args: {"device":"emulator-5554","text":"***","submit":false}\n=> Typed text: ***\n`
     );
+  });
+
+  test('the tools masked are exactly the value-carrying ones, with their arguments', () => {
+    expect(VALUE_ARGS).toEqual({
+      mobile_type_keys: ['text'],
+      mobile_press_button: ['button'],
+      mobile_install_app: ['path'],
+      mobile_open_url: ['url'],
+      mobile_set_orientation: ['orientation'],
+    });
+    expect(Object.keys(ENGINE_SHAPES).sort()).toEqual(Object.keys(VALUE_ARGS).sort());
+  });
+
+  test('masks the url of a mobile_open_url invocation and its response', () => {
+    const out = filterAll(`${invoking(OPEN_URL, { device: 'd', url: SECRET_URL })}=> Opened URL: ${SECRET_URL}\n`);
+    expect(out).toBe('Invoking mobile_open_url with args: {"device":"d","url":"***"}\n=> Opened URL: ***\n');
+  });
+
+  test('a failed open_url call masks its message and keeps the stack frames', () => {
+    const message = `Command failed: adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d ${SECRET_URL}`;
+    const log =
+      invoking(OPEN_URL, { device: 'd', url: SECRET_URL }) +
+      `Tool '${URL_DESCRIPTION}' failed: ${message} stack: Error: ${message}\n` +
+      '    at checkExecSyncError (node:child_process:890:11)\n' +
+      '=> Clicked\n';
+    const out = filterAll(log);
+    expect(out).not.toContain(SECRET);
+    expect(out.split('\n')).toEqual([
+      'Invoking mobile_open_url with args: {"device":"d","url":"***"}',
+      `Tool '${URL_DESCRIPTION}' failed: ***`,
+      '    at checkExecSyncError (node:child_process:890:11)',
+      '=> Clicked',
+      '',
+    ]);
+  });
+
+  test.each([
+    ['mobile_press_button', 'button', 'HUNTER2', 'Pressed the button: '],
+    ['mobile_install_app', 'path', `/builds/${SECRET}.apk`, 'Installed app from '],
+    ['mobile_set_orientation', 'orientation', SECRET, 'Changed device orientation to '],
+  ])('%s: masks its %s in the invocation, the response and a failure', (tool, arg, value, response) => {
+    const log =
+      invoking(tool, { device: 'd', [arg]: value }) +
+      `=> ${response}${value}\n` +
+      `Tool '${ENGINE_SHAPES[tool].description}' failed: boom ${value} stack: Error: boom ${value}\n` +
+      '    at x (/x.js:1:1)\n';
+    const out = filterAll(log);
+    expect(out).not.toMatch(/hunter2/i);
+    expect(out.split('\n')).toEqual([
+      `Invoking ${tool} with args: {"device":"d","${arg}":"***"}`,
+      `=> ${response}***`,
+      `Tool '${ENGINE_SHAPES[tool].description}' failed: ***`,
+      '    at x (/x.js:1:1)',
+      '',
+    ]);
+  });
+
+  test('the batch tool: an open_url step is masked in the args, its result and its failure', () => {
+    const args = { device: 'd', steps: [{ name: OPEN_URL, arguments: { url: SECRET_URL } }] };
+    const out = filterAll(
+      invoking(BATCH_TOOL, args) +
+        `=> Step 1 (mobile_open_url): Opened URL: ${SECRET_URL}\n` +
+        `Step 2 (mobile_open_url) failed: am start -d ${SECRET_URL}\n`
+    );
+    expect(out).not.toContain(SECRET);
+    expect(out).toContain('"arguments":{"url":"***"}');
   });
 
   test('every other tool line passes through unchanged', () => {
@@ -194,13 +266,21 @@ describe('pinned engine log contract', () => {
     ]);
   });
 
-  test('mobile_type_keys takes `text`, answers `Typed text: <text>` and has the description the failure line names', () => {
-    const start = server.indexOf(`tool("${TYPE_TOOL}"`);
+  // Each value-carrying tool: its description (what the failure line names),
+  // its value arguments, and a response that echoes the value right after the
+  // prefix the filter masks from. A tool added to the action catalog's
+  // valueArg, or an engine bump that renames or rewords one, fails here.
+  test.each(Object.keys(VALUE_ARGS))('%s has the description, arguments and response the filter knows', (tool) => {
+    const start = server.indexOf(`tool("${tool}"`);
     expect(start).toBeGreaterThan(-1);
     const body = server.slice(start, server.indexOf('tool("', start + 1));
-    expect(body.startsWith(`tool("${TYPE_TOOL}", "Type Text", "${TYPE_DESCRIPTION}", {`)).toBe(true);
-    expect(body).toContain('text: zod_1.z.string()');
-    expect(body).toContain('return `Typed text: ${text}`;');
+    const header = /^tool\("[a-z_]+", "[^"]*", "((?:[^"\\]|\\.)*)", \{/.exec(body);
+    expect(header).not.toBeNull();
+    expect(header[1]).toBe(ENGINE_SHAPES[tool].description);
+    for (const arg of VALUE_ARGS[tool]) {
+      expect(body).toContain(`${arg}: zod_1.z.`);
+      expect(body).toContain(`return \`${ENGINE_SHAPES[tool].response}\${${arg}}\`;`);
+    }
   });
 
   test('the batch tool passes a step its args under `arguments` and echoes each result on its own line', () => {
