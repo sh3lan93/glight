@@ -1,7 +1,7 @@
 'use strict';
 
 // The I/O both benchmark scripts share (bench.mjs runs the agent, replay.mjs
-// replays the saved scenarios). One copy, so a measured run and a replay start
+// replays the saved scenarios and Maestro flows). One copy, so a measured run and a replay start
 // from the same device state and write files scrubbed the same way. lib.js
 // stays pure; this module runs processes and writes files. Tested by
 // tests/unit/case-study/benchmark-harness.test.js.
@@ -43,8 +43,44 @@
 //   writeScrubbed(file, value, tmpRoot)
 //                           writes value with localPaths(tmpRoot) scrubbed: an
 //                           object as pretty JSON plus newline, a string as is.
+//   installMaestro({root, pin})
+//                           downloads the pinned Maestro zip (pin, default
+//                           lib.MAESTRO) with curl into root, checks its
+//                           sha256, unzips it into root/maestro. Returns
+//                           { home, bin, version, seconds } (seconds: wall
+//                           time of download, check and unzip), or { problem }.
+//   maestroEnv({env, maestroHome, root, platform, arch})
+//                           unzips this platform's JLine native library from
+//                           maestroHome/lib/jline-native-*.jar into
+//                           root/jline-native and returns { env }: env plus
+//                           JAVA_OPTS -Dlibrary.jline.path=<that dir>
+//                           (appended to any JAVA_OPTS), MAESTRO_CLI_NO_ANALYTICS=1
+//                           and maestroHome/bin first on PATH; or { problem }.
+//                           Why: on a macOS 27 host every Maestro 2.13.0
+//                           command hangs in dlopen of the JLine library it
+//                           extracts into $TMPDIR; a copy elsewhere loads. Pass
+//                           an env built from baseEnv, so PATH stays adb-free.
+//   maestroTest({cwd, env, device, flowPath})
+//                           `maestro --device <serial> test <flowPath>` in cwd;
+//                           sh's result.
+//   keepAwake({platform, pid, spawn, run, warn})
+//                           keeps the host from sleeping until stop() or until
+//                           process pid (default this one) exits; returns
+//                           stop(), which kills the holder and may be called
+//                           more than once. darwin: `caffeinate -i -s -w <pid>`;
+//                           linux: `systemd-inhibit --what=idle:sleep ... tail
+//                           --pid=<pid> -f /dev/null` when `systemd-inhibit
+//                           --version` runs, else a no-op and one warning;
+//                           elsewhere a no-op. Why: a host sleep freezes the
+//                           emulator, and a run or replay spanning it stalls
+//                           and is corrupted (a replay during #528 stalled 19
+//                           minutes across a 10-minute maintenance sleep).
+//                           bench.mjs and replay.mjs hold it for their whole
+//                           batch. All arguments default to the real ones;
+//                           tests inject spawn, run and warn.
 
-const { spawnSync } = require('child_process');
+const { spawn: spawnChild, spawnSync } = require('child_process');
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -131,4 +167,120 @@ function writeScrubbed(file, value, tmpRoot) {
   fs.writeFileSync(file, typeof clean === 'string' ? clean : JSON.stringify(clean, null, 2) + '\n');
 }
 
-module.exports = { REPO, sh, withoutAdb, baseEnv, probeDevice, stopGlight, resetDevice, prepareProject, localPaths, writeScrubbed };
+// sha256 of a file, read in chunks (the Maestro zip is about 350 MB).
+function sha256File(file) {
+  const hash = crypto.createHash('sha256');
+  const buf = Buffer.alloc(1024 * 1024);
+  const fd = fs.openSync(file, 'r');
+  try {
+    let n;
+    while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) hash.update(buf.subarray(0, n));
+  } finally {
+    fs.closeSync(fd);
+  }
+  return hash.digest('hex');
+}
+
+const output = (res) => (res.stdout + res.stderr).trim().slice(-500);
+
+function installMaestro({ root, pin = lib.MAESTRO }, run = sh) {
+  const t = Date.now();
+  const zip = path.join(root, 'maestro.zip');
+  const dl = run('curl', ['-fsSL', '-o', zip, pin.url]);
+  if (dl.status !== 0) return { problem: `Maestro download exited ${dl.status}: ${output(dl)}` };
+  const sum = sha256File(zip);
+  if (sum !== pin.sha256) return { problem: `Maestro zip sha256 ${sum}, expected ${pin.sha256}` };
+  const unzip = run('unzip', ['-q', '-o', zip, '-d', root]);
+  if (unzip.status !== 0) return { problem: `unzip of the Maestro zip exited ${unzip.status}: ${output(unzip)}` };
+  fs.rmSync(zip, { force: true });
+  const home = path.join(root, 'maestro');
+  const bin = path.join(home, 'bin', 'maestro');
+  if (!fs.existsSync(bin)) return { problem: 'the Maestro zip has no maestro/bin/maestro' };
+  return { home, bin, version: pin.version, seconds: (Date.now() - t) / 1000 };
+}
+
+// JLine's own names for the directories in jline-native-*.jar.
+const JLINE_OS = { darwin: 'Mac', linux: 'Linux' };
+const JLINE_ARCH = { arm64: 'arm64', x64: 'x86_64' };
+
+function maestroEnv({ env, maestroHome, root, platform = process.platform, arch = process.arch }, run = sh) {
+  if (!JLINE_OS[platform] || !JLINE_ARCH[arch]) return { problem: `no JLine native library known for ${platform}/${arch}` };
+  const nativeDir = `org/jline/nativ/${JLINE_OS[platform]}/${JLINE_ARCH[arch]}`;
+  const libDir = path.join(maestroHome, 'lib');
+  const jar = fs.existsSync(libDir) ? fs.readdirSync(libDir).find((f) => /^jline-native-.*\.jar$/.test(f)) : undefined;
+  if (!jar) return { problem: `no jline-native-*.jar in ${libDir}` };
+  const dest = path.join(root, 'jline-native');
+  const unzip = run('unzip', ['-q', '-o', path.join(libDir, jar), `${nativeDir}/*`, '-d', dest]);
+  if (unzip.status !== 0) return { problem: `unzip of ${nativeDir} from ${jar} exited ${unzip.status}: ${output(unzip)}` };
+  const libPath = path.join(dest, nativeDir);
+  if (!fs.existsSync(libPath) || !fs.readdirSync(libPath).some((f) => f.startsWith('libjlinenative'))) {
+    return { problem: `no libjlinenative in ${nativeDir} of ${jar}` };
+  }
+  const flag = `-Dlibrary.jline.path=${libPath}`;
+  return {
+    env: {
+      ...env,
+      PATH: [path.join(maestroHome, 'bin'), env.PATH].filter(Boolean).join(path.delimiter),
+      JAVA_OPTS: env.JAVA_OPTS ? `${env.JAVA_OPTS} ${flag}` : flag,
+      MAESTRO_CLI_NO_ANALYTICS: '1',
+    },
+  };
+}
+
+function maestroTest({ cwd, env, device, flowPath }, run = sh) {
+  return run('maestro', ['--device', device, 'test', flowPath], { cwd, env });
+}
+
+// The holder command per platform; linux needs systemd-inhibit.
+function keepAwakeCommand(platform, pid) {
+  if (platform === 'darwin') return ['caffeinate', ['-i', '-s', '-w', String(pid)]];
+  if (platform === 'linux') {
+    return ['systemd-inhibit', [
+      '--what=idle:sleep', '--who=glight-benchmark', '--why=benchmark run on an emulator', '--mode=block',
+      'tail', `--pid=${pid}`, '-f', '/dev/null',
+    ]];
+  }
+  return null;
+}
+
+function keepAwake({
+  platform = process.platform,
+  pid = process.pid,
+  spawn = spawnChild,
+  run = sh,
+  warn = (msg) => process.stderr.write(`${msg}\n`),
+} = {}) {
+  const noop = () => {};
+  const command = keepAwakeCommand(platform, pid);
+  if (!command) return noop;
+  if (platform === 'linux' && run('systemd-inhibit', ['--version']).status !== 0) {
+    warn('keepAwake: systemd-inhibit not found; the host may sleep during the batch and freeze the emulator');
+    return noop;
+  }
+  const child = spawn(command[0], command[1], { stdio: 'ignore' });
+  child.on('error', (err) => warn(`keepAwake: ${command[0]} failed: ${err.message}; the host may sleep during the batch`));
+  if (typeof child.unref === 'function') child.unref();
+  let stopped = false;
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    child.kill();
+  };
+}
+
+module.exports = {
+  REPO,
+  sh,
+  withoutAdb,
+  baseEnv,
+  probeDevice,
+  stopGlight,
+  resetDevice,
+  prepareProject,
+  localPaths,
+  writeScrubbed,
+  installMaestro,
+  maestroEnv,
+  maestroTest,
+  keepAwake,
+};
