@@ -277,6 +277,23 @@ describe('makeDeviceCall: failures', () => {
     expect(ends[0].call_id).toBe(observe.named('call.start')[0].call_id);
   });
 
+  // #535: the engine's error for a failed type call can echo the typed text
+  // (adb's `Command failed: … input text <text>`), so none of it is recorded.
+  test('a failed mobile_type_keys call records no message', async () => {
+    const { invoke, observe } = build(async () => {
+      throw new Error('Command failed: adb -s emulator-5554 shell input text hunter2');
+    });
+
+    await expect(invoke('mobile_type_keys', { text: 'hunter2' })).rejects.toThrow('hunter2');
+
+    const [end] = observe.named('call.end');
+    expect(end.ok).toBe(false);
+    expect(end.error_kind).toBe('device');
+    expect(end.tool).toBe('mobile_type_keys');
+    expect(end).not.toHaveProperty('message');
+    expect(JSON.stringify(observe.named('call.start'))).not.toContain('hunter2');
+  });
+
   test('a synchronously throwing call still records call.end and rejects', async () => {
     const { invoke, observe } = build(() => {
       throw new Error('createCall handed back a broken call');

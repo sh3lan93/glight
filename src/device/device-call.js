@@ -31,6 +31,7 @@
 
 const { isKnownTool } = require('./mobile-mcp-tools');
 const { SLOW_HOST_HINT } = require('./timeout-scale');
+const { TYPE_TOOL } = require('./engine-log-filter');
 
 // The typed error for "we stopped waiting for this device call" (#387), built
 // here for every path that can give up on one: this module's own bound (the
@@ -161,8 +162,10 @@ function makeDeviceCall(call, { scheduleTimeout, observe, timeoutMs, nextCallId 
         // sends:false — an engine message can embed element labels, typed text
         // and filesystem paths. `err &&` because a caller can reject with a
         // falsy value, and reading .message off null here would replace an
-        // ordinary failure with a TypeError.
-        message: err && (err.message || String(err)),
+        // ordinary failure with a TypeError. None at all for a type call
+        // (#535): its message can echo the typed text, which may be a secret,
+        // and this log is kept on disk.
+        ...(tool === TYPE_TOOL ? {} : { message: err && (err.message || String(err)) }),
       });
       throw err;
     }
