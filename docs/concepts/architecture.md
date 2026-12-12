@@ -164,6 +164,7 @@ On `glight result finalize`, the **memory subsystem** (`src/memory/`) auto-harve
 
 **Results**: stored as JSON files in `.glight/results/`
 - Finalized via `glight result add-step` / `glight result finalize`; `glight run` writes the mechanical parts itself
+- Git-ignored by the `.glight/.gitignore` that `glight setup` writes (since 2.1.0), together with `memory/run-history.md`: both hold values read off the app's screen
 
 ## File Structure
 
@@ -179,7 +180,7 @@ On `glight result finalize`, the **memory subsystem** (`src/memory/`) auto-harve
 ├── screenshots/                           # reference screenshots for assertions
 │   ├── login_screen.png
 │   └── ...
-├── results/                               # test execution result reports
+├── results/                               # test execution result reports (git-ignored)
 │   ├── login_flow_20250227_143022.json
 │   └── ...
 └── .session/                              # persistent device-session state
