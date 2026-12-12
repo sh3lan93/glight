@@ -632,6 +632,7 @@ A field that reads `${name}` can also read an environment variable with `${env.N
 | Precondition `device_actions` | `value`, `target` |
 | Assertion | the same string fields as `${name}` |
 | Subscenario call | each string value in `with` |
+| Subscenario `inputs` | each string `default`, read when a call leaves that input out |
 
 ```json
 { "id": "type_password", "action": "type", "description": "Enter the account password", "value": "${env.LOGIN_PASSWORD}" }

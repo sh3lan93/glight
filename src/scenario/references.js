@@ -186,13 +186,51 @@ const REFERENCE_CODES = {
 
 const isNonEmptyString = (v) => typeof v === 'string' && v.length > 0;
 
-// Finding fields for each name a `${name}` in `object`'s `fields` reads that
-// `scope` cannot, once per field and name; none outside a subscenario.
-function readFields(object, fields, index, scope) {
+// The texts glight run substitutes `${name}` and `${env.NAME}` in, each as
+// `{ field, text }`, `field` relative to the object read. The one enumeration
+// of the variable-reading texts: the `${name}` checks below and the
+// `${env.NAME}` walk (envReadTexts) both read them from here, and the fields
+// themselves are the ones src/run/variables.js substitutes.
+const fieldTexts = (object, keys) => keys.map((field) => ({ field, text: object[field] }));
+
+// A step's (or a precondition's) `value` / `target`.
+const stepReadTexts = (step) => fieldTexts(step, stepReferenceFields(step));
+
+// An assertion's substituted string fields.
+const assertionReadTexts = (assertion) => fieldTexts(assertion, assertionReferenceFields(assertion));
+
+// A call's input texts: on an expanded call, each string bindInputs binds
+// (src/run/tree.js childScope substitutes exactly those against the caller's
+// variables), a `with` value at `with.<input>` and an input's `default` the
+// call leaves to it at `expansion.inputs.<input>.default`; on a call not yet
+// expanded (the authored document), its string `with` values.
+function callInputTexts(step) {
+  const given = isPlainObject(step.with) ? step.with : {};
+  const expansion = isPlainObject(step.expansion) ? step.expansion : null;
+  const values = expansion ? bindInputs(expansion.inputs, given, () => undefined).values : given;
+  return Object.keys(values).filter((name) => typeof values[name] === 'string').map((name) => ({
+    field: Object.hasOwn(given, name) ? `with.${name}` : `expansion.inputs.${name}.default`,
+    text: values[name],
+  }));
+}
+
+// A subscenario's own `inputs` block: each string `default`, at
+// `<input>.default`. Any call that leaves the input unset substitutes it.
+function inputDefaultTexts(inputs) {
+  if (!isPlainObject(inputs)) return [];
+  return Object.keys(inputs)
+    .filter((name) => isPlainObject(inputs[name]) && typeof inputs[name].default === 'string')
+    .map((name) => ({ field: `${name}.default`, text: inputs[name].default }));
+}
+
+// Finding fields for each name a `${name}` in `texts` (`{ field, text }`, as
+// stepReadTexts / assertionReadTexts give them) reads that `scope` cannot,
+// once per field and name; none outside a subscenario.
+function readFields(texts, index, scope) {
   if (!checksReads(index, scope)) return [];
   const out = [];
-  for (const field of fields) {
-    for (const name of new Set(variableReferences(object[field]))) {
+  for (const { field, text } of texts) {
+    for (const name of new Set(variableReferences(text))) {
       const f = variableFields(field, name, true, index, scope);
       if (f) out.push(f);
     }
@@ -273,7 +311,7 @@ function stepReferences(step, position, index) {
   const scope = scopeOf(step.id);
   const captureFields = variableFields('capture_to', step.capture_to, false, index, scope);
   if (captureFields) add('undeclared_capture_variable', captureFields);
-  for (const fields of readFields(step, stepReferenceFields(step), index, scope)) add('undeclared_capture_variable', fields);
+  for (const fields of readFields(stepReadTexts(step), index, scope)) add('undeclared_capture_variable', fields);
   if (step.expansion && typeof step.expansion === 'object') {
     for (const r of callReferences(step, index, scope)) add(r.code, r.fields);
   }
@@ -317,40 +355,38 @@ function assertionReferences(scenario, index) {
     const fields = variableFields('variable_name', a.variable_name,
       ASSERTION_TYPES_NEEDING_VARIABLE.has(a.type), index, scope);
     if (fields) findings.push({ code: 'undeclared_capture_variable', fields, path, ids });
-    for (const read of readFields(a, assertionReferenceFields(a), index, scope)) {
+    for (const read of readFields(assertionReadTexts(a), index, scope)) {
       findings.push({ code: 'undeclared_capture_variable', fields: read, path, ids });
     }
   });
   return findings;
 }
 
-// Environment references (#535). `${env.NAME}` is read by exactly the fields
-// that read `${name}`: a step's `value` / `target` (at any depth, and in
-// preconditions), an assertion's substituted fields, and a call's `with`
-// values. Each such string, as `{ path, text }`, in document order: steps
-// (depth-first, each step's `with` after its own fields), then preconditions,
-// then assertions. What validate checks and lists, over the same fields
-// glight run substitutes.
+// Environment references (#535). `${env.NAME}` is read wherever glight run
+// substitutes `${name}`; each such string, as `{ path, text }`, in document
+// order: steps (depth-first, each step's call inputs after its own fields),
+// then preconditions, then assertions, then a subscenario's own input
+// defaults. What validate checks and lists. tests/lint/env-read-coverage
+// fails when the runner substitutes a text this walk misses.
 function envReadTexts(doc) {
   const out = [];
-  const fieldsOf = (object, base, keys) => {
-    for (const key of keys) out.push({ path: `${base}.${key}`, text: object[key] });
+  const add = (base, texts) => {
+    for (const { field, text } of texts) out.push({ path: `${base}.${field}`, text });
   };
   for (const { step, path } of flattenSteps(doc)) {
-    fieldsOf(step, path, stepReferenceFields(step));
-    if (isPlainObject(step.with)) {
-      fieldsOf(step.with, `${path}.with`, Object.keys(step.with).filter((k) => typeof step.with[k] === 'string'));
-    }
+    add(path, stepReadTexts(step));
+    add(path, callInputTexts(step));
   }
   const pre = doc && doc.preconditions;
   const deviceActions = pre && Array.isArray(pre.device_actions) ? pre.device_actions : [];
   deviceActions.forEach((action, i) => {
-    if (isPlainObject(action)) fieldsOf(action, `preconditions.device_actions[${i}]`, stepReferenceFields(action));
+    if (isPlainObject(action)) add(`preconditions.device_actions[${i}]`, stepReadTexts(action));
   });
   const assertions = doc && Array.isArray(doc.assertions) ? doc.assertions : [];
   assertions.forEach((a, i) => {
-    if (isPlainObject(a)) fieldsOf(a, `assertions[${i}]`, assertionReferenceFields(a));
+    if (isPlainObject(a)) add(`assertions[${i}]`, assertionReadTexts(a));
   });
+  add('inputs', inputDefaultTexts(doc && doc.inputs));
   return out;
 }
 

@@ -65,3 +65,43 @@ describe('malformedEnvErrors', () => {
     expect(malformedEnvErrors({ steps: [{ id: 's', action: 'tap', description: '${env.}' }] })).toEqual([]);
   });
 });
+
+describe('subscenario input defaults', () => {
+  // A default is substituted like a `with` value when a call leaves its input
+  // unset (src/run/tree.js childScope), so it reads `${env.NAME}` too.
+  const sub = {
+    subscenario_id: 'login',
+    inputs: {
+      password: { type: 'string', default: '${env.SUB_PASS}' },
+      user: { type: 'string', default: 'plain' },
+      retries: { type: 'integer', default: 2 },
+      bad: { type: 'string', default: '${env.1bad}' },
+    },
+    steps: [],
+  };
+
+  test("a subscenario's own defaults are listed and checked", () => {
+    expect(envReadTexts(sub).map(({ path }) => path)).toEqual([
+      'inputs.password.default', 'inputs.user.default', 'inputs.bad.default',
+    ]);
+    expect(envNamesRead(sub)).toEqual(['SUB_PASS']);
+    expect(malformedEnvErrors(sub)).toEqual([
+      expect.stringMatching(/^inputs\.bad\.default: "\$\{env\.1bad\}" is not a valid environment reference/),
+    ]);
+  });
+
+  test("an expanded call reads the defaults it leaves unset, never one its with overrides", () => {
+    const expanded = {
+      steps: [{
+        id: 'c', action: 'run_scenario', subscenario: 'login', with: { user: '${env.GIVEN}', bad: 'x' },
+        expansion: { subscenario_id: 'login', inputs: sub.inputs, outputs: {}, types: {} },
+      }],
+    };
+    expect(envReadTexts(expanded)).toEqual([
+      { path: 'steps[0].expansion.inputs.password.default', text: '${env.SUB_PASS}' },
+      { path: 'steps[0].with.user', text: '${env.GIVEN}' },
+      { path: 'steps[0].with.bad', text: 'x' },
+    ]);
+    expect(envNamesRead(expanded)).toEqual(['GIVEN', 'SUB_PASS']);
+  });
+});

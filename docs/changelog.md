@@ -33,7 +33,8 @@ behind the package.
   [#535](https://github.com/sh3lan93/glight/issues/535)). `${env.NAME}`
   reads environment variable `NAME` in every field that reads `${name}`: a
   step's `value` and `target` (preconditions and subscenario steps
-  included), assertion text fields and a subscenario call's `with` values.
+  included), assertion text fields, a subscenario call's `with` values and a
+  subscenario input's `default`.
   `glight run` fails the step that reads an unset or empty variable, and the
   error names the variable, never a value. No schema changes. See
   the schema reference.
