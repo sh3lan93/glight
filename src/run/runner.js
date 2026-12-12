@@ -34,6 +34,7 @@ function recordAbort(store, step, err) {
 async function runScenario({
   scenario, bridge, store, evaluator, catalog, projectRoot, runId, clock,
   trace = NO_TRACE, settings, updateReferences = false,
+  env = process.env, secrets = new Set(),
 }) {
   // Every failure this run records, in order: the line that says so, and the
   // error behind it when there was one. An assertion that decided `failed` has none.
@@ -59,6 +60,10 @@ async function runScenario({
     // `glight run --update-references` (#281): every screenshot_match records
     // its capture as the baseline instead of comparing against one.
     updateReferences,
+    // What `${env.NAME}` reads, and the run's secret set each value it
+    // resolves to is added to (#535; src/run/variables.js). Every scope of
+    // the run shares both: a call's ctx is a copy of its caller's.
+    env, secrets,
   };
   // The assertions that follow a step, once it (and its sub_steps) is done,
   // recorded through `recordCtx`, which every caller names: this ctx, or the

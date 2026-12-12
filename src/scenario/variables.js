@@ -20,6 +20,34 @@ function variableReferences(text) {
   return [...text.matchAll(VARIABLE_REFERENCE)].map((m) => m[1]);
 }
 
+// `${env.NAME}` (#535): a value read from the environment glight run is
+// started in, NAME a POSIX environment name (`[A-Za-z_][A-Za-z0-9_]*`). Read
+// by the same fields as `${name}`; src/run/variables.js resolves it and
+// src/run/secrets.js masks every value it resolves to. The one copy of the
+// syntax, global like VARIABLE_REFERENCE. It cannot match a `${name}` (the
+// `.`), nor can VARIABLE_REFERENCE match it.
+const ENV_REFERENCE = /\$\{env\.([A-Za-z_][A-Za-z0-9_]*)\}/g;
+
+// Every text starting `${env.`, up to and including its closing `}` (or to
+// the end of the text when there is none): what is checked against
+// ENV_REFERENCE. Only `${env.` is claimed: `${ENV.X}` stays literal text.
+const ENV_REFERENCE_CANDIDATE = /\$\{env\.[^}]*\}?/g;
+const WELL_FORMED_ENV_REFERENCE = new RegExp(`^${ENV_REFERENCE.source}$`);
+
+// The environment names `text` reads, in order (a name read twice is listed
+// twice).
+function envReferences(text) {
+  return [...text.matchAll(ENV_REFERENCE)].map((m) => m[1]);
+}
+
+// Each text in `text` that starts `${env.` but is not a well-formed
+// `${env.NAME}`, as written, in order.
+function malformedEnvReferences(text) {
+  return [...text.matchAll(ENV_REFERENCE_CANDIDATE)]
+    .map((m) => m[0])
+    .filter((candidate) => !WELL_FORMED_ENV_REFERENCE.test(candidate));
+}
+
 // A step's fields that read variables: what it types and what it targets.
 const STEP_REFERENCE_FIELDS = Object.freeze(['value', 'target']);
 
@@ -83,6 +111,9 @@ function declaredNames(sub) {
 module.exports = {
   VARIABLE_REFERENCE,
   variableReferences,
+  ENV_REFERENCE,
+  envReferences,
+  malformedEnvReferences,
   stepReferenceFields,
   assertionReferenceFields,
   blockTypes,
