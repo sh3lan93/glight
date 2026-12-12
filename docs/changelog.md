@@ -20,10 +20,14 @@ behind the package.
   empty. A text that starts `${env.` but is not a well-formed reference
   (`${env.}`, `${env.1X}`) now fails `glight validate`, `glight run` and
   `glight suite`.
-- **The engine log masks all typed text.** `.glight/.session/daemon.log`
-  shows `***` in place of every text a type call sent, secret or not, so it
-  no longer helps you debug what was typed. A failed type call records no
-  `message` in `.glight/.logs/daemon.ndjson`. If you set `LOG_FILE` for the
+- **The engine log masks every value a step can send.**
+  `.glight/.session/daemon.log` shows `***` in place of the arguments a
+  step's value fills, secret or not: the typed text (`type`), the URL
+  (`open_url`), the button (`press_button`), the app path (`install_app`)
+  and the orientation (`set_orientation`), in the logged call, its response
+  and a failure message. It no longer helps you debug what those were. A
+  failed call of one of those records no `message` in
+  `.glight/.logs/daemon.ndjson`. If you set `LOG_FILE` for the
   engine yourself, that file is written by the engine unfiltered.
 
 ### ✨ Added

@@ -644,7 +644,7 @@ Rules:
 - `${env.NAME}` and `${name}` can appear in one field (`"${env.API_HOST}/orders/${order_id}"`).
 - Only text starting `${env.` is an environment reference: `${ENV.X}` is literal text. A text starting `${env.` that is not a well-formed reference (`${env.}`, `${env.1X}`, `${env.A-B}`) fails `glight validate` with `invalid_input`, and `glight run` refuses the scenario before any device work.
 - `glight validate` lists, sorted, each variable the scenario reads (a called subscenario's included) that is unset or empty where validate runs, in `data.env_missing` (`[]` when none). This never fails validate, which often runs where the secrets are not set (a pre-commit hook, a lint job).
-- Every value read this way is written as `***` wherever it would appear in the result file, the `glight run` and `glight suite` output, JUnit and HTML reports, and `memory/run-history.md`. See [redaction](result-schema.md#secrets-read-from-the-environment).
+- Every value read this way is written as `***` wherever it would appear in the result file, the `glight run` and `glight suite` output, JUnit and HTML reports, and `memory/run-history.md`. The device engine's log masks the arguments of every call a step's value can reach (typed text, a URL, a button, an app path, an orientation), secret or not. See [redaction](result-schema.md#secrets-read-from-the-environment).
 - In the agent-driven path the agent types such a step with `glight type --env NAME`, so it never sees the value.
 
 Before 2.2.0 a literal `${env.X}` in a field was typed as written. It now reads the environment.
