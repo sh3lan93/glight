@@ -141,6 +141,16 @@ The `glight run` replayer reads an optional `run` block from `config.json`. Ever
 
 `glight run --timeout-ms <ms>` caps how long any one step waits, whatever the config or the step says.
 
+### Results retention (optional)
+
+Every run leaves a result file in `.glight/results/` and its screenshots under `.glight/screenshots/`, and by default Greenlight keeps all of them. To keep only the newest runs of each scenario, set `retention.runs_per_scenario`:
+
+```bash
+glight config set retention.runs_per_scenario 20
+```
+
+With the key set, every `glight run` and `glight result finalize` keeps the newest 20 finalized runs of each scenario (newest by result-file time) and removes the older ones: the result file, the run's screenshots, its failure captures and `results/<run_id>/`. The run being finalized is never removed, and neither are runs still in progress, reference screenshots (`screenshots/reference/`) or `glight assert` captures. `glight setup` does not write the key. To prune by hand, or to see what would go first, use [`glight result prune`](../reference/cli-verbs.md#author-verify-verbs) (`--dry-run` lists without removing).
+
 ### Project knowledge
 
 The agent infers and persists the deeper context that makes generated tests project-aware:
