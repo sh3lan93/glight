@@ -15,7 +15,7 @@ const {
 } = require('../../src/result/capability-catalog');
 const { ResultStore } = require('../../src/result/store');
 const { OBSERVATION_TYPES, RUN_STATUSES, STEP_STATUS_ALIASES } = require('../../src/result/flags');
-const { buildProgram, handleResultExport, handleResultFinalize } = require('../../src/cli');
+const { buildProgram, handleResultExport, handleResultFinalize, handleResultPrune } = require('../../src/cli');
 const { createValidators } = require('../../src/scenario/validator');
 const { workspaceDir } = require('../../src/workspace/layout');
 
@@ -57,6 +57,18 @@ const READ_ONLY_RESULT_VERBS = {
     'so no flag of it reaches a result file',
 };
 
+// `result` subcommands that remove whole runs and never write into a result
+// file (#537), so no flag of theirs is a fact to claim. Held honest below: an
+// entry names a registered subcommand, is not a capability's write verb, and
+// leaves every result file it keeps byte-for-byte unchanged.
+const NON_WRITING_RESULT_VERBS = {
+  prune:
+    'removes whole stale runs (retention: --keep, --scenario-id, --dry-run); it never writes into a result file, ' +
+    'so no flag of it reaches one',
+};
+
+const EXEMPT_RESULT_VERBS = { ...READ_ONLY_RESULT_VERBS, ...NON_WRITING_RESULT_VERBS };
+
 describe('result coverage — schema ↔ store ↔ verbs', () => {
   test('the `result` command group is registered', () => {
     expect(resultCmd).toBeDefined();
@@ -94,7 +106,7 @@ describe('result coverage — schema ↔ store ↔ verbs', () => {
     const claimed = new Set(capabilities.flatMap(([, def]) => def.flags));
     const orphans = [];
     for (const sub of resultCmd.commands) {
-      if (Object.prototype.hasOwnProperty.call(READ_ONLY_RESULT_VERBS, sub.name())) continue;
+      if (Object.prototype.hasOwnProperty.call(EXEMPT_RESULT_VERBS, sub.name())) continue;
       for (const flag of longFlags(sub)) {
         if (!IDENTITY_FLAGS.has(flag) && !claimed.has(flag)) {
           orphans.push(`${sub.name()} ${flag}`);
@@ -104,8 +116,8 @@ describe('result coverage — schema ↔ store ↔ verbs', () => {
     expect(orphans).toEqual([]);
   });
 
-  describe('read-only exemptions stay honest', () => {
-    const exempt = Object.entries(READ_ONLY_RESULT_VERBS);
+  describe('read-only and non-writing exemptions stay honest', () => {
+    const exempt = Object.entries(EXEMPT_RESULT_VERBS);
 
     test.each(exempt)('%s carries a reason and names a registered result subcommand', (name, reason) => {
       expect(typeof reason).toBe('string');
@@ -134,6 +146,26 @@ describe('result coverage — schema ↔ store ↔ verbs', () => {
       expect(r.envelope.data.failures).toBe(2);
       expect(snapshot()).toEqual(before);
     });
+  });
+
+  test('prune leaves every result file it keeps byte-for-byte unchanged', () => {
+    const root = tmpProjectRoot();
+    for (const [i, runId] of ['run_20260101_000001', 'run_20260101_000002', 'run_20260101_000003'].entries()) {
+      const store = new ResultStore({ runId, scenarioId: 's', projectRoot: root });
+      store.addStep({ step_id: 'step_1', status: 'pass' });
+      store.finalize({});
+      const when = new Date(1e12 + i * 1000);
+      fs.utimesSync(path.join(workspaceDir(root), 'results', `${runId}.json`), when, when);
+    }
+    const resultsDir = path.join(workspaceDir(root), 'results');
+    const read = (f) => fs.readFileSync(path.join(resultsDir, f), 'utf8');
+    const kept = ['run_20260101_000002.json', 'run_20260101_000003.json'];
+    const before = kept.map(read);
+
+    const r = handleResultPrune({ projectRoot: root }, { keep: '2' });
+    expect(r.envelope.data.removed.map((x) => x.run_id)).toEqual(['run_20260101_000001']);
+    expect(fs.readdirSync(resultsDir).sort()).toEqual(kept);
+    expect(kept.map(read)).toEqual(before);
   });
 
   test('OBSERVATION_TYPES matches the schema enum exactly', () => {
