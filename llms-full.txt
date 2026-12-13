@@ -646,6 +646,7 @@ Practical boundaries:
 
 Use a dedicated emulator or test device, not a personal phone with personal accounts.
 Sign in with test accounts and test data. Do not put production secrets on a screen the agent can read.
+Keep test passwords out of scenarios and out of the agent's context: store them in environment variables, have the agent type them with glight type --env NAME, and record ${env.NAME} in the scenario. glight run masks those values as *** in results and reports.
 Review the commands an agent proposes before granting blanket shell approval.
 In CI, run on an ephemeral runner with a scoped test account. Do not reuse a runner that holds long-lived credentials.
 Remember that MCP prompts are user-controlled by design. A prompt is selected, not invoked by the model as a side effect. That property disappears if you also give the same agent unrestricted shell access, which most coding agents have.
@@ -703,7 +704,7 @@ Telemetry and privacy for what glight does and does not send.
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 
@@ -757,7 +758,7 @@ Open your agent in the project. In Claude Code, init installs slash commands:
 This launches the generate workflow. Describe what you want to test:
 Example prompt:
 
-"Test the login flow: 1) Launch the app, 2) Tap the login button, 3) Enter email 'test@example.com', 4) Enter password 'password123', 5) Tap Sign In, 6) Wait for home screen to load, 7) Verify welcome message appears"
+"Test the login flow: 1) Launch the app, 2) Tap the login button, 3) Enter email 'test@example.com', 4) Enter the password from LOGIN_PASSWORD, 5) Tap Sign In, 6) Wait for home screen to load, 7) Verify welcome message appears"
 
 The agent drives the app through glight verbs and writes a complete test scenario in JSON, including:
 
@@ -1548,6 +1549,16 @@ For screenshot_match, record the baseline on a screen you know is correct:
 glight run .glight/scenarios/login.json --update-references
 
 Then commit the images under .glight/screenshots/reference/. A glight setup workspace from 0.40.3 or later tracks that directory and ignores the rest of screenshots/. A missing baseline is not a failure; it returns needs_agent, which is still exit 7 in CI.
+Secrets
+A scenario that signs in reads its password with ${env.NAME} (schema). Map the repository secret into the step that runs glight, here the emulator step of the workflow above:
+      - name: Run the suite on an Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          LOGIN_PASSWORD: ${{ secrets.LOGIN_PASSWORD }}
+        with:
+          # ... as above
+
+An unset or empty variable fails the step that reads it. A pull request from a fork gets no repository secrets, so on such a run those steps fail. glight writes each value as *** in the result file, the JUnit and HTML reports and the run output.
 Reports
 --junit <path> writes a JUnit XML report for the run or suite. Every assertion and every step becomes a test case. A needs_agent assertion, a skipped step, or a status the schema does not know appears as <skipped>, never as a pass. A failed step's screenshot, and a failed screenshot_match's actual, reference, and diff images, are [[ATTACHMENT|<path>]] lines that GitLab, Jenkins, and Allure read. Archive .glight/screenshots/ with the report so those paths resolve.
 --html <path> writes one self-contained HTML page per run, or one merged page for a suite. Screenshots are embedded as data, so the file works as a standalone CI artifact. The page has no script and no external URL, and it is safe to open from an untrusted build artifact.
@@ -1602,7 +1613,7 @@ Stability promise for what version pinning guarantees.
     
       
     
-    December 8, 2026
+    December 12, 2026
 
 ---
 
@@ -1844,7 +1855,7 @@ The glight equivalent puts the app identity in the scenario and the device choic
     { "id": "tap_email", "action": "tap", "description": "Focus the email field", "target": "Email" },
     { "id": "type_email", "action": "type", "description": "Enter the test email", "value": "test@example.com" },
     { "id": "tap_password", "action": "tap", "description": "Focus the password field", "target": "Password" },
-    { "id": "type_password", "action": "type", "description": "Enter the test password", "value": "correct-horse-battery" },
+    { "id": "type_password", "action": "type", "description": "Enter the test password", "value": "${env.LOGIN_PASSWORD}" },
     { "id": "tap_sign_in", "action": "tap", "description": "Submit the form", "target": "Sign in" },
     {
       "id": "wait_home",
@@ -2004,7 +2015,7 @@ GitHub Actions recipe for a copy-paste CI job.
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 
@@ -2453,8 +2464,8 @@ Save a screenshot to <path>
 glight tap --at <x,y>
 Tap at absolute coordinates
 
-glight type <text>
-Type text into the focused element
+glight type <text> / glight type --env <NAME>
+Type text into the focused element. With --env NAME, type the value of environment variable NAME instead, so a password or token never appears on the command line or in the output; the envelope is {typed, env} (typed is the length). Pass exactly one of <text> and --env; an unset or empty variable fails invalid_input (exit 3) naming the variable, before any device is reached. Record the step as "value": "${env.NAME}" (schema) (--env new in 2.2.0)
 
 glight swipe --direction <up\|down\|left\|right>
 Swipe in a cardinal direction
@@ -2628,7 +2639,7 @@ An invalid entry carries the reason a call to it would fail, as the error glight
 A file is invalid when it is not valid JSON, fails the subscenario schema, has a subscenario_id other than its file name, has blocking warnings, has a file name that is not a subscenario id, or is a link. The entry carries the message and hint only: where the hint points at data.errors or data.warnings, run glight validate <file> on the file to see them. A subscenarios/ directory that is itself a link is refused with environment (exit 5), as every workspace read is, and nothing is listed.
 
 validate and replay warnings
-Schema-valid is not the same as replayable, so validate also reports replay warnings in data.warnings, with a summarising hint. A scenario with nothing to report gets the bare {"valid": true}.
+Schema-valid is not the same as replayable, so validate also reports replay warnings in data.warnings, with a summarising hint. A scenario with nothing to report gets {"valid": true, "env_missing": []}.
 Every warning has the shape {code, action, path, message}, plus step_id for steps. path is steps[N] (nested steps read steps[N].sub_steps[M]), preconditions.device_actions[N], or assertions[N]; an assertion warning carries assertion_id instead of step_id and has no action. Warnings are listed in document order (steps, then preconditions, then assertions), and the hint counts them per code, for example N step(s) leave an optional field unset; set it explicitly — see data.warnings.
 
 Code
@@ -2707,6 +2718,7 @@ A wait_for_element, wait_for_element_gone or wait_for_loading_complete step has 
 Never fails
 
 Under --strict, a blocking warning fails validate with exit code 3 and the error message scenario cannot replay unattended; see data.warnings.
+Environment references. data.env_missing (new in 2.2.0) lists, sorted, each environment variable the document reads with ${env.NAME} (a called subscenario's included) that is unset or empty in the shell running validate; [] when none. It never fails validate, with or without --strict, and it carries names only, never values. A text starting ${env. that is not a well-formed reference fails validate with invalid_input (exit 3), the message scenario has malformed environment references (subscenario … for a subscenario file) and one entry per bad reference in data.errors, whatever --strict says; glight run and glight suite refuse such a scenario the same way.
 A subscenario file (one with a subscenario_id and no scenario_id) is checked against the subscenario schema, then its file name must be <subscenario_id>.json, then its steps and assertions get the same warnings as a scenario's (a step or assertion may read any name declared in its inputs, variables or outputs), plus three of its own, all blocking:
 
 Code
@@ -2721,7 +2733,7 @@ A name declared in more than one of inputs, variables and outputs; reported at e
 capture_into_input
 A step's capture_to, or a call's outputs mapping, names an input that is not also a variable or an output, overwriting the caller's value; the message names the field (capture_to or outputs.<output>).
 
-A subscenario has no --strict mode to opt into, so --strict changes nothing for one: any blocking warning fails validate with exit code 3, the error message subscenario has blocking findings; see data.warnings and data.valid: false, and advisory ones come back on a success. A valid subscenario answers {"valid": true, "kind": "subscenario"}, plus warnings when there are advisory ones. A schema error fails with subscenario failed schema validation and data.errors, and a file name that does not match the id fails with invalid_input naming both.
+A subscenario has no --strict mode to opt into, so --strict changes nothing for one: any blocking warning fails validate with exit code 3, the error message subscenario has blocking findings; see data.warnings and data.valid: false, and advisory ones come back on a success. A valid subscenario answers {"valid": true, "kind": "subscenario", "env_missing": [...]}, plus warnings when there are advisory ones. A schema error fails with subscenario failed schema validation and data.errors, and a file name that does not match the id fails with invalid_input naming both.
 
 validate --expanded
 With --expanded, a successful validate also returns the document as the loader read it, with every subscenario call expanded: under data.scenario for a scenario, under data.subscenario for a subscenario file. It is the tree glight run executes and the one result finalize --scenario checks a run against, so an agent that runs a scenario step by step can read the ids to record from it. Without the flag the envelope is unchanged, and a failure never carries the document. --strict combines with it as before.
@@ -3057,7 +3069,7 @@ Internal Engine (mobile-mcp) — the primitives glight verbs wrap
     
       
     
-    December 7, 2026
+    December 12, 2026
 
 ---
 
@@ -3957,7 +3969,7 @@ Example:
 Type text into the currently focused input field.
 Fields:
 - action — "type"
-- value — Text to type
+- value — Text to type. For a password or other secret, read it from an environment variable with ${env.NAME} instead of writing it here.
 Example:
 {
   "id": "enter_email",
@@ -4273,6 +4285,39 @@ There is no escape syntax; a field cannot contain a literal ${name} for a declar
 The syntax is ${name}, never {{name}}.
 
 The agent-driven path (glight guide execute) uses variable_name and capture_to instead and substitutes by hand; ${name} is what the runner understands.
+Environment variables: ${env.NAME}
+A field that reads ${name} can also read an environment variable with ${env.NAME}. Use it for passwords, tokens and any other value that must not be committed with the scenario. NAME is letters, digits and underscores, not starting with a digit ([A-Za-z_][A-Za-z0-9_]*).
+
+Where
+Fields read
+
+Step, at any depth (including sub_steps and a subscenario's steps)
+value, target
+
+Precondition device_actions
+value, target
+
+Assertion
+the same string fields as ${name}
+
+Subscenario call
+each string value in with
+
+Subscenario inputs
+each string default, read when a call leaves that input out
+
+{ "id": "type_password", "action": "type", "description": "Enter the account password", "value": "${env.LOGIN_PASSWORD}" }
+
+Rules:
+
+glight run reads the variable when the step or assertion runs. A variable that is unset or empty fails that step without touching the device, and the error names the variable. Empty counts as missing because a CI secret that is not available (for example on a pull request from a fork) arrives as an empty string.
+${env.NAME} and ${name} can appear in one field ("${env.API_HOST}/orders/${order_id}").
+Only text starting ${env. is an environment reference: ${ENV.X} is literal text. A text starting ${env. that is not a well-formed reference (${env.}, ${env.1X}, ${env.A-B}) fails glight validate with invalid_input, and glight run refuses the scenario before any device work.
+glight validate lists, sorted, each variable the scenario reads (a called subscenario's included) that is unset or empty where validate runs, in data.env_missing ([] when none). This never fails validate, which often runs where the secrets are not set (a pre-commit hook, a lint job).
+Every value read this way is written as *** wherever it would appear in the result file, the glight run and glight suite output, JUnit and HTML reports, and memory/run-history.md. The device engine's log masks the arguments of every call a step's value can reach (typed text, a URL, a button, an app path, an orientation), secret or not. See redaction.
+In the agent-driven path the agent types such a step with glight type --env NAME, so it never sees the value.
+
+Before 2.2.0 a literal ${env.X} in a field was typed as written. It now reads the environment.
 
 Preconditions Object
 Define setup requirements and device state before test execution.
@@ -4514,7 +4559,7 @@ Complete Example: Login Scenario with Variables
       "id": "type_password",
       "action": "type",
       "description": "Type the test account password",
-      "value": "SecurePassword123!"
+      "value": "${env.LOGIN_PASSWORD}"
     },
     {
       "id": "tap_login",
@@ -4613,7 +4658,7 @@ Assertions:
 - after_step must reference a valid step id
 - All assertion IDs must be unique
 - type must be one of 27 supported types
-Validate a scenario file at any time with glight validate <file>, which returns the uniform envelope with data.valid and, for broken references or actions that cannot replay, data.warnings (--strict fails on them).
+Validate a scenario file at any time with glight validate <file>, which returns the uniform envelope with data.valid, data.env_missing (the environment variables it reads that are unset) and, for broken references or actions that cannot replay, data.warnings (--strict fails on them). A malformed ${env.…} reference fails validate.
 
 Subscenarios
 A subscenario is a reusable block of steps and assertions with typed inputs and outputs. It is a lighter file than a scenario: it has no platform, app_package, metadata or preconditions, because it runs inside whichever scenario calls it. Print its schema with glight schema subscenario. The Subscenarios page covers scope, nesting, validation, runs and results in one place, and Reuse a flow with a subscenario walks through an example.
@@ -5132,6 +5177,10 @@ regression — Visual or functional change detected beyond what assertions caugh
 flakiness — Timing issues, intermittent failures, or performance anomalies. Examples: "Step took 3.5s instead of typical 1.2s", "Loading indicator still visible on first attempt"
 state_context — Device/environment context that may affect test reliability. Examples: "Network was slow (3G detected)", "Device has low memory (512MB free)"
 
+Secrets read from the environment
+glight run (and glight suite) writes every value a scenario read with ${env.NAME} as ***, wherever it would appear: in any string of the result file (error_message, observation messages, assertion expected, actual and message, captured_variables), and so in the JUnit and HTML reports, glight result export, memory/run-history.md, and the data.failures, error and hint of the run's output (--human included). The value is masked in place: no field is added or removed, so the schema does not change. Every occurrence of the value is masked, including inside a longer string or a value captured from the screen, and short values are masked too.
+The device engine's log (.glight/.session/daemon.log) masks the arguments of every call a step's value can reach, whether or not the value came from the environment: the typed text (type), the URL (open_url), the button (press_button), the app path (install_app) and the orientation (set_orientation), in the logged call, its response and a failure message. A failed call of one of those records no message in .glight/.logs/daemon.ndjson. If you set LOG_FILE for the engine yourself, that file is written by the engine unfiltered; glight never sets it.
+Text an agent records itself with glight result add-step or add-assertion is stored as given; an agent that types secrets with glight type --env never holds the value. Screenshots are not masked; a password field already hides its text on screen.
 Field Validation Rules
 
 run_id — Must match pattern ^run_\d{8}_\d{6}$ (format: run_YYYYMMDD_HHMMSS)
@@ -5727,32 +5776,27 @@ Can I generate tests for multiple platforms?
 Answer: Yes. If you set up in platform-agnostic mode (glight setup --mode agnostic), a single scenario runs on both Android and iOS — OS gestures resolve to the semantic actions at replay time.
 In platform-aware mode, generate a scenario on each platform separately and mark the platform field ("android" or "ios") to capture platform-specific behaviors.
 How do I parameterize tests (different data)?
-Answer: Use the variables section in scenarios:
+Answer: Read the data from environment variables with ${env.NAME}. Any step value or target, assertion text field or subscenario with value can read one:
 {
-  "variables": {
-    "test_email": {
-      "type": "string",
-      "description": "Email used to log in",
-      "value": "user@example.com"
-    },
-    "test_password": {
-      "type": "string",
-      "description": "Password used to log in",
-      "value": "SecurePassword123"
-    }
-  },
   "steps": [
     {
       "id": "enter_email",
       "action": "type",
       "target": "email_input",
-      "value": "{{test_email}}",
+      "value": "${env.TEST_EMAIL}",
       "description": "Type the test email into the email field"
+    },
+    {
+      "id": "enter_password",
+      "action": "type",
+      "target": "password_input",
+      "value": "${env.TEST_PASSWORD}",
+      "description": "Type the test password into the password field"
     }
   ]
 }
 
-For running with different values, manually edit the JSON or wire the values in from your CI pipeline.
+Run the same scenario with different values by exporting different values (TEST_EMAIL=qa2@example.com glight run ...), or set them from your CI secrets. An unset or empty variable fails the step that reads it, and every value read this way is written as *** in results and reports. Values the app shows at run time go in the variables block instead, captured with a capture_value step.
 How do I reuse the same steps in several scenarios?
 Answer: Put the shared steps in a subscenario: a file at .glight/subscenarios/<subscenario_id>.json with typed inputs and outputs, its own steps and, optionally, assertions. Each scenario calls it with one run_scenario step, passes inputs in with and maps outputs to its own variables in outputs. The calling scenario uses "$schema_version": "2.2".
 glight validate checks the subscenario file on its own and checks a scenario together with every subscenario it calls, before any device work. glight run and glight suite replay the calls unattended, and a suite never runs a subscenario as a test of its own. glight subscenario list shows the subscenarios a workspace has. See the Subscenarios reference and the how-to.
@@ -7901,7 +7945,7 @@ Scenario JSON
     { "id": "tap_email_field", "action": "tap", "description": "Tap on the email input field", "target": "email input field" },
     { "id": "enter_email", "action": "type", "description": "Enter the test user email address", "target": "email input field", "value": "testuser@example.com" },
     { "id": "tap_password_field", "action": "tap", "description": "Tap on the password input field", "target": "password input field" },
-    { "id": "enter_password", "action": "type", "description": "Enter the user password", "target": "password input field", "value": "SecurePassword123!" },
+    { "id": "enter_password", "action": "type", "description": "Enter the user password", "target": "password input field", "value": "${env.LOGIN_PASSWORD}" },
     { "id": "tap_login_button", "action": "tap", "description": "Tap the login button to submit the form", "target": "login button" },
     { "id": "wait_for_loading", "action": "wait_for_loading_complete", "description": "Wait for the loading animation to complete", "wait_config": { "type": "loading_complete", "indicator": "spinner", "timeout_ms": 10000 } },
     { "id": "verify_dashboard_reached", "action": "wait_for_element", "description": "Verify the dashboard screen is displayed", "target": "dashboard screen title", "wait_config": { "type": "element_visible", "timeout_ms": 5000 } }
@@ -7926,7 +7970,7 @@ Error message absence during happy path
 
 Adaptation Tips
 
-Change email/password credentials for different test accounts
+Set LOGIN_PASSWORD to the password of each test account; the scenario reads it with ${env.LOGIN_PASSWORD}
 Modify timeout values based on network speed
 Add additional assertions for custom dashboard elements
 Capture dynamic values (like the dashboard title) into declared variables
@@ -8181,7 +8225,7 @@ Include retry mechanisms for network errors
 Best Practices
 When adapting these examples:
 
-Use realistic test data — Replace placeholder values with actual test account credentials
+Use realistic test data — Use real test accounts, and keep their passwords in environment variables read with ${env.NAME}, never in the scenario
 Set appropriate timeouts — Consider network speed and device performance
 Handle loading states — Always wait for loading indicators to complete
 Verify in layers — Use multiple assertions to catch different issues
@@ -8250,9 +8294,6 @@ Scenario JSON
   "app_package": "com.example.app",
   "metadata": { "app_version": "4.2.0", "environment": "staging" },
   "tags": ["authentication", "biometric", "face-id", "ios"],
-  "variables": {
-    "test_password": { "type": "string", "description": "Password used for the fallback authentication path", "value": "SecurePassword123!" }
-  },
   "preconditions": {
     "app_state": "logged_out",
     "notes": ["Start on the login screen with a biometric identity enrolled"]
@@ -8265,7 +8306,7 @@ Scenario JSON
     { "id": "cancel_biometric", "action": "tap", "description": "Tap cancel on the biometric prompt to trigger the fallback", "target": "biometric prompt cancel button" },
     { "id": "wait_for_fallback", "action": "wait_for_element", "description": "Wait for the password input field to appear", "target": "password input field", "wait_config": { "type": "element_visible", "timeout_ms": 3000 } },
     { "id": "tap_password_field", "action": "tap", "description": "Tap the password input field", "target": "password input field" },
-    { "id": "enter_password", "action": "type", "description": "Enter the password for fallback authentication", "target": "password input field", "value": "SecurePassword123!" },
+    { "id": "enter_password", "action": "type", "description": "Enter the password for fallback authentication", "target": "password input field", "value": "${env.LOGIN_PASSWORD}" },
     { "id": "tap_login_button", "action": "tap", "description": "Tap the login button", "target": "login button" },
     { "id": "wait_for_dashboard", "action": "wait_for_element", "description": "Wait for the dashboard to load after password login", "target": "dashboard title", "wait_config": { "type": "element_visible", "timeout_ms": 5000 } }
   ],
@@ -8273,7 +8314,7 @@ Scenario JSON
     { "id": "login_screen_loaded", "after_step": "wait_for_login_screen", "type": "element_exists", "description": "Login screen is displayed", "element_description": "login screen title" },
     { "id": "biometric_button_available", "after_step": "wait_for_login_screen", "type": "element_visible", "description": "Face ID button is available and visible", "element_description": "Face ID button", "expected_visible": true },
     { "id": "password_field_shown_after_cancel", "after_step": "wait_for_fallback", "type": "element_exists", "description": "Password input field appears after biometric cancel", "element_description": "password input field" },
-    { "id": "password_entered", "after_step": "enter_password", "type": "element_text", "description": "Password is entered in the field", "element_description": "password input field", "expected_value": "SecurePassword123!" },
+    { "id": "password_entered", "after_step": "enter_password", "type": "text_not_empty", "description": "Password is entered in the field", "element_description": "password input field" },
     { "id": "login_button_enabled", "after_step": "enter_password", "type": "element_state", "description": "Login button is enabled when the password is entered", "element_description": "login button", "state_property": "enabled" },
     { "id": "dashboard_accessible", "after_step": "wait_for_dashboard", "type": "screen_title", "description": "Dashboard is displayed after fallback login", "expected_text": "Dashboard" },
     { "id": "no_error_on_fallback", "after_step": "wait_for_dashboard", "type": "element_not_exists", "description": "No error message on successful fallback", "element_description": "error message banner" }
@@ -8841,7 +8882,7 @@ Replace the copied steps in the scenario with one run_scenario step, and set the
   "steps": [
     { "id": "launch", "action": "launch_app", "cold": true, "description": "Launch the app" },
     { "id": "sign_in", "action": "run_scenario", "subscenario": "sign_in",
-      "with": { "password": "Test123" },
+      "with": { "password": "${env.LOGIN_PASSWORD}" },
       "outputs": { "greeting": "user_greeting" },
       "description": "Sign in with the shared flow" },
     { "id": "open_cart", "action": "tap", "target_pattern": "^Cart$", "description": "Open the cart" }
@@ -8853,7 +8894,7 @@ Replace the copied steps in the scenario with one run_scenario step, and set the
   ]
 }
 
-with passes password. email is left out, so it takes its default.
+with passes password, read from the LOGIN_PASSWORD environment variable so the secret stays out of the file. email is left out, so it takes its default.
 outputs maps the subscenario's greeting to user_greeting, a variable the scenario declares with the same type. Later steps and assertions read it as ${user_greeting} or by variable_name.
 The subscenario cannot read the scenario's variables. To pass one in, write it in with, for example "email": "${account_email}".
 
@@ -8885,7 +8926,7 @@ The repository's sample app has a fixture that exercises an input, an output and
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 
@@ -9808,7 +9849,7 @@ You can provide test steps in natural language:
 Example 1: Simple Login Flow
 1. Tap the login button
 2. Enter "user@example.com" in the email field
-3. Enter "password123" in the password field
+3. Enter the password from LOGIN_PASSWORD in the password field
 4. Tap the sign in button
 5. Wait for the loading spinner to disappear
 6. Verify the home screen title says "Welcome back!"
@@ -9975,7 +10016,7 @@ The generator creates a scenario JSON file with all information:
       "action": "type",
       "description": "Enter the account password",
       "target": "Password field",
-      "value": "password123"
+      "value": "${env.LOGIN_PASSWORD}"
     },
     {
       "id": "tap_signin",
@@ -10065,6 +10106,27 @@ Generator creates:
 }
 
 Variables are captured by a capture_value step (via capture_to) and checked by a value_matches_variable assertion (via variable_name).
+Passwords and other secrets
+Never write a password, token or API key into a scenario. Scenarios are committed and shared. Keep the secret in an environment variable and have the scenario read it with ${env.NAME}:
+{
+  "id": "enter_password",
+  "action": "type",
+  "description": "Enter the account password",
+  "target": "Password field",
+  "value": "${env.LOGIN_PASSWORD}"
+}
+
+When you describe a step that types a secret, name the variable instead of the value ("Enter the password from LOGIN_PASSWORD"). The agent types it with glight type --env LOGIN_PASSWORD, so the value never reaches the agent, the command line or the scenario.
+Set the variable in the shell that runs glight:
+export LOGIN_PASSWORD='the test account password'
+glight run .glight/scenarios/login_happy_path.json
+
+In CI, map a secret to the variable. On GitHub Actions:
+- run: glight run .glight/scenarios/login_happy_path.json
+  env:
+    LOGIN_PASSWORD: ${{ secrets.LOGIN_PASSWORD }}
+
+glight run reads the variable when the step runs. An unset or empty variable fails that step and names the variable. Every value read this way is written as *** in the result file, the reports and the run output. glight validate lists the variables a scenario reads that are not set in data.env_missing, without failing. See ${env.NAME} in the schema reference.
 Conditional Steps
 For conditional branching (skip steps if condition not met):
 1. Tap login button
@@ -10315,7 +10377,7 @@ Assertion Types Reference — All assertion types available
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 
@@ -11782,7 +11844,7 @@ Calling a subscenario
 A scenario with "$schema_version": "2.2" calls a subscenario with a run_scenario step. Scenarios on 2.0 and 2.1 are unchanged; move a scenario to 2.2 when it needs a call.
 { "id": "sign_in", "action": "run_scenario", "subscenario": "login",
   "description": "Sign in with the shared flow",
-  "with": { "email": "${account_email}", "password": "Test123" },
+  "with": { "email": "${account_email}", "password": "${env.LOGIN_PASSWORD}" },
   "outputs": { "display_name": "user_name" } }
 
 Field
@@ -11792,7 +11854,7 @@ subscenario (required)
 The called subscenario's subscenario_id
 
 with
-Input name → value. A value is a literal of the input's type, or a string that reads the caller's variables with ${name}. Exactly "${name}" passes that variable's value and type; any other string is a string. An input left out takes its default.
+Input name → value. A value is a literal of the input's type, or a string that reads the caller's variables with ${name} or an environment variable with ${env.NAME}. Exactly "${name}" passes that variable's value and type; any other string is a string. An input left out takes its default.
 
 outputs
 Output name → the name of a variable declared in the caller's variables, of a type the output's fits (an integer output fits a number variable). An output left out is not returned.
@@ -11894,7 +11956,7 @@ Test Result Schema
     
       
     
-    December 6, 2026
+    December 12, 2026
 
 ---
 

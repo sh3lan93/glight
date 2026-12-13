@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.1.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Test Result Schema","description":"Test result schema reference - execution reports with step outcomes, assertion results, captured variables, and observation categories.","url":"https://sh3lan93.github.io/glight/reference/result-schema/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/result-schema/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-12"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"Test Result Schema","item":"https://sh3lan93.github.io/glight/reference/result-schema/"}]}</script>
 </head>
@@ -1545,6 +1545,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#secrets-read-from-the-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Secrets read from the environment
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2374,6 +2385,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#secrets-read-from-the-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Secrets read from the environment
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3080,6 +3102,10 @@
 <li><strong>flakiness</strong> — Timing issues, intermittent failures, or performance anomalies. Examples: "Step took 3.5s instead of typical 1.2s", "Loading indicator still visible on first attempt"</li>
 <li><strong>state_context</strong> — Device/environment context that may affect test reliability. Examples: "Network was slow (3G detected)", "Device has low memory (512MB free)"</li>
 </ul>
+<h3 id="secrets-read-from-the-environment">Secrets read from the environment<a class="headerlink" href="#secrets-read-from-the-environment" title="Permanent link">&para;</a></h3>
+<p><code>glight run</code> (and <code>glight suite</code>) writes every value a scenario read with <a href="../schema/#environment-variables-envname"><code>${env.NAME}</code></a> as <code>***</code>, wherever it would appear: in any string of the result file (<code>error_message</code>, observation messages, assertion <code>expected</code>, <code>actual</code> and <code>message</code>, <code>captured_variables</code>), and so in the JUnit and HTML reports, <code>glight result export</code>, <code>memory/run-history.md</code>, and the <code>data.failures</code>, <code>error</code> and <code>hint</code> of the run's output (<code>--human</code> included). The value is masked in place: no field is added or removed, so the schema does not change. Every occurrence of the value is masked, including inside a longer string or a value captured from the screen, and short values are masked too.</p>
+<p>The device engine's log (<code>.glight/.session/daemon.log</code>) masks the arguments of every call a step's value can reach, whether or not the value came from the environment: the typed text (<code>type</code>), the URL (<code>open_url</code>), the button (<code>press_button</code>), the app path (<code>install_app</code>) and the orientation (<code>set_orientation</code>), in the logged call, its response and a failure message. A failed call of one of those records no message in <code>.glight/.logs/daemon.ndjson</code>. If you set <code>LOG_FILE</code> for the engine yourself, that file is written by the engine unfiltered; <code>glight</code> never sets it.</p>
+<p>Text an agent records itself with <code>glight result add-step</code> or <code>add-assertion</code> is stored as given; an agent that types secrets with <code>glight type --env</code> never holds the value. Screenshots are not masked; a password field already hides its text on screen.</p>
 <h2 id="field-validation-rules">Field Validation Rules<a class="headerlink" href="#field-validation-rules" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>run_id</strong> — Must match pattern <code>^run_\d{8}_\d{6}$</code> (format: run_YYYYMMDD_HHMMSS)</li>
@@ -3444,7 +3470,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 21:09:19 UTC">December 12, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 22:29:57 UTC">December 12, 2026</span>
   </span>
 
     

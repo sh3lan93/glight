@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-06" />
+  <meta property="article:modified_time" content="2026-12-12" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.1.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Subscenarios","description":"Reference for subscenarios: reusable blocks of steps and assertions with typed inputs and outputs, called from a scenario with the run_scenario step.","url":"https://sh3lan93.github.io/glight/reference/subscenarios/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/subscenarios/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-06"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Subscenarios","description":"Reference for subscenarios: reusable blocks of steps and assertions with typed inputs and outputs, called from a scenario with the run_scenario step.","url":"https://sh3lan93.github.io/glight/reference/subscenarios/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/subscenarios/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-12"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"Subscenarios","item":"https://sh3lan93.github.io/glight/reference/subscenarios/"}]}</script>
 </head>
   
@@ -2352,7 +2352,7 @@
 <p>A scenario with <code>"$schema_version": "2.2"</code> calls a subscenario with a <a href="../schema/#15-run_scenario-schema-22"><code>run_scenario</code></a> step. Scenarios on 2.0 and 2.1 are unchanged; move a scenario to 2.2 when it needs a call.</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sign_in"</span><span class="p">,</span><span class="w"> </span><span class="nt">"action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"run_scenario"</span><span class="p">,</span><span class="w"> </span><span class="nt">"subscenario"</span><span class="p">:</span><span class="w"> </span><span class="s2">"login"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Sign in with the shared flow"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"with"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"email"</span><span class="p">:</span><span class="w"> </span><span class="s2">"${account_email}"</span><span class="p">,</span><span class="w"> </span><span class="nt">"password"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Test123"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"with"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"email"</span><span class="p">:</span><span class="w"> </span><span class="s2">"${account_email}"</span><span class="p">,</span><span class="w"> </span><span class="nt">"password"</span><span class="p">:</span><span class="w"> </span><span class="s2">"${env.LOGIN_PASSWORD}"</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="nt">"outputs"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"display_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"user_name"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <table>
@@ -2369,7 +2369,7 @@
 </tr>
 <tr>
 <td><code>with</code></td>
-<td>Input name → value. A value is a literal of the input's type, or a string that reads the caller's variables with <code>${name}</code>. Exactly <code>"${name}"</code> passes that variable's value and type; any other string is a string. An input left out takes its <code>default</code>.</td>
+<td>Input name → value. A value is a literal of the input's type, or a string that reads the caller's variables with <code>${name}</code> or an environment variable with <code>${env.NAME}</code>. Exactly <code>"${name}"</code> passes that variable's value and type; any other string is a string. An input left out takes its <code>default</code>.</td>
 </tr>
 <tr>
 <td><code>outputs</code></td>
@@ -2498,7 +2498,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 6, 2026 18:05:32 UTC">December 6, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 22:03:55 UTC">December 12, 2026</span>
   </span>
 
     

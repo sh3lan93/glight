@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.1.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Test Scenario Schema","description":"Test Scenario Schema reference - named step IDs, 20 action types, 27 assertion types, variables, retry policies, and conditional logic.","url":"https://sh3lan93.github.io/glight/reference/schema/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/schema/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-12"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"Test Scenario Schema","item":"https://sh3lan93.github.io/glight/reference/schema/"}]}</script>
 </head>
@@ -1777,6 +1777,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#environment-variables-envname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Environment variables: ${env.NAME}
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2894,6 +2905,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#environment-variables-envname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Environment variables: ${env.NAME}
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3258,7 +3280,7 @@
 <p>Type text into the currently focused input field.</p>
 <p><strong>Fields:</strong>
 - <code>action</code> — <code>"type"</code>
-- <code>value</code> — Text to type</p>
+- <code>value</code> — Text to type. For a password or other secret, read it from an environment variable with <a href="#environment-variables-envname"><code>${env.NAME}</code></a> instead of writing it here.</p>
 <p><strong>Example:</strong>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"enter_email"</span><span class="p">,</span>
@@ -3608,6 +3630,50 @@
 <li>The syntax is <code>${name}</code>, never <code>{{name}}</code>.</li>
 </ul>
 <p>The agent-driven path (<code>glight guide execute</code>) uses <code>variable_name</code> and <code>capture_to</code> instead and substitutes by hand; <code>${name}</code> is what the runner understands.</p>
+<h3 id="environment-variables-envname">Environment variables: <code>${env.NAME}</code><a class="headerlink" href="#environment-variables-envname" title="Permanent link">&para;</a></h3>
+<p>A field that reads <code>${name}</code> can also read an environment variable with <code>${env.NAME}</code>. Use it for passwords, tokens and any other value that must not be committed with the scenario. <code>NAME</code> is letters, digits and underscores, not starting with a digit (<code>[A-Za-z_][A-Za-z0-9_]*</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Fields read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Step, at any depth (including <code>sub_steps</code> and a subscenario's steps)</td>
+<td><code>value</code>, <code>target</code></td>
+</tr>
+<tr>
+<td>Precondition <code>device_actions</code></td>
+<td><code>value</code>, <code>target</code></td>
+</tr>
+<tr>
+<td>Assertion</td>
+<td>the same string fields as <code>${name}</code></td>
+</tr>
+<tr>
+<td>Subscenario call</td>
+<td>each string value in <code>with</code></td>
+</tr>
+<tr>
+<td>Subscenario <code>inputs</code></td>
+<td>each string <code>default</code>, read when a call leaves that input out</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"type_password"</span><span class="p">,</span><span class="w"> </span><span class="nt">"action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"type"</span><span class="p">,</span><span class="w"> </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Enter the account password"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"${env.LOGIN_PASSWORD}"</span><span class="w"> </span><span class="p">}</span>
+</code></pre></div>
+<p>Rules:</p>
+<ul>
+<li><code>glight run</code> reads the variable when the step or assertion runs. A variable that is unset <strong>or empty</strong> fails that step without touching the device, and the error names the variable. Empty counts as missing because a CI secret that is not available (for example on a pull request from a fork) arrives as an empty string.</li>
+<li><code>${env.NAME}</code> and <code>${name}</code> can appear in one field (<code>"${env.API_HOST}/orders/${order_id}"</code>).</li>
+<li>Only text starting <code>${env.</code> is an environment reference: <code>${ENV.X}</code> is literal text. A text starting <code>${env.</code> that is not a well-formed reference (<code>${env.}</code>, <code>${env.1X}</code>, <code>${env.A-B}</code>) fails <code>glight validate</code> with <code>invalid_input</code>, and <code>glight run</code> refuses the scenario before any device work.</li>
+<li><code>glight validate</code> lists, sorted, each variable the scenario reads (a called subscenario's included) that is unset or empty where validate runs, in <code>data.env_missing</code> (<code>[]</code> when none). This never fails validate, which often runs where the secrets are not set (a pre-commit hook, a lint job).</li>
+<li>Every value read this way is written as <code>***</code> wherever it would appear in the result file, the <code>glight run</code> and <code>glight suite</code> output, JUnit and HTML reports, and <code>memory/run-history.md</code>. The device engine's log masks the arguments of every call a step's value can reach (typed text, a URL, a button, an app path, an orientation), secret or not. See <a href="../result-schema/#secrets-read-from-the-environment">redaction</a>.</li>
+<li>In the agent-driven path the agent types such a step with <code>glight type --env NAME</code>, so it never sees the value.</li>
+</ul>
+<p>Before 2.2.0 a literal <code>${env.X}</code> in a field was typed as written. It now reads the environment.</p>
 <hr />
 <h2 id="preconditions-object">Preconditions Object<a class="headerlink" href="#preconditions-object" title="Permanent link">&para;</a></h2>
 <p>Define setup requirements and device state before test execution.</p>
@@ -3882,7 +3948,7 @@
 <span class="w">      </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"type_password"</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"action"</span><span class="p">:</span><span class="w"> </span><span class="s2">"type"</span><span class="p">,</span>
 <span class="w">      </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Type the test account password"</span><span class="p">,</span>
-<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"SecurePassword123!"</span>
+<span class="w">      </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"${env.LOGIN_PASSWORD}"</span>
 <span class="w">    </span><span class="p">},</span>
 <span class="w">    </span><span class="p">{</span>
 <span class="w">      </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tap_login"</span><span class="p">,</span>
@@ -3982,7 +4048,7 @@
 - <code>after_step</code> must reference a valid step <code>id</code>
 - All assertion IDs must be unique
 - <code>type</code> must be one of 27 supported types</p>
-<p>Validate a scenario file at any time with <code>glight validate &lt;file&gt;</code>, which returns the uniform envelope with <code>data.valid</code> and, for broken references or actions that cannot replay, <code>data.warnings</code> (<code>--strict</code> fails on them).</p>
+<p>Validate a scenario file at any time with <code>glight validate &lt;file&gt;</code>, which returns the uniform envelope with <code>data.valid</code>, <code>data.env_missing</code> (the <a href="#environment-variables-envname">environment variables</a> it reads that are unset) and, for broken references or actions that cannot replay, <code>data.warnings</code> (<code>--strict</code> fails on them). A malformed <code>${env.…}</code> reference fails validate.</p>
 <hr />
 <h2 id="subscenarios">Subscenarios<a class="headerlink" href="#subscenarios" title="Permanent link">&para;</a></h2>
 <p>A subscenario is a reusable block of steps and assertions with typed inputs and outputs. It is a lighter file than a scenario: it has no <code>platform</code>, <code>app_package</code>, <code>metadata</code> or <code>preconditions</code>, because it runs inside whichever scenario calls it. Print its schema with <code>glight schema subscenario</code>. The <a href="../subscenarios/">Subscenarios</a> page covers scope, nesting, validation, runs and results in one place, and <a href="../../examples/subscenarios/">Reuse a flow with a subscenario</a> walks through an example.</p>
@@ -4093,7 +4159,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 21:09:19 UTC">December 12, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 22:29:57 UTC">December 12, 2026</span>
   </span>
 
     

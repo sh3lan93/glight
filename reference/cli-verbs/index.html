@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-07" />
+  <meta property="article:modified_time" content="2026-12-12" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.1.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every glight CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/glight/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/cli-verbs/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-07"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every glight CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/glight/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/cli-verbs/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-12"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"CLI Verbs","item":"https://sh3lan93.github.io/glight/reference/cli-verbs/"}]}</script>
 </head>
   
@@ -2482,8 +2482,8 @@
 <td>Tap at absolute coordinates</td>
 </tr>
 <tr>
-<td><code>glight type &lt;text&gt;</code></td>
-<td>Type text into the focused element</td>
+<td><code>glight type &lt;text&gt;</code> / <code>glight type --env &lt;NAME&gt;</code></td>
+<td>Type text into the focused element. With <code>--env NAME</code>, type the value of environment variable <code>NAME</code> instead, so a password or token never appears on the command line or in the output; the envelope is <code>{typed, env}</code> (<code>typed</code> is the length). Pass exactly one of <code>&lt;text&gt;</code> and <code>--env</code>; an unset or empty variable fails <code>invalid_input</code> (exit <code>3</code>) naming the variable, before any device is reached. Record the step as <code>"value": "${env.NAME}"</code> (<a href="../schema/#environment-variables-envname">schema</a>) <strong>(<code>--env</code> new in 2.2.0)</strong></td>
 </tr>
 <tr>
 <td><code>glight swipe --direction &lt;up\|down\|left\|right&gt;</code></td>
@@ -2705,7 +2705,7 @@ glight<span class="w"> </span><span class="nb">type</span><span class="w"> </spa
 </div>
 <div class="admonition note">
 <p class="admonition-title"><code>validate</code> and replay warnings</p>
-<p>Schema-valid is not the same as replayable, so <code>validate</code> also reports replay warnings in <code>data.warnings</code>, with a summarising <code>hint</code>. A scenario with nothing to report gets the bare <code>{"valid": true}</code>.</p>
+<p>Schema-valid is not the same as replayable, so <code>validate</code> also reports replay warnings in <code>data.warnings</code>, with a summarising <code>hint</code>. A scenario with nothing to report gets <code>{"valid": true, "env_missing": []}</code>.</p>
 <p>Every warning has the shape <code>{code, action, path, message}</code>, plus <code>step_id</code> for steps. <code>path</code> is <code>steps[N]</code> (nested steps read <code>steps[N].sub_steps[M]</code>), <code>preconditions.device_actions[N]</code>, or <code>assertions[N]</code>; an assertion warning carries <code>assertion_id</code> instead of <code>step_id</code> and has no <code>action</code>. Warnings are listed in document order (steps, then preconditions, then assertions), and the <code>hint</code> counts them per code, for example <code>N step(s) leave an optional field unset; set it explicitly — see data.warnings</code>.</p>
 <table>
 <thead>
@@ -2804,6 +2804,7 @@ glight<span class="w"> </span><span class="nb">type</span><span class="w"> </spa
 </tbody>
 </table>
 <p>Under <code>--strict</code>, a blocking warning fails <code>validate</code> with exit code 3 and the error message <code>scenario cannot replay unattended; see data.warnings</code>.</p>
+<p><strong>Environment references.</strong> <code>data.env_missing</code> (new in 2.2.0) lists, sorted, each environment variable the document reads with <a href="../schema/#environment-variables-envname"><code>${env.NAME}</code></a> (a called subscenario's included) that is unset or empty in the shell running <code>validate</code>; <code>[]</code> when none. It never fails <code>validate</code>, with or without <code>--strict</code>, and it carries names only, never values. A text starting <code>${env.</code> that is not a well-formed reference fails <code>validate</code> with <code>invalid_input</code> (exit <code>3</code>), the message <code>scenario has malformed environment references</code> (<code>subscenario …</code> for a subscenario file) and one entry per bad reference in <code>data.errors</code>, whatever <code>--strict</code> says; <code>glight run</code> and <code>glight suite</code> refuse such a scenario the same way.</p>
 <p><strong>A subscenario file</strong> (one with a <code>subscenario_id</code> and no <code>scenario_id</code>) is checked against the subscenario schema, then its file name must be <code>&lt;subscenario_id&gt;.json</code>, then its steps and assertions get the same warnings as a scenario's (a step or assertion may read any name declared in its <code>inputs</code>, <code>variables</code> or <code>outputs</code>), plus three of its own, all blocking:</p>
 <table>
 <thead>
@@ -2827,7 +2828,7 @@ glight<span class="w"> </span><span class="nb">type</span><span class="w"> </spa
 </tr>
 </tbody>
 </table>
-<p>A subscenario has no <code>--strict</code> mode to opt into, so <code>--strict</code> changes nothing for one: any blocking warning fails <code>validate</code> with exit code 3, the error message <code>subscenario has blocking findings; see data.warnings</code> and <code>data.valid: false</code>, and advisory ones come back on a success. A valid subscenario answers <code>{"valid": true, "kind": "subscenario"}</code>, plus <code>warnings</code> when there are advisory ones. A schema error fails with <code>subscenario failed schema validation</code> and <code>data.errors</code>, and a file name that does not match the id fails with <code>invalid_input</code> naming both.</p>
+<p>A subscenario has no <code>--strict</code> mode to opt into, so <code>--strict</code> changes nothing for one: any blocking warning fails <code>validate</code> with exit code 3, the error message <code>subscenario has blocking findings; see data.warnings</code> and <code>data.valid: false</code>, and advisory ones come back on a success. A valid subscenario answers <code>{"valid": true, "kind": "subscenario", "env_missing": [...]}</code>, plus <code>warnings</code> when there are advisory ones. A schema error fails with <code>subscenario failed schema validation</code> and <code>data.errors</code>, and a file name that does not match the id fails with <code>invalid_input</code> naming both.</p>
 </div>
 <p><a id="validate-expanded"></a></p>
 <div class="admonition note">
@@ -3309,7 +3310,7 @@ mechanics.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 7, 2026 04:01:45 UTC">December 7, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 22:03:55 UTC">December 12, 2026</span>
   </span>
 
     

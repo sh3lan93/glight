@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-08" />
+  <meta property="article:modified_time" content="2026-12-12" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.1.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Run mobile tests in CI: a GitHub Actions workflow guide","description":"Copy a GitHub Actions workflow that boots an Android emulator, runs Greenlight with JUnit and HTML reports, and handles exit codes 0, 6, 7 and ANR dialogs.","url":"https://sh3lan93.github.io/glight/ci/github-actions/","mainEntityOfPage":"https://sh3lan93.github.io/glight/ci/github-actions/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-08"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Run mobile tests in CI: a GitHub Actions workflow guide","description":"Copy a GitHub Actions workflow that boots an Android emulator, runs Greenlight with JUnit and HTML reports, and handles exit codes 0, 6, 7 and ANR dialogs.","url":"https://sh3lan93.github.io/glight/ci/github-actions/","mainEntityOfPage":"https://sh3lan93.github.io/glight/ci/github-actions/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-12"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Ci","item":"https://sh3lan93.github.io/glight/ci/"},{"@type":"ListItem","position":3,"name":"CI with GitHub Actions","item":"https://sh3lan93.github.io/glight/ci/github-actions/"}]}</script>
 </head>
   
@@ -741,6 +741,17 @@
     <span class="md-ellipsis">
       
         The agent-free replay requirement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#secrets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Secrets
       
     </span>
   </a>
@@ -2125,6 +2136,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#secrets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Secrets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reports" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2329,6 +2351,16 @@
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>run<span class="w"> </span>.glight/scenarios/login.json<span class="w"> </span>--update-references
 </code></pre></div>
 <p>Then commit the images under <code>.glight/screenshots/reference/</code>. A <code>glight setup</code> workspace from 0.40.3 or later tracks that directory and ignores the rest of <code>screenshots/</code>. A missing baseline is not a failure; it returns <code>needs_agent</code>, which is still exit <code>7</code> in CI.</p>
+<h2 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h2>
+<p>A scenario that signs in reads its password with <code>${env.NAME}</code> (<a href="../../reference/schema/#environment-variables-envname">schema</a>). Map the repository secret into the step that runs <code>glight</code>, here the emulator step of the workflow above:</p>
+<div class="highlight"><pre><span></span><code><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Run the suite on an Android emulator</span>
+<span class="w">        </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">reactivecircus/android-emulator-runner@v2</span>
+<span class="w">        </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">LOGIN_PASSWORD</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.LOGIN_PASSWORD }}</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">          </span><span class="c1"># ... as above</span>
+</code></pre></div>
+<p>An unset or empty variable fails the step that reads it. A pull request from a fork gets no repository secrets, so on such a run those steps fail. <code>glight</code> writes each value as <code>***</code> in the result file, the JUnit and HTML reports and the run output.</p>
 <h2 id="reports">Reports<a class="headerlink" href="#reports" title="Permanent link">&para;</a></h2>
 <p><code>--junit &lt;path&gt;</code> writes a JUnit XML report for the run or suite. Every assertion and every step becomes a test case. A <code>needs_agent</code> assertion, a skipped step, or a status the schema does not know appears as <code>&lt;skipped&gt;</code>, never as a pass. A failed step's screenshot, and a failed <code>screenshot_match</code>'s actual, reference, and diff images, are <code>[[ATTACHMENT|&lt;path&gt;]]</code> lines that GitLab, Jenkins, and Allure read. Archive <code>.glight/screenshots/</code> with the report so those paths resolve.</p>
 <p><code>--html &lt;path&gt;</code> writes one self-contained HTML page per run, or one merged page for a suite. Screenshots are embedded as data, so the file works as a standalone CI artifact. The page has no script and no external URL, and it is safe to open from an untrusted build artifact.</p>
@@ -2391,7 +2423,7 @@ glight<span class="w"> </span>suite<span class="w"> </span>.glight/scenarios<spa
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 8, 2026 17:36:05 UTC">December 8, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 22:03:55 UTC">December 12, 2026</span>
   </span>
 
     
