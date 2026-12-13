@@ -1,10 +1,11 @@
 'use strict';
 
 // The one retention rule (#537): of a set of things a run left behind, keep the
-// `keep` most recent by mtime and hand back the rest to delete. Two callers
-// share it, so the rule is stated once: the run-trace prune (./trace.js, one
-// set: every run-*.ndjson) and results retention (../result/retention.js, one
-// set per scenario).
+// `keep` most recent and hand back the rest to delete. Two callers share it, so
+// the rule is stated once, and each says what "recent" is: the run-trace prune
+// (./trace.js, one set: every run-*.ndjson, by mtime) and results retention
+// (../result/retention.js, one set per scenario, by the start time the run id
+// names).
 //
 // The run being finalized is excluded by the caller, never deleted, and holds
 // one of the kept slots: `reserved` is the slots it holds.
@@ -16,10 +17,10 @@
 const realFs = require('fs');
 
 // The entries beyond the `keep - reserved` newest, newest first. Each entry
-// carries an `mtime` (ms); anything else on it is the caller's. A stable sort,
-// so equal mtimes keep the caller's order.
+// carries `at`, its time in ms (bigger is newer); anything else on it is the
+// caller's. A stable sort, so equal times keep the caller's order.
 function selectStale(entries, { keep, reserved = 0 }) {
-  return [...entries].sort((a, b) => b.mtime - a.mtime).slice(Math.max(0, keep - reserved));
+  return [...entries].sort((a, b) => b.at - a.at).slice(Math.max(0, keep - reserved));
 }
 
 // The mtime of `file` in ms, or 0 when it cannot be read (raced with another

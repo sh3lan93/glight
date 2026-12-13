@@ -9,10 +9,10 @@ const path = require('path');
 
 const { selectStale, mtimeOf, removeEach } = require('../../../src/observe/retention');
 
-const e = (key, mtime) => ({ key, mtime });
+const e = (key, at) => ({ key, at });
 
 describe('selectStale', () => {
-  it('keeps the newest `keep` by mtime and returns the rest, newest first', () => {
+  it('keeps the newest `keep` by time and returns the rest, newest first', () => {
     const stale = selectStale([e('a', 1), e('c', 3), e('b', 2), e('d', 4)], { keep: 2 });
     expect(stale.map((x) => x.key)).toEqual(['b', 'a']);
   });

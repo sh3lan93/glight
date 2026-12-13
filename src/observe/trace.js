@@ -180,7 +180,7 @@ function pruneRunTraces(projectRoot, { keep = KEEP_RUN_TRACES, except, env = pro
       .filter((n) => n.startsWith(RUN_TRACE_PREFIX) && n.endsWith('.ndjson') && n !== exceptName)
       .map((name) => {
         const full = path.join(dir, name);
-        return { full, mtime: mtimeOf(full, fs) };
+        return { full, at: mtimeOf(full, fs) };
       });
 
     // reserved: the run being finalized is excluded from `traces` above and

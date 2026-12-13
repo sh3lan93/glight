@@ -13,6 +13,16 @@
 // (`glight assert`), reports, memory/. Which runs are stale is the one rule in
 // ../observe/retention.js, the same one the run-trace prune uses.
 //
+// Newest is by the time the run started, which its id names: makeRunId's
+// `run_YYYYMMDD_HHMMSS` (UTC), read back by parseRunId. Never the result
+// file's mtime for such an id: a finalized run can be re-opened and finalized
+// again (an agent deciding its pending assertions), which rewrites the file,
+// and the result's metadata.timestamp is rewritten by every finalize too. An
+// id not in that format (one the agent chose) falls back to its result file's
+// mtime. Both are ms since the epoch, so the two kinds compare on one clock.
+// Equal times go to the run id: the greater one counts as newer, as a later
+// well-formed id names a later start.
+//
 // Only a result this tool can vouch for is a candidate: readFinalizedResult's
 // finalized result (parses, no `_in_progress`, run_id equal to the file name),
 // whose run_id and scenario_id are each a single path segment and neither
@@ -29,6 +39,7 @@ const path = require('path');
 
 const { readFinalizedResult, resultsDir, resultFile, resultArtifactsDir } = require('./store');
 const { runScreenshotDir } = require('../run/screenshots');
+const { parseRunId } = require('../run/run-id');
 const { failureShotDir } = require('../observe/failure-capture');
 const { selectStale, mtimeOf } = require('../observe/retention');
 const { pathSegmentRefusal } = require('../util/path-segment');
@@ -50,8 +61,16 @@ function retentionKeep(config) {
   return typeof n === 'number' ? parsePositiveInt(n) : null;
 }
 
+// When a run started, in ms: the time its id names, else (an id not in
+// makeRunId's format) its result file's mtime. See the header.
+function runStartedAt(projectRoot, runId) {
+  const started = parseRunId(runId);
+  return started ? started.getTime() : mtimeOf(resultFile(projectRoot, runId));
+}
+
 // Every finalized run in results/ this module may act on, as
-// { run_id, scenario_id, mtime }. [] when there is no results/ yet.
+// { run_id, scenario_id, at }, greatest run id first (the tie-break the
+// stable sort in selectStale keeps). [] when there is no results/ yet.
 function finalizedRuns(projectRoot) {
   const dir = resultsDir(projectRoot);
   try {
@@ -66,9 +85,9 @@ function finalizedRuns(projectRoot) {
     const runId = name.slice(0, -'.json'.length);
     const { result } = readFinalizedResult(projectRoot, runId);
     if (!result || !isSafeId(runId) || !isSafeId(result.scenario_id)) continue;
-    runs.push({ run_id: runId, scenario_id: result.scenario_id, mtime: mtimeOf(resultFile(projectRoot, runId)) });
+    runs.push({ run_id: runId, scenario_id: result.scenario_id, at: runStartedAt(projectRoot, runId) });
   }
-  return runs;
+  return runs.sort((a, b) => (a.run_id < b.run_id ? 1 : a.run_id > b.run_id ? -1 : 0));
 }
 
 // One run, vetted for removal: the listing of every artifact it has, in the

@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ([#537](https://github.com/sh3lan93/glight/issues/537), part of
   [#534](https://github.com/sh3lan93/glight/issues/534)). The new config key
   `retention.runs_per_scenario` keeps the newest N finalized runs of each
-  scenario: with it set, `glight run` and `glight result finalize` remove
+  scenario, newest by the start time in the run id (`run_YYYYMMDD_HHMMSS`),
+  or the result file's time for an id in another form: with it set, `glight run` and `glight result finalize` remove
   older runs' result files, screenshots, failure captures and
   `results/<run_id>/` after writing a result. It is off unless you set it, so
   nothing is removed after an upgrade. The run being finalized, runs in

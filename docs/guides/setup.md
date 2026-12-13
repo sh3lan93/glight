@@ -149,7 +149,7 @@ Every run leaves a result file in `.glight/results/` and its screenshots under `
 glight config set retention.runs_per_scenario 20
 ```
 
-With the key set, every `glight run` and `glight result finalize` keeps the newest 20 finalized runs of each scenario (newest by result-file time) and removes the older ones: the result file, the run's screenshots, its failure captures and `results/<run_id>/`. The run being finalized is never removed, and neither are runs still in progress, reference screenshots (`screenshots/reference/`) or `glight assert` captures. `glight setup` does not write the key. To prune by hand, or to see what would go first, use [`glight result prune`](../reference/cli-verbs.md#author-verify-verbs) (`--dry-run` lists without removing).
+With the key set, every `glight run` and `glight result finalize` keeps the newest 20 finalized runs of each scenario (newest by the start time in the run id, `run_YYYYMMDD_HHMMSS` in UTC, or by the result file's time for a run id in another form) and removes the older ones: the result file, the run's screenshots, its failure captures and `results/<run_id>/`. The run being finalized is never removed, and neither are runs still in progress, reference screenshots (`screenshots/reference/`) or `glight assert` captures. `glight setup` does not write the key. To prune by hand, or to see what would go first, use [`glight result prune`](../reference/cli-verbs.md#author-verify-verbs) (`--dry-run` lists without removing).
 
 ### Project knowledge
 

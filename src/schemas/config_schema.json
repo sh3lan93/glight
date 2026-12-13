@@ -92,7 +92,7 @@
         "runs_per_scenario": {
           "type": "integer",
           "minimum": 1,
-          "description": "Keep the newest N finalized runs of each scenario (by result-file time) and delete the rest: the result file, its screenshots and failure captures. Applied when a run finalizes (`glight run`, `glight result finalize`) and the default for `glight result prune --keep`. Reference screenshots (`screenshots/reference/`) and `glight assert` captures are never touched. No default: unset, nothing is deleted."
+          "description": "Keep the newest N finalized runs of each scenario (newest by the start time in the run id, or the result file's time for a run id in another form) and delete the rest: the result file, its screenshots and failure captures. Applied when a run finalizes (`glight run`, `glight result finalize`) and the default for `glight result prune --keep`. Reference screenshots (`screenshots/reference/`) and `glight assert` captures are never touched. No default: unset, nothing is deleted."
         }
       }
     },

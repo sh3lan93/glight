@@ -278,6 +278,82 @@ describe('pruneResults', () => {
   });
 });
 
+// A finalized run can be re-opened and finalized again (an agent deciding its
+// pending assertions), which rewrites its result file. Which run is newest is
+// the start time its id names, never the file's mtime; mtime is the fallback
+// for an id not in makeRunId's format only.
+describe('pruneResults ordering', () => {
+  const { ResultStore } = require('../../../src/result/store');
+  const OLDER = 'run_20261201_100000';
+  const NEWER = 'run_20261202_100000';
+
+  // A run written through the real store, its screenshots beside it, its
+  // result file's mtime set to `t` seconds.
+  function storeRun(root, runId, t) {
+    const store = new ResultStore({ runId, scenarioId: 'login', projectRoot: root });
+    store.addStep({ step_id: 'a', status: 'pass' });
+    store.finalize({ status: 'passed', durationSeconds: 1 });
+    writeRun(root, runId, 'login', t, { body: fs.readFileSync(ws(root, 'results', `${runId}.json`), 'utf8') });
+  }
+
+  const mtime = (root, runId) => fs.statSync(ws(root, 'results', `${runId}.json`)).mtimeMs;
+
+  it('a re-opened, re-finalized older run does not outrank the newer one', () => {
+    const root = project();
+    storeRun(root, OLDER, 1);
+    storeRun(root, NEWER, 2);
+
+    // Re-open the older run through the store and finalize it again.
+    const reopened = new ResultStore({ runId: OLDER, scenarioId: 'login', projectRoot: root });
+    reopened.addStep({ step_id: 'decided', status: 'pass' });
+    reopened.finalize({ status: 'passed', durationSeconds: 1 });
+    expect(mtime(root, OLDER)).toBeGreaterThan(mtime(root, NEWER));
+
+    const out = pruneResults(root, { keep: 1 });
+
+    expect(out.removed.map((r) => r.run_id)).toEqual([OLDER]);
+    expect(runIntact(root, NEWER, 'login')).toBe(true);
+    expect(runGone(root, OLDER, 'login')).toBe(true);
+  });
+
+  it('orders well-formed ids by the time they name, whatever the file mtimes say', () => {
+    const root = project();
+    writeRun(root, NEWER, 'login', 1);
+    writeRun(root, OLDER, 'login', 2);
+    const out = pruneResults(root, { keep: 1 });
+    expect(out.removed.map((r) => r.run_id)).toEqual([OLDER]);
+    expect(runIntact(root, NEWER, 'login')).toBe(true);
+  });
+
+  it('an id not in the format falls back to its result file mtime', () => {
+    const root = project();
+    writeRun(root, 'login_b', 'login', 1);
+    writeRun(root, 'login_a', 'login', 2);
+    const out = pruneResults(root, { keep: 1 });
+    expect(out.removed.map((r) => r.run_id)).toEqual(['login_b']);
+    expect(runIntact(root, 'login_a', 'login')).toBe(true);
+  });
+
+  it('compares a well-formed id\'s start time with another id\'s mtime on one clock', () => {
+    const root = project();
+    // run_20261202_100000 names 2026-12-02T10:00:00Z; the custom id's file is
+    // a day later.
+    writeRun(root, NEWER, 'login', 0);
+    const custom = Date.UTC(2026, 11, 3, 10, 0, 0) / 1000 - 1e9;
+    writeRun(root, 'custom', 'login', custom);
+    expect(pruneResults(root, { keep: 1 }).removed.map((r) => r.run_id)).toEqual([NEWER]);
+  });
+
+  // Equal times: the greater run id counts as newer (as a later id names a
+  // later start), whatever order results/ lists them in.
+  it('breaks a tie on the run id, so the outcome never depends on listing order', () => {
+    const root = project();
+    writeRun(root, 'tie_a', 'login', 5);
+    writeRun(root, 'tie_b', 'login', 5);
+    expect(pruneResults(root, { keep: 1 }).removed.map((r) => r.run_id)).toEqual(['tie_a']);
+  });
+});
+
 describe('retentionKeep', () => {
   it('is the configured integer >= 1, else null (off)', () => {
     expect(retentionKeep({ retention: { runs_per_scenario: 3 } })).toBe(3);
