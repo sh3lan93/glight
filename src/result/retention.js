@@ -1,0 +1,156 @@
+'use strict';
+
+// Results retention (#537): keep the newest N finalized runs of each scenario
+// and remove the rest, with everything the run wrote:
+//
+//   results/<run_id>.json                      the result file (removed last)
+//   screenshots/<scenario_id>/<run_id>/        `glight run` step shots, screenshot_match actual/diff
+//   screenshots/<run_id>/                      failure captures (its own files only)
+//   results/<run_id>/                          the agent's captures (the execute guide)
+//
+// Each path comes from the builder its writer uses; none is spelled here.
+// Never touched: screenshots/reference/ (baselines), screenshots/assert/
+// (`glight assert`), reports, memory/. Which runs are stale is the one rule in
+// ../observe/retention.js, the same one the run-trace prune uses.
+//
+// Only a result this tool can vouch for is a candidate: readFinalizedResult's
+// finalized result (parses, no `_in_progress`, run_id equal to the file name),
+// whose run_id and scenario_id are each a single path segment and neither
+// `reference` nor `assert` (either would make a run's screenshot dir one of
+// those trees). Anything else is left alone, and not counted.
+//
+// Every removal goes through safe-fs: a run's paths are all checked before any
+// is deleted, so a link anywhere refuses that run whole (reported in
+// `refused`) and nothing is followed. A symlinked results/ itself throws its
+// UnsafePathError: there is nothing to list.
+
+const fs = require('fs');
+const path = require('path');
+
+const { readFinalizedResult, resultsDir, resultFile, resultArtifactsDir } = require('./store');
+const { runScreenshotDir } = require('../run/screenshots');
+const { failureShotDir } = require('../observe/failure-capture');
+const { selectStale, mtimeOf } = require('../observe/retention');
+const { pathSegmentRefusal } = require('../util/path-segment');
+const { safeDir, workspaceTree, removeWorkspaceTree, removeWorkspaceFile } = require('../workspace/safe-fs');
+
+// Directory names under screenshots/ that are not a run's: a run or scenario
+// with one of these ids is never a candidate.
+const RESERVED_IDS = new Set(['reference', 'assert']);
+
+const isSafeId = (id) => typeof id === 'string' && pathSegmentRefusal(id) === null && !RESERVED_IDS.has(id);
+
+// The configured runs to keep per scenario, or null when retention is off (the
+// key absent, or a value the config schema would refuse).
+function retentionKeep(config) {
+  const block = config && typeof config === 'object' ? config.retention : null;
+  const n = block && typeof block === 'object' ? block.runs_per_scenario : undefined;
+  return Number.isInteger(n) && n >= 1 ? n : null;
+}
+
+// Every finalized run in results/ this module may act on, as
+// { run_id, scenario_id, mtime }. [] when there is no results/ yet.
+function finalizedRuns(projectRoot) {
+  const dir = resultsDir(projectRoot);
+  try {
+    safeDir(projectRoot, dir);
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+  const runs = [];
+  for (const name of fs.readdirSync(dir)) {
+    if (!name.endsWith('.json')) continue;
+    const runId = name.slice(0, -'.json'.length);
+    const { result } = readFinalizedResult(projectRoot, runId);
+    if (!result || !isSafeId(runId) || !isSafeId(result.scenario_id)) continue;
+    runs.push({ run_id: runId, scenario_id: result.scenario_id, mtime: mtimeOf(resultFile(projectRoot, runId)) });
+  }
+  return runs;
+}
+
+// What removing one run means, in the order it is removed (the result file
+// last, so a removal cut short leaves a run the next prune finds again).
+function runArtifacts(projectRoot, { run_id: runId, scenario_id: scenarioId }) {
+  return [
+    { path: runScreenshotDir(projectRoot, scenarioId, runId), tree: { recursive: true } },
+    // Its own files only: screenshots/<run_id>/ is also screenshots/<scenario_id>/
+    // when a run id equals a scenario id, and that one's subdirectories are runs.
+    { path: failureShotDir(projectRoot, runId), tree: { recursive: false } },
+    { path: resultArtifactsDir(projectRoot, runId), tree: { recursive: true } },
+    { path: resultFile(projectRoot, runId) },
+  ];
+}
+
+// The run's artifacts that exist, every one checked (throws on a refusal).
+function presentArtifacts(projectRoot, run) {
+  const present = [];
+  for (const artifact of runArtifacts(projectRoot, run)) {
+    if (!artifact.tree) {
+      present.push(artifact);
+      continue;
+    }
+    const tree = workspaceTree(projectRoot, artifact.path, artifact.tree);
+    if (tree && (artifact.tree.recursive || tree.files.length > 0)) present.push(artifact);
+  }
+  return present;
+}
+
+function removeArtifact(projectRoot, artifact) {
+  if (artifact.tree) removeWorkspaceTree(projectRoot, artifact.path, artifact.tree);
+  else removeWorkspaceFile(projectRoot, artifact.path);
+}
+
+// Keep the `keep` newest finalized runs of each scenario (only `scenarioId`'s
+// when given); remove the rest, or with `dryRun` only report them. `except` is
+// a run id never removed (the run being finalized), which holds one of its
+// scenario's kept slots. Returns
+//   { removed: [{ run_id, scenario_id, paths }], refused: [{ run_id, scenario_id, message, hint }], kept }
+// where `paths` are relative to the project root and `kept` counts the
+// candidate runs left in place (refused ones included).
+function pruneResults(projectRoot, { keep, except = null, scenarioId = null, dryRun = false }) {
+  const groups = new Map();
+  let candidates = 0;
+  for (const run of finalizedRuns(projectRoot)) {
+    if (scenarioId !== null && run.scenario_id !== scenarioId) continue;
+    candidates += 1;
+    if (!groups.has(run.scenario_id)) groups.set(run.scenario_id, { runs: [], reserved: 0 });
+    const group = groups.get(run.scenario_id);
+    if (run.run_id === except) group.reserved = 1;
+    else group.runs.push(run);
+  }
+
+  const removed = [];
+  const refused = [];
+  for (const group of groups.values()) {
+    for (const run of selectStale(group.runs, { keep, reserved: group.reserved })) {
+      const id = { run_id: run.run_id, scenario_id: run.scenario_id };
+      try {
+        const artifacts = presentArtifacts(projectRoot, run);
+        if (!dryRun) for (const artifact of artifacts) removeArtifact(projectRoot, artifact);
+        removed.push({ ...id, paths: artifacts.map((a) => path.relative(projectRoot, a.path)) });
+      } catch (err) {
+        refused.push({ ...id, message: err.message, hint: err.hint || null });
+      }
+    }
+  }
+  return { removed, refused, kept: candidates - removed.length };
+}
+
+// The prune `glight run` and `glight result finalize` run after writing a
+// result, when `retention.runs_per_scenario` is set; nothing when it is not.
+// Best-effort: never throws. A refusal, or anything else that stopped it,
+// comes back as a hint for the envelope; null when there is nothing to say.
+function autoPruneResults(projectRoot, { except, config }) {
+  const keep = retentionKeep(config);
+  if (keep === null) return null;
+  try {
+    const { refused } = pruneResults(projectRoot, { keep, except });
+    if (refused.length === 0) return null;
+    return `results retention skipped ${refused.length} run(s): ${refused.map((r) => `${r.run_id} (${r.message})`).join('; ')}`;
+  } catch (err) {
+    return `results retention skipped: ${err.message}`;
+  }
+}
+
+module.exports = { pruneResults, autoPruneResults, retentionKeep, RESERVED_IDS };
