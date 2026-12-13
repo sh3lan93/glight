@@ -11,7 +11,7 @@
 // The last one is a real exception (not an ActionableError), whose message can
 // echo the argument: adb's `Command failed: adb … shell input text hunter2` or
 // `… am start -d <url>`. The tools and arguments masked are VALUE_ARGS
-// (mobile-mcp-tools.js, derived from the action catalog): every primitive a
+// (action-catalog.js, derived from its entries' `valueArg`): every primitive a
 // step's value text can reach. The engine never knows which value is secret,
 // and neither does a daemon that serves many verbs, so ALL of their values are
 // masked, secret or not. Every other line passes through unchanged.
@@ -22,7 +22,7 @@
 
 const { MASK } = require('../util/mask');
 const { ownValue } = require('../util/own-key');
-const { VALUE_ARGS, valueArgsOf } = require('./mobile-mcp-tools');
+const { VALUE_ARGS, valueArgsOf, carriesValue } = require('./action-catalog');
 
 // What the pinned engine writes for each tool in VALUE_ARGS: the description
 // its failure line names, and the start of its response, which echoes the
@@ -86,9 +86,9 @@ function maskInvocation(name, json) {
     }
     breaks.push({ tool, breaks: held });
   };
-  if (valueArgsOf(name).length > 0) mask(name, args);
+  if (carriesValue(name)) mask(name, args);
   if (name === BATCH_TOOL && args && Array.isArray(args.steps)) {
-    for (const step of args.steps) if (step && valueArgsOf(step.name).length > 0) mask(step.name, step.arguments);
+    for (const step of args.steps) if (step && carriesValue(step.name)) mask(step.name, step.arguments);
   }
   return { args: JSON.stringify(args), breaks };
 }
@@ -123,7 +123,7 @@ function createEngineLogFilter() {
     if (invoking) {
       inFailure = false;
       maskLines = 0;
-      if (valueArgsOf(invoking[1]).length === 0 && invoking[1] !== BATCH_TOOL) return line;
+      if (!carriesValue(invoking[1]) && invoking[1] !== BATCH_TOOL) return line;
       const { args, breaks } = maskInvocation(invoking[1], invoking[2]);
       for (const b of breaks) pending.get(b.tool).push(b.breaks);
       return `Invoking ${invoking[1]} with args: ${args}`;

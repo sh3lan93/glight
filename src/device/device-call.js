@@ -29,7 +29,8 @@
 // has a failure mode that is silent if it is wrong. See the construction-time
 // validation below.
 
-const { isKnownTool, valueArgsOf } = require('./mobile-mcp-tools');
+const { isKnownTool } = require('./mobile-mcp-tools');
+const { carriesValue } = require('./action-catalog');
 const { SLOW_HOST_HINT } = require('./timeout-scale');
 
 // The typed error for "we stopped waiting for this device call" (#387), built
@@ -165,7 +166,7 @@ function makeDeviceCall(call, { scheduleTimeout, observe, timeoutMs, nextCallId 
         // arguments carry a step's value (#535: typed text, a URL, a button,
         // an app path, an orientation): its message can echo that value,
         // which may be a secret, and this log is kept on disk.
-        ...(valueArgsOf(tool).length > 0 ? {} : { message: err && (err.message || String(err)) }),
+        ...(carriesValue(tool) ? {} : { message: err && (err.message || String(err)) }),
       });
       throw err;
     }

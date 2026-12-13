@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 const { PassThrough } = require('stream');
 
-const { VALUE_ARGS } = require('../../../src/device/mobile-mcp-tools');
+const { VALUE_ARGS } = require('../../../src/device/action-catalog');
 const {
   ENGINE_SHAPES,
   BATCH_TOOL,

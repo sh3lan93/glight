@@ -64,19 +64,4 @@ function isKnownTool(name) {
   return typeof name === 'string' && TOOL_SET.has(name);
 }
 
-// The primitives whose arguments can carry a step's value text, which can be
-// a secret (#535), mapped to those argument names: { tool: [arg, …] }. Derived
-// from the action catalog's `valueArg`, so the catalog stays the one list. The
-// engine log filter (engine-log-filter.js) masks these arguments and their
-// echoes, and a failed call to one of these tools records no message
-// (device-call.js).
-const { ownValue } = require('../util/own-key');
-
-const VALUE_ARGS = require('./action-catalog').valueArgsByTool();
-
-// The value-carrying argument names of `tool`; [] for any other tool.
-function valueArgsOf(tool) {
-  return ownValue(VALUE_ARGS, tool, []);
-}
-
-module.exports = { MOBILE_MCP_TOOL_NAMES, VALUE_ARGS, valueArgsOf, isKnownTool };
+module.exports = { MOBILE_MCP_TOOL_NAMES, isKnownTool };

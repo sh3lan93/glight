@@ -180,6 +180,21 @@ function valueArgsByTool() {
   return Object.freeze(out);
 }
 
+// The one lookup over that map (#535). The engine log filter
+// (engine-log-filter.js) masks these arguments and their echoes, and a failed
+// call to a tool that carries a value records no message (device-call.js).
+const VALUE_ARGS = valueArgsByTool();
+
+// The value-carrying argument names of `tool`; [] for any other tool.
+function valueArgsOf(tool) {
+  return ownValue(VALUE_ARGS, tool, []);
+}
+
+// Whether a step's value text can reach the engine through `tool`'s arguments.
+function carriesValue(tool) {
+  return valueArgsOf(tool).length > 0;
+}
+
 // The verb flags a scenario step's fields select for `action`, derived from
 // the entry's `stepFlags`. [] when the action has none or is unknown.
 function stepFlagsFor(action, step) {
@@ -199,6 +214,7 @@ function implicitStepFlags(action, step) {
 }
 
 module.exports = {
-  ACTION_CATALOG, RESOLUTIONS, actionsByResolution, primitivesOf, valueArgsByTool, stepFlagsFor, implicitStepFlags,
+  ACTION_CATALOG, RESOLUTIONS, actionsByResolution, primitivesOf, valueArgsByTool, VALUE_ARGS, valueArgsOf, carriesValue,
+  stepFlagsFor, implicitStepFlags,
   targetActions, waitActions,
 };
