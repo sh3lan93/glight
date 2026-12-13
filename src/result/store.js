@@ -40,6 +40,12 @@ function resultFile(projectRoot, runId) {
   return path.join(resultsDir(projectRoot), `${runId}.json`);
 }
 
+// Where the execute guide has an agent put a run's own captures
+// (`results/<run_id>/screenshots/`); results retention removes it (#537).
+function resultArtifactsDir(projectRoot, runId) {
+  return path.join(resultsDir(projectRoot), runId);
+}
+
 // A crash report is read into an agent's context and routinely committed to a
 // repo. A native tombstone is tens of kilobytes, so the excerpt is bounded HERE
 // rather than trusted from the caller — the full report's home is report_path.
@@ -706,7 +712,9 @@ function readFinalizedResult(projectRoot, runId) {
 module.exports = {
   ResultStore,
   readFinalizedResult,
+  resultsDir,
   resultFile,
+  resultArtifactsDir,
   isResultRunId,
   InvalidRunIdError,
   AlreadyDecidedError,

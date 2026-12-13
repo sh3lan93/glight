@@ -676,6 +676,62 @@ function removeInScope(projectRoot, scope, target, how, deps) {
   return true;
 }
 
+// A workspace directory and what is in it, for a caller that removes it whole
+// (results retention, #537): `{ files, dirs }`, every regular file and every
+// directory, `dirs` deepest first and `dir` itself last, so removing in that
+// order empties each directory before its rmdir. null when `dir` is absent.
+// `dir` is walked like any workspace directory (safeDir: every component a
+// real directory of ours, inside the workspace); a link ANYWHERE below it, or
+// anything that is not a directory or a regular file, throws UnsafePathError
+// before the caller deletes a thing. With `recursive: false` only the files
+// directly in `dir` are listed and its subdirectories are left alone (never
+// listed, never descended), so the rmdir of `dir` then keeps it when one is
+// there. Creates nothing.
+function workspaceTree(projectRoot, dir, { recursive = true } = {}, deps = {}) {
+  const d = resolveDeps(deps);
+  const top = path.resolve(dir);
+  try {
+    safeDir(projectRoot, top, {}, deps);
+  } catch (err) {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  }
+  const files = [];
+  const dirs = [];
+  const walk = (current) => {
+    for (const name of d.fs.readdirSync(current)) {
+      const p = path.join(current, name);
+      const st = d.fs.lstatSync(p);
+      if (st.isSymbolicLink()) throw new UnsafePathError(p, 'symlink');
+      if (st.isDirectory()) {
+        if (!recursive) continue;
+        checkDirComponent(p, st, d, WORKSPACE_DIR);
+        walk(p);
+      } else if (st.isFile()) {
+        files.push(p);
+      } else {
+        throw new UnsafePathError(p, 'not_regular');
+      }
+    }
+    dirs.push(current);
+  };
+  walk(top);
+  return { files, dirs };
+}
+
+// Removes a workspace directory whole: workspaceTree first, so a refusal
+// deletes nothing, then every file (removeWorkspaceFile) and every directory,
+// deepest first (rmdir, which never follows or removes a link). True when the
+// directory was there, false when it was absent. With `recursive: false`, see
+// workspaceTree: only its own files go, and it stays while a subdirectory does.
+function removeWorkspaceTree(projectRoot, dir, { recursive = true } = {}, deps = {}) {
+  const tree = workspaceTree(projectRoot, dir, { recursive }, deps);
+  if (!tree) return false;
+  for (const file of tree.files) removeWorkspaceFile(projectRoot, file, deps);
+  for (const sub of tree.dirs) removeInScope(projectRoot, 'workspace', sub, RMDIR, deps);
+  return true;
+}
+
 // The vetting of a 1.x workspace folder, for `glight migrate`, which renames
 // it: safeDir's walk and directory rule (a real directory, ours, not
 // world-writable, resolving to itself), bounded by the previous folder, since
@@ -1009,6 +1065,9 @@ module.exports = {
   removeWorkspaceFile,
   removeProjectFile,
   removeProjectDirIfEmpty,
+  // A workspace directory removed whole (results retention), and its check alone.
+  workspaceTree,
+  removeWorkspaceTree,
   safePreviousWorkspaceDir,
   readWorkspaceFile,
   readWorkspaceFileOrNull,

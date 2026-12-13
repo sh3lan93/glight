@@ -82,12 +82,13 @@ function safeVerbToken(verb) {
 // commit on a `git add -A`, so it goes where every shipped body ignores it.
 function failureShotPath(projectRoot, runId, verb) {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  return path.join(
-    workspaceDir(projectRoot),
-    'screenshots',
-    runId,
-    `${safeVerbToken(verb)}-${stamp}.png`
-  );
+  return path.join(failureShotDir(projectRoot, runId), `${safeVerbToken(verb)}-${stamp}.png`);
+}
+
+// The directory of one run's failure captures, the one place that spells it
+// (#537: results retention removes what is in it).
+function failureShotDir(projectRoot, runId) {
+  return path.join(workspaceDir(projectRoot), 'screenshots', runId);
 }
 
 async function captureOnFailure({
@@ -172,4 +173,4 @@ async function captureOnFailure({
   }
 }
 
-module.exports = { captureOnFailure, isCapturable, CAPTURED_KINDS };
+module.exports = { captureOnFailure, isCapturable, failureShotDir, CAPTURED_KINDS };
