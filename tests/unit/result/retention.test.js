@@ -208,10 +208,32 @@ describe('pruneResults', () => {
     writeRun(root, 'login_new', 'login', 2);
     writeRun(root, 'c_run', 'cart', 3);
 
-    pruneResults(root, { keep: 1 });
+    const { removed } = pruneResults(root, { keep: 1 });
 
     expect(exists(root, 'screenshots', 'cart', 'tap-2026.png')).toBe(false);
     expect(runIntact(root, 'c_run', 'cart')).toBe(true);
+    // The directory it keeps is not reported removed: only its own files are.
+    expect(removed).toEqual([{
+      run_id: 'cart',
+      scenario_id: 'login',
+      paths: [
+        '.glight/screenshots/login/cart',
+        '.glight/screenshots/cart/tap-2026.png',
+        '.glight/results/cart',
+        '.glight/results/cart.json',
+      ],
+    }]);
+  });
+
+  it('a dry run of a run whose id is a scenario id lists only what the real prune removes', () => {
+    const root = project();
+    writeRun(root, 'cart', 'login', 1);
+    writeRun(root, 'login_new', 'login', 2);
+    writeRun(root, 'c_run', 'cart', 3);
+
+    const dry = pruneResults(root, { keep: 1, dryRun: true });
+    const real = pruneResults(root, { keep: 1 });
+    expect(dry.removed).toEqual(real.removed);
   });
 
   it('a symlinked artifact dir refuses that run whole, deleting nothing inside or outside', () => {

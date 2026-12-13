@@ -33,7 +33,7 @@ const { failureShotDir } = require('../observe/failure-capture');
 const { selectStale, mtimeOf } = require('../observe/retention');
 const { pathSegmentRefusal } = require('../util/path-segment');
 const { parsePositiveInt } = require('../util/parse-positive-int');
-const { safeDir, workspaceTree, removeWorkspaceTree, removeWorkspaceFile } = require('../workspace/safe-fs');
+const { safeDir, workspaceTree, removeWorkspaceTree } = require('../workspace/safe-fs');
 
 // Directory names under screenshots/ that are not a run's: a run or scenario
 // with one of these ids is never a candidate.
@@ -71,36 +71,28 @@ function finalizedRuns(projectRoot) {
   return runs;
 }
 
-// What removing one run means, in the order it is removed (the result file
-// last, so a removal cut short leaves a run the next prune finds again).
-function runArtifacts(projectRoot, { run_id: runId, scenario_id: scenarioId }) {
-  return [
-    { path: runScreenshotDir(projectRoot, scenarioId, runId), tree: { recursive: true } },
+// One run, vetted for removal: the listing of every artifact it has, in the
+// order they are removed (the result file last, so a removal cut short leaves
+// a run the next prune finds again). Every directory is vetted here, before
+// anything is deleted, so a link anywhere throws and the run is refused whole.
+function runListings(projectRoot, { run_id: runId, scenario_id: scenarioId }) {
+  const trees = [
+    workspaceTree(projectRoot, runScreenshotDir(projectRoot, scenarioId, runId)),
     // Its own files only: screenshots/<run_id>/ is also screenshots/<scenario_id>/
-    // when a run id equals a scenario id, and that one's subdirectories are runs.
-    { path: failureShotDir(projectRoot, runId), tree: { recursive: false } },
-    { path: resultArtifactsDir(projectRoot, runId), tree: { recursive: true } },
-    { path: resultFile(projectRoot, runId) },
+    // when a run id equals a scenario id, and that one's subdirectories are
+    // runs; the directory is then not listed, so it stays.
+    workspaceTree(projectRoot, failureShotDir(projectRoot, runId), { recursive: false }),
+    workspaceTree(projectRoot, resultArtifactsDir(projectRoot, runId)),
   ];
+  return [...trees, { files: [resultFile(projectRoot, runId)], dirs: [] }]
+    .filter((tree) => tree && tree.files.length + tree.dirs.length > 0);
 }
 
-// The run's artifacts that exist, every one checked (throws on a refusal).
-function presentArtifacts(projectRoot, run) {
-  const present = [];
-  for (const artifact of runArtifacts(projectRoot, run)) {
-    if (!artifact.tree) {
-      present.push(artifact);
-      continue;
-    }
-    const tree = workspaceTree(projectRoot, artifact.path, artifact.tree);
-    if (tree && (artifact.tree.recursive || tree.files.length > 0)) present.push(artifact);
-  }
-  return present;
-}
-
-function removeArtifact(projectRoot, artifact) {
-  if (artifact.tree) removeWorkspaceTree(projectRoot, artifact.path, artifact.tree);
-  else removeWorkspaceFile(projectRoot, artifact.path);
+// What a listing removed, for the report: a directory that went stands for
+// everything that was in it, so a path inside a removed directory is left out.
+function reportedPaths(projectRoot, removed) {
+  const gone = new Set(removed);
+  return removed.filter((p) => !gone.has(path.dirname(p))).map((p) => path.relative(projectRoot, p));
 }
 
 // Keep the `keep` newest finalized runs of each scenario (only `scenarioId`'s
@@ -128,9 +120,12 @@ function pruneResults(projectRoot, { keep, except = null, scenarioId = null, dry
     for (const run of selectStale(group.runs, { keep, reserved: group.reserved })) {
       const id = { run_id: run.run_id, scenario_id: run.scenario_id };
       try {
-        const artifacts = presentArtifacts(projectRoot, run);
-        if (!dryRun) for (const artifact of artifacts) removeArtifact(projectRoot, artifact);
-        removed.push({ ...id, paths: artifacts.map((a) => path.relative(projectRoot, a.path)) });
+        const listings = runListings(projectRoot, run);
+        const paths = listings.flatMap((tree) => reportedPaths(
+          projectRoot,
+          dryRun ? [...tree.files, ...tree.dirs] : removeWorkspaceTree(projectRoot, tree)
+        ));
+        removed.push({ ...id, paths });
       } catch (err) {
         refused.push({ ...id, message: err.message, hint: err.hint || null });
       }

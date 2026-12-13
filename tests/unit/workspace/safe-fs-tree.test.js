@@ -1,8 +1,9 @@
 'use strict';
 
-// workspaceTree / removeWorkspaceTree (#537): a workspace directory removed
-// whole, through the same checked walk as every other removal. A link anywhere
-// in the tree refuses the whole tree before anything is deleted.
+// workspaceTree / removeWorkspaceTree (#537): a workspace directory vetted
+// once into a listing, then exactly that listing removed, through the same
+// checked walk as every other removal. A link anywhere in the tree refuses the
+// listing, so nothing is deleted.
 
 const fs = require('fs');
 const path = require('path');
@@ -49,12 +50,19 @@ describe('workspaceTree', () => {
     expect(fs.existsSync(path.join(ws, 'screenshots'))).toBe(false);
   });
 
-  it('with recursive: false lists only the top-level files and never a subdirectory', () => {
+  it('with recursive: false lists only the top-level files, and not the directory while it holds a subdirectory', () => {
     const dir = path.join(ws, 'screenshots', 'run1');
     seedTree(dir);
     const tree = workspaceTree(root, dir, { recursive: false });
     expect(tree.files.map((f) => path.relative(dir, f))).toEqual(['a.png']);
-    expect(tree.dirs).toEqual([dir]);
+    expect(tree.dirs).toEqual([]);
+  });
+
+  it('with recursive: false lists the directory itself when it holds no subdirectory', () => {
+    const dir = path.join(ws, 'screenshots', 'run1');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'a.png'), 'a');
+    expect(workspaceTree(root, dir, { recursive: false })).toEqual({ files: [path.join(dir, 'a.png')], dirs: [dir] });
   });
 
   it('refuses a link anywhere in the tree', () => {
@@ -82,44 +90,44 @@ describe('workspaceTree', () => {
 });
 
 describe('removeWorkspaceTree', () => {
-  it('removes the whole tree and returns true', () => {
+  const removeDir = (dir, opts) => removeWorkspaceTree(root, workspaceTree(root, dir, opts));
+
+  it('removes the whole listing and returns every path it removed', () => {
     const dir = path.join(ws, 'screenshots', 'run1');
     seedTree(dir);
-    expect(removeWorkspaceTree(root, dir)).toBe(true);
+    const tree = workspaceTree(root, dir);
+    expect(removeWorkspaceTree(root, tree)).toEqual([...tree.files, ...tree.dirs]);
     expect(fs.existsSync(dir)).toBe(false);
     expect(fs.existsSync(path.join(ws, 'screenshots'))).toBe(true);
   });
 
-  it('returns false for an absent directory', () => {
-    expect(removeWorkspaceTree(root, path.join(ws, 'screenshots', 'run1'))).toBe(false);
-  });
-
-  it('with recursive: false removes the top-level files only, and leaves a directory still holding a subdirectory', () => {
+  it('with a recursive: false listing removes the top-level files only, and keeps a directory still holding a subdirectory', () => {
     const dir = path.join(ws, 'screenshots', 'shared');
     seedTree(dir);
-    expect(removeWorkspaceTree(root, dir, { recursive: false })).toBe(true);
+    expect(removeDir(dir, { recursive: false })).toEqual([path.join(dir, 'a.png')]);
     expect(fs.existsSync(path.join(dir, 'a.png'))).toBe(false);
     expect(fs.readFileSync(path.join(dir, 'sub', 'deeper', 'c.png'), 'utf8')).toBe('c');
   });
 
-  it('a link anywhere deletes nothing at all, inside or outside', () => {
+  it('keeps a listed directory that is not empty by removal time, and does not return it', () => {
     const dir = path.join(ws, 'screenshots', 'run1');
     seedTree(dir);
-    fs.writeFileSync(path.join(outside, 'keep.png'), 'outside');
-    fs.symlinkSync(outside, path.join(dir, 'sub', 'escape'));
-    const inside = snapshot(path.join(dir, 'sub', 'deeper'));
-    const before = snapshot(outside);
-    expectUnsafe(() => removeWorkspaceTree(root, dir), 'symlink');
-    expect(snapshot(outside)).toEqual(before);
-    expect(fs.readFileSync(path.join(dir, 'a.png'), 'utf8')).toBe('a');
-    expect(snapshot(path.join(dir, 'sub', 'deeper'))).toEqual(inside);
+    const tree = workspaceTree(root, dir);
+    fs.writeFileSync(path.join(dir, 'late.png'), 'late');
+    const removed = removeWorkspaceTree(root, tree);
+    expect(removed).not.toContain(dir);
+    expect(removed).toContain(path.join(dir, 'sub'));
+    expect(fs.readFileSync(path.join(dir, 'late.png'), 'utf8')).toBe('late');
   });
 
-  it('a symlinked parent (screenshots -> outside) deletes nothing outside', () => {
-    seedTree(path.join(outside, 'run1'));
-    fs.symlinkSync(outside, path.join(ws, 'screenshots'));
+  it('a parent swapped for a link after the listing deletes nothing outside', () => {
+    const dir = path.join(ws, 'screenshots', 'run1');
+    seedTree(dir);
+    const tree = workspaceTree(root, dir);
+    fs.renameSync(path.join(ws, 'screenshots'), path.join(outside, 'screenshots'));
+    fs.symlinkSync(path.join(outside, 'screenshots'), path.join(ws, 'screenshots'));
     const before = snapshot(outside);
-    expectUnsafe(() => removeWorkspaceTree(root, path.join(ws, 'screenshots', 'run1')), 'symlink');
+    expectUnsafe(() => removeWorkspaceTree(root, tree), 'symlink');
     expect(snapshot(outside)).toEqual(before);
   });
 });
