@@ -18,6 +18,7 @@ const { logsDir, runTracePath, RUN_TRACE_PREFIX } = require('./paths');
 const { MAX_LOG_BYTES } = require('../util/log-rotate');
 const { userDir } = require('../workspace/safe-fs');
 const { isTypedRefusal } = require('../output/typed-refusal');
+const { selectStale, mtimeOf, removeEach } = require('./retention');
 
 // A device failure in the envelope's own taxonomy. Only a device verb ends with
 // one of these two kinds (deviceFail, src/output/device-fail.js), so counting
@@ -179,28 +180,13 @@ function pruneRunTraces(projectRoot, { keep = KEEP_RUN_TRACES, except, env = pro
       .filter((n) => n.startsWith(RUN_TRACE_PREFIX) && n.endsWith('.ndjson') && n !== exceptName)
       .map((name) => {
         const full = path.join(dir, name);
-        let mtime = 0;
-        try {
-          mtime = fs.statSync(full).mtimeMs;
-        } catch (_) {
-          /* raced with another process; treat as oldest */
-        }
-        return { full, mtime };
-      })
-      .sort((a, b) => b.mtime - a.mtime);
+        return { full, mtime: mtimeOf(full, fs) };
+      });
 
-    // keep - 1: the run being finalized is excluded from `traces` above and
+    // reserved: the run being finalized is excluded from `traces` above and
     // occupies one of the retained slots.
-    let removed = 0;
-    for (const trace of traces.slice(Math.max(0, keep - 1))) {
-      try {
-        fs.unlinkSync(trace.full);
-        removed += 1;
-      } catch (_) {
-        /* raced, or already gone */
-      }
-    }
-    return removed;
+    const stale = selectStale(traces, { keep, reserved: 1 });
+    return removeEach(stale, (trace) => fs.unlinkSync(trace.full));
   } catch (_) {
     // No .logs/ yet, or an unreadable directory. Pruning is never load-bearing.
     return 0;
