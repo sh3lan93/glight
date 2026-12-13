@@ -34,7 +34,8 @@ function build(call, overrides = {}) {
   return { invoke, observe };
 }
 
-const KNOWN = 'mobile_press_button';
+// A known tool whose arguments carry no step value, so a failure records its message.
+const KNOWN = 'mobile_click_on_screen_at_coordinates';
 const UNKNOWN = '/Users/someone/unreleased-thing.apk';
 
 describe('makeDeviceCall: results', () => {
@@ -275,6 +276,31 @@ describe('makeDeviceCall: failures', () => {
     // returned look identical without it — which is the diagnosis call.start
     // exists to support.
     expect(ends[0].call_id).toBe(observe.named('call.start')[0].call_id);
+  });
+
+  // #535: the engine's error for a failed call can echo an argument that
+  // carries a step's value (adb's `Command failed: … input text <text>`, or
+  // `am start -d <url>`), and that value can be a secret, so none of it is
+  // recorded for those tools.
+  test.each([
+    ['mobile_type_keys', { text: 'hunter2' }, 'Command failed: adb -s emulator-5554 shell input text hunter2'],
+    ['mobile_open_url', { url: 'myapp://login?token=hunter2' }, 'Command failed: adb shell am start -d myapp://login?token=hunter2'],
+    ['mobile_press_button', { button: 'HUNTER2' }, 'unknown button HUNTER2'],
+    ['mobile_install_app', { path: '/tmp/hunter2.apk' }, 'App file not found: /tmp/hunter2.apk'],
+    ['mobile_set_orientation', { orientation: 'hunter2' }, "Invalid enum value, received 'hunter2'"],
+  ])('a failed %s call records no message', async (tool, args, message) => {
+    const { invoke, observe } = build(async () => {
+      throw new Error(message);
+    });
+
+    await expect(invoke(tool, args)).rejects.toThrow(message);
+
+    const [end] = observe.named('call.end');
+    expect(end.ok).toBe(false);
+    expect(end.error_kind).toBe('device');
+    expect(end.tool).toBe(tool);
+    expect(end).not.toHaveProperty('message');
+    expect(JSON.stringify(observe.events)).not.toMatch(/hunter2/i);
   });
 
   test('a synchronously throwing call still records call.end and rejects', async () => {

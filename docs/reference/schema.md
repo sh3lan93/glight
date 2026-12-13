@@ -225,7 +225,7 @@ Type text into the currently focused input field.
 
 **Fields:**
 - `action` — `"type"`
-- `value` — Text to type
+- `value` — Text to type. For a password or other secret, read it from an environment variable with [`${env.NAME}`](#environment-variables-envname) instead of writing it here.
 
 **Example:**
 ```json
@@ -622,6 +622,33 @@ Rules `glight run` follows:
 
 The agent-driven path (`glight guide execute`) uses `variable_name` and `capture_to` instead and substitutes by hand; `${name}` is what the runner understands.
 
+### Environment variables: `${env.NAME}`
+
+A field that reads `${name}` can also read an environment variable with `${env.NAME}`. Use it for passwords, tokens and any other value that must not be committed with the scenario. `NAME` is letters, digits and underscores, not starting with a digit (`[A-Za-z_][A-Za-z0-9_]*`).
+
+| Where | Fields read |
+|---|---|
+| Step, at any depth (including `sub_steps` and a subscenario's steps) | `value`, `target` |
+| Precondition `device_actions` | `value`, `target` |
+| Assertion | the same string fields as `${name}` |
+| Subscenario call | each string value in `with` |
+| Subscenario `inputs` | each string `default`, read when a call leaves that input out |
+
+```json
+{ "id": "type_password", "action": "type", "description": "Enter the account password", "value": "${env.LOGIN_PASSWORD}" }
+```
+
+Rules:
+
+- `glight run` reads the variable when the step or assertion runs. A variable that is unset **or empty** fails that step without touching the device, and the error names the variable. Empty counts as missing because a CI secret that is not available (for example on a pull request from a fork) arrives as an empty string.
+- `${env.NAME}` and `${name}` can appear in one field (`"${env.API_HOST}/orders/${order_id}"`).
+- Only text starting `${env.` is an environment reference: `${ENV.X}` is literal text. A text starting `${env.` that is not a well-formed reference (`${env.}`, `${env.1X}`, `${env.A-B}`) fails `glight validate` with `invalid_input`, and `glight run` refuses the scenario before any device work.
+- `glight validate` lists, sorted, each variable the scenario reads (a called subscenario's included) that is unset or empty where validate runs, in `data.env_missing` (`[]` when none). This never fails validate, which often runs where the secrets are not set (a pre-commit hook, a lint job).
+- Every value read this way is written as `***` wherever it would appear in the result file, the `glight run` and `glight suite` output, JUnit and HTML reports, and `memory/run-history.md`. The device engine's log masks the arguments of every call a step's value can reach (typed text, a URL, a button, an app path, an orientation), secret or not. See [redaction](result-schema.md#secrets-read-from-the-environment).
+- In the agent-driven path the agent types such a step with `glight type --env NAME`, so it never sees the value.
+
+Before 2.2.0 a literal `${env.X}` in a field was typed as written. It now reads the environment.
+
 ---
 
 ## Preconditions Object
@@ -839,7 +866,7 @@ Categorization tags for filtering and organizing scenarios.
       "id": "type_password",
       "action": "type",
       "description": "Type the test account password",
-      "value": "SecurePassword123!"
+      "value": "${env.LOGIN_PASSWORD}"
     },
     {
       "id": "tap_login",
@@ -949,7 +976,7 @@ Categorization tags for filtering and organizing scenarios.
 - All assertion IDs must be unique
 - `type` must be one of 27 supported types
 
-Validate a scenario file at any time with `glight validate <file>`, which returns the uniform envelope with `data.valid` and, for broken references or actions that cannot replay, `data.warnings` (`--strict` fails on them).
+Validate a scenario file at any time with `glight validate <file>`, which returns the uniform envelope with `data.valid`, `data.env_missing` (the [environment variables](#environment-variables-envname) it reads that are unset) and, for broken references or actions that cannot replay, `data.warnings` (`--strict` fails on them). A malformed `${env.…}` reference fails validate.
 
 ---
 

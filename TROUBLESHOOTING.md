@@ -736,6 +736,28 @@ just flags it as a lower bound via `trace_truncated`.
 — pruning runs at finalize and nowhere else, and never deletes the trace it
 just measured. A trace from a run several sessions ago may therefore be gone.
 
+### ❌ A step fails with `environment variable "NAME" is unset or empty`
+
+The scenario reads a secret with `${env.NAME}` and the shell running `glight`
+does not have it, or has it set to an empty string. Export it and run again:
+
+```bash
+export LOGIN_PASSWORD='…'
+glight run .glight/scenarios/login.json
+```
+
+In CI, map the secret into the step's `env:`. A secret that the job cannot see
+(for example on a pull request from a fork) arrives empty, and empty fails the
+same way. To list every variable a scenario needs before you run it:
+
+```bash
+glight validate .glight/scenarios/login.json | jq '.data.env_missing'
+```
+
+`glight type --env NAME` fails with the same message, exit `3`, before it
+reaches the device. The value never appears in the result file or the run
+output: `glight` writes `***` in its place.
+
 ### ❌ "Screenshot mismatch"
 - Check device differences (was reference captured on different device?)
 - Check display settings (dark mode, font size)

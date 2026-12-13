@@ -89,7 +89,7 @@ async function runAssertion(assertion, ctx) {
   let body;
   let error = null;
   try {
-    resolved = substituteAssertion(assertion, variables);
+    resolved = substituteAssertion(assertion, variables, ctx);
     body = await verdictFor(resolved, ctx);
   } catch (err) {
     // A refused path (a committed link to a baseline, #363) is the checkout's

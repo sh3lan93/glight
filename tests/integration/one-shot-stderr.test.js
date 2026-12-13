@@ -31,13 +31,13 @@ afterEach(() => {
 const DRIVER = `
   const { resolveDeviceConnection } = require('./src/device/resolve-connection');
   const { createCall } = require('./src/device/mobile-mcp-client');
-  const [root, fixture] = process.argv.slice(1);
+  const [root, fixture, mode = 'noisy'] = process.argv.slice(1);
   (async () => {
     const { source, close } = await resolveDeviceConnection({
       projectRoot: root,
       client: { isAlive: async () => false, tryConnect: async () => null },
       spawn: { spawnDaemon: async () => false },
-      createCall: (opts) => createCall({ ...opts, server: { command: process.execPath, args: [fixture, 'noisy'] } }),
+      createCall: (opts) => createCall({ ...opts, server: { command: process.execPath, args: [fixture, mode] } }),
     });
     await close();
     console.log(source);
@@ -56,6 +56,23 @@ test('the engine of a one-shot logs to daemon.log, not to the verb stderr', () =
   expect(r.status).toBe(0);
   const log = fs.readFileSync(logFilePath(root), 'utf8');
   expect(log).toMatch(new RegExp(`^\\n=== glight one-shot \\S+ pid=${r.pid} ===\\n${ENGINE_LINE}\\n$`));
+});
+
+// #535: the engine logs every typed text; it reaches daemon.log masked.
+test('a one-shot engine log reaches daemon.log with its typed text masked', () => {
+  const r = spawnSync(process.execPath, ['-e', DRIVER, root, FIXTURE, 'noisy-typing'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    env: { ...process.env },
+    timeout: 30000,
+  });
+  expect(r.stdout).toBe('oneshot\n');
+  expect(r.status).toBe(0);
+  const log = fs.readFileSync(logFilePath(root), 'utf8');
+  expect(log).not.toContain('hunter2');
+  expect(log).toMatch(
+    / ===\nInvoking mobile_type_keys with args: \{"device":"d","text":"\*\*\*"\}\n=> Typed text: \*\*\*\n$/
+  );
 });
 
 // The real CLI and the real pinned engine, with no workspace. LOG_FILE is

@@ -485,7 +485,7 @@ describe('resolve-connection', () => {
     const okCall = (log, seen) => async (opts) => {
       seen.push(opts);
       log.events.push(['createCall']);
-      return { call: async () => {}, close: async () => {} };
+      return { call: async () => {}, close: async () => { log.events.push(['engine-close']); } };
     };
     const failCall = (err) => async () => { throw err; };
 
@@ -536,14 +536,18 @@ describe('resolve-connection', () => {
         opts = { projectRoot: root, ...BRANCHES[name](root) };
       });
 
-      test('hands the log fd to createCall under a banner, then closes the log', async () => {
+      // #535: the engine log reaches the fd through this process, so the log
+      // is closed only once the engine is.
+      test('hands the log fd to createCall under a banner, and closes the log after the engine', async () => {
         const log = fakeLog();
         const seen = [];
         const r = await resolveDeviceConnection({ ...opts, openLog: log.openLog, createCall: okCall(log, seen) });
         expect(r.source).toBe('oneshot');
         expect(seen).toHaveLength(1);
         expect(seen[0].stderr).toBe(FD);
-        expect(log.events.map(([e]) => e)).toEqual(['write', 'createCall', 'close']);
+        expect(log.events.map(([e]) => e)).toEqual(['write', 'createCall']);
+        await r.close();
+        expect(log.events.map(([e]) => e)).toEqual(['write', 'createCall', 'engine-close', 'close']);
         expect(log.events[0][1]).toMatch(
           new RegExp(`^\\n=== glight one-shot \\d{4}-\\d\\d-\\d\\dT[\\d:.]+Z pid=${process.pid} ===\\n$`)
         );

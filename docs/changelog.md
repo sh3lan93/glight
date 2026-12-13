@@ -10,6 +10,62 @@ as `mobile-automator`). This page is generated from
 [CHANGELOG.md](https://github.com/sh3lan93/glight/blob/main/CHANGELOG.md) on each docs build, so it cannot fall
 behind the package.
 
+## [2.2.0]
+
+### ⚠️ Upgrade note
+
+- **A literal `${env.NAME}` in a scenario now reads the environment.** Before
+  2.2.0 a step that typed the text `${env.X}` typed it as written; it now
+  types the value of environment variable `X`, and fails if `X` is unset or
+  empty. A text that starts `${env.` but is not a well-formed reference
+  (`${env.}`, `${env.1X}`) now fails `glight validate`, `glight run` and
+  `glight suite`.
+- **The engine log masks every value a step can send.**
+  `.glight/.session/daemon.log` shows `***` in place of the arguments a
+  step's value fills, secret or not: the typed text (`type`), the URL
+  (`open_url`), the button (`press_button`), the app path (`install_app`)
+  and the orientation (`set_orientation`), in the logged call, its response
+  and a failure message. It no longer helps you debug what those were. A
+  failed call of one of those records no `message` in
+  `.glight/.logs/daemon.ndjson`. If you set `LOG_FILE` for the
+  engine yourself, that file is written by the engine unfiltered.
+
+### ✨ Added
+
+- **Scenarios read secrets from environment variables** (part of
+  [#534](https://github.com/sh3lan93/glight/issues/534),
+  [#535](https://github.com/sh3lan93/glight/issues/535)). `${env.NAME}`
+  reads environment variable `NAME` in every field that reads `${name}`: a
+  step's `value` and `target` (preconditions and subscenario steps
+  included), assertion text fields, a subscenario call's `with` values and a
+  subscenario input's `default`.
+  `glight run` fails the step that reads an unset or empty variable, and the
+  error names the variable, never a value. No schema changes. See
+  the schema reference.
+- **Env values are masked as `***`** wherever `glight run` or `glight suite`
+  would write them: the result file (error messages, observations, assertion
+  `expected`, `actual` and `message`, captured variables), the JUnit and HTML
+  reports, `glight result export`, `memory/run-history.md` and the run's
+  envelope and `--human` output. Every occurrence of the value is masked,
+  including one captured from the screen. The result schema does not change.
+- **`glight type --env NAME`** types the value of an environment variable, so
+  an agent can type a password it never sees. The envelope is
+  `{typed, env}`; pass exactly one of `<text>` and `--env`. An unset or
+  empty variable fails `invalid_input` (exit 3) naming it.
+- **`glight validate` lists missing variables** in `data.env_missing`:
+  each variable the scenario reads (a called subscenario's included) that is
+  unset or empty, sorted, `[]` when none. It never fails validate.
+
+### 🔄 Changed
+
+- **The `generate` and `execute` guides keep credentials out of scenarios.**
+  The agent asks which environment variable holds a secret, types it with
+  `glight type --env NAME` and records `${env.NAME}`; on replay it types an
+  `${env.NAME}` value the same way and never resolves it. The docs' scenario
+  examples read `${env.LOGIN_PASSWORD}` instead of a literal password, and a
+  lint guard fails when a guide or the generate docs page types a literal
+  into a password-like step.
+
 ## [2.1.0]
 
 ### ⚠️ Upgrade note

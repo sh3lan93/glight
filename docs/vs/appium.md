@@ -72,7 +72,7 @@ The `glight` equivalent puts the app identity in the scenario and the device cho
     { "id": "tap_email", "action": "tap", "description": "Focus the email field", "target": "Email" },
     { "id": "type_email", "action": "type", "description": "Enter the test email", "value": "test@example.com" },
     { "id": "tap_password", "action": "tap", "description": "Focus the password field", "target": "Password" },
-    { "id": "type_password", "action": "type", "description": "Enter the test password", "value": "correct-horse-battery" },
+    { "id": "type_password", "action": "type", "description": "Enter the test password", "value": "${env.LOGIN_PASSWORD}" },
     { "id": "tap_sign_in", "action": "tap", "description": "Submit the form", "target": "Sign in" },
     {
       "id": "wait_home",

@@ -149,8 +149,8 @@ describe('createCall lifecycle (#156)', () => {
     ]);
   });
 
-  test('ENGINE_REAP_MAX_MS is the full SIGTERM-grace-then-SIGKILL bound', () => {
-    expect(ENGINE_REAP_MAX_MS).toBe(2000);
+  test('ENGINE_REAP_MAX_MS is the full SIGTERM-grace-then-SIGKILL bound, plus the engine log drain (#535)', () => {
+    expect(ENGINE_REAP_MAX_MS).toBe(2250);
   });
 
   test('a non-timeout connect error passes through unchanged', async () => {
@@ -192,19 +192,47 @@ describe('createCall lifecycle (#156)', () => {
     expect(made.transport.params.args).toEqual(['fake-entry.js']);
   });
 
-  // #385: a one-shot sends the engine's stderr to the workspace log. Omitted (the
-  // daemon), it stays unset, so the SDK's 'inherit' default keeps it on the
-  // daemon's own stderr, which is daemon.log.
-  test.each([[9], ['ignore']])('stderr %p reaches the transport', async (stderr) => {
+  // #385: a one-shot sends the engine's log to the workspace log; omitted (the
+  // daemon), it goes to the daemon's own fd 2, which is daemon.log. #535: either
+  // way the engine writes to a pipe that engine-log-filter reads.
+  test.each([[9], [null]])('stderr %p: the engine writes to a pipe', async (stderr) => {
     const { sdk, made } = fakeSdk();
     await createCall({ sdk, server, stderr, reaper: fakeReaper() });
-    expect(made.transport.params.stderr).toBe(stderr);
+    expect(made.transport.params.stderr).toBe('pipe');
   });
 
-  test('stderr omitted is not set on the transport', async () => {
+  test("stderr 'ignore' reaches the transport", async () => {
     const { sdk, made } = fakeSdk();
-    await createCall({ sdk, server, reaper: fakeReaper() });
-    expect(made.transport.params).not.toHaveProperty('stderr');
+    await createCall({ sdk, server, stderr: 'ignore', reaper: fakeReaper() });
+    expect(made.transport.params.stderr).toBe('ignore');
+  });
+
+  test.each([
+    ['an fd', 9, 9],
+    ['nothing (the daemon)', null, 2],
+  ])('stderr %s: the engine log is filtered into its fd, and close() waits for its last line', async (_n, stderr, fd) => {
+    const { PassThrough } = require('stream');
+    const pipe = new PassThrough();
+    const { sdk, made } = fakeSdk();
+    const Base = sdk.StdioClientTransport;
+    sdk.StdioClientTransport = class extends Base {
+      get stderr() { return pipe; }
+    };
+    const writes = [];
+    const spy = jest.spyOn(require('fs'), 'writeSync').mockImplementation((f, t) => { writes.push([f, t]); return t.length; });
+    try {
+      const { close } = await createCall({ sdk, server, stderr, reaper: fakeReaper() });
+      pipe.write('Invoking mobile_type_keys with args: {"device":"d","text":"hunter2"}\n');
+      pipe.end('=> Typed text: hunter2');
+      await close();
+      expect(made.transport.params.stderr).toBe('pipe');
+      expect(writes).toEqual([
+        [fd, 'Invoking mobile_type_keys with args: {"device":"d","text":"***"}\n'],
+        [fd, '=> Typed text: ***'],
+      ]);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   // #213: pinned at the spawn seam, not only on the pure helper — this is the

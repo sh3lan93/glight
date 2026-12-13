@@ -104,7 +104,7 @@ You can provide test steps in natural language:
 ```
 1. Tap the login button
 2. Enter "user@example.com" in the email field
-3. Enter "password123" in the password field
+3. Enter the password from LOGIN_PASSWORD in the password field
 4. Tap the sign in button
 5. Wait for the loading spinner to disappear
 6. Verify the home screen title says "Welcome back!"
@@ -231,7 +231,7 @@ The generator creates a scenario JSON file with all information:
       "action": "type",
       "description": "Enter the account password",
       "target": "Password field",
-      "value": "password123"
+      "value": "${env.LOGIN_PASSWORD}"
     },
     {
       "id": "tap_signin",
@@ -335,6 +335,39 @@ Generator creates:
 ```
 
 Variables are captured by a `capture_value` **step** (via `capture_to`) and checked by a `value_matches_variable` **assertion** (via `variable_name`).
+
+### Passwords and other secrets
+
+Never write a password, token or API key into a scenario. Scenarios are committed and shared. Keep the secret in an environment variable and have the scenario read it with `${env.NAME}`:
+
+```json
+{
+  "id": "enter_password",
+  "action": "type",
+  "description": "Enter the account password",
+  "target": "Password field",
+  "value": "${env.LOGIN_PASSWORD}"
+}
+```
+
+When you describe a step that types a secret, name the variable instead of the value ("Enter the password from LOGIN_PASSWORD"). The agent types it with `glight type --env LOGIN_PASSWORD`, so the value never reaches the agent, the command line or the scenario.
+
+Set the variable in the shell that runs `glight`:
+
+```bash
+export LOGIN_PASSWORD='the test account password'
+glight run .glight/scenarios/login_happy_path.json
+```
+
+In CI, map a secret to the variable. On GitHub Actions:
+
+```yaml
+- run: glight run .glight/scenarios/login_happy_path.json
+  env:
+    LOGIN_PASSWORD: ${{ secrets.LOGIN_PASSWORD }}
+```
+
+`glight run` reads the variable when the step runs. An unset or empty variable fails that step and names the variable. Every value read this way is written as `***` in the result file, the reports and the run output. `glight validate` lists the variables a scenario reads that are not set in `data.env_missing`, without failing. See [`${env.NAME}` in the schema reference](../reference/schema.md#environment-variables-envname).
 
 ### Conditional Steps
 

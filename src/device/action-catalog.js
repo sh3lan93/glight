@@ -29,6 +29,16 @@
 // method must pass — deliberately explicit because the keys are inconsistent
 // across the engine (launch=packageName, uninstall=packageName, install=path).
 //
+// `valueArg` (#535) names the one argument in `args` that `glight run` fills
+// from the step's `value` as free text, so a substituted `${env.NAME}` (a
+// secret) can reach the engine through it. valueArgsByTool derives, per
+// primitive, the arguments the engine log filter masks
+// (src/device/engine-log-filter.js) and whose failed call records no message
+// (src/device/device-call.js). An action whose value is checked against a
+// closed set before the call (swipe's direction) or that is filled from a
+// scenario field rather than a step's value (launch/uninstall: app_package,
+// target_package) has none.
+//
 // `requiresTarget` (every step-enum action; precondition-only actions omit it)
 // says whether the step locates an element, so needs a `target` or
 // `target_pattern`. `waitAction: true` marks the actions the schema's
@@ -68,7 +78,7 @@ const ACTION_CATALOG = {
   type: {
     requiresTarget: false,
     resolution: 'verb', verb: 'type', bridge: 'type',
-    primitive: 'mobile_type_keys', args: ['text', 'submit'],
+    primitive: 'mobile_type_keys', args: ['text', 'submit'], valueArg: 'text',
   },
   swipe: {
     requiresTarget: false,
@@ -78,7 +88,7 @@ const ACTION_CATALOG = {
   press_button: {
     requiresTarget: false,
     resolution: 'verb', verb: 'press', bridge: 'pressButton',
-    primitive: 'mobile_press_button', args: ['button'],
+    primitive: 'mobile_press_button', args: ['button'], valueArg: 'button',
   },
   launch_app: {
     // Cold start (#255): restartApp terminates, then launches.
@@ -90,7 +100,7 @@ const ACTION_CATALOG = {
   },
   install_app: {
     resolution: 'verb', verb: 'install', bridge: 'installApp',
-    primitive: 'mobile_install_app', args: ['path'],
+    primitive: 'mobile_install_app', args: ['path'], valueArg: 'path',
   },
   uninstall_app: {
     resolution: 'verb', verb: 'uninstall', bridge: 'uninstallApp',
@@ -99,11 +109,11 @@ const ACTION_CATALOG = {
   open_url: {
     requiresTarget: false,
     resolution: 'verb', verb: 'open-url', bridge: 'openUrl',
-    primitive: 'mobile_open_url', args: ['url'],
+    primitive: 'mobile_open_url', args: ['url'], valueArg: 'url',
   },
   set_orientation: {
     resolution: 'verb', verb: 'orientation', bridge: 'setOrientation',
-    primitive: 'mobile_set_orientation', args: ['orientation'],
+    primitive: 'mobile_set_orientation', args: ['orientation'], valueArg: 'orientation',
   },
 
   // --- semantic (glight press <action>, platform-resolved) ----------------
@@ -155,6 +165,36 @@ function primitivesOf(def) {
   return def.primitive ? [def.primitive] : [];
 }
 
+// Every primitive a step's value text can reach, mapped to the argument names
+// that carry it: { tool: [arg, …] }, frozen, from the entries' `valueArg`.
+function valueArgsByTool() {
+  const out = {};
+  for (const def of Object.values(ACTION_CATALOG)) {
+    if (!def.valueArg) continue;
+    for (const tool of primitivesOf(def)) {
+      const names = out[tool] || (out[tool] = []);
+      if (!names.includes(def.valueArg)) names.push(def.valueArg);
+    }
+  }
+  for (const tool of Object.keys(out)) Object.freeze(out[tool]);
+  return Object.freeze(out);
+}
+
+// The one lookup over that map (#535). The engine log filter
+// (engine-log-filter.js) masks these arguments and their echoes, and a failed
+// call to a tool that carries a value records no message (device-call.js).
+const VALUE_ARGS = valueArgsByTool();
+
+// The value-carrying argument names of `tool`; [] for any other tool.
+function valueArgsOf(tool) {
+  return ownValue(VALUE_ARGS, tool, []);
+}
+
+// Whether a step's value text can reach the engine through `tool`'s arguments.
+function carriesValue(tool) {
+  return valueArgsOf(tool).length > 0;
+}
+
 // The verb flags a scenario step's fields select for `action`, derived from
 // the entry's `stepFlags`. [] when the action has none or is unknown.
 function stepFlagsFor(action, step) {
@@ -174,6 +214,7 @@ function implicitStepFlags(action, step) {
 }
 
 module.exports = {
-  ACTION_CATALOG, RESOLUTIONS, actionsByResolution, primitivesOf, stepFlagsFor, implicitStepFlags,
+  ACTION_CATALOG, RESOLUTIONS, actionsByResolution, primitivesOf, valueArgsByTool, VALUE_ARGS, valueArgsOf, carriesValue,
+  stepFlagsFor, implicitStepFlags,
   targetActions, waitActions,
 };

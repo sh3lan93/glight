@@ -73,6 +73,9 @@ const { parsePositiveInt } = require('./util/parse-positive-int');
 const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require('./workspace/discover');
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
 const { ownValue, ForbiddenSegmentError } = require('./util/own-key');
+const { envNamesRead } = require('./scenario/references');
+const { readEnv } = require('./scenario/variables');
+const { typeInput } = require('./device/type-input');
 const { crashOutTarget, writeCrashReport } = require('./workspace/output-roots');
 
 // Commander throws (via exitOverride) for two very different reasons, and the
@@ -323,10 +326,16 @@ async function handleScreenshot({ deviceBridge, projectRoot, cwd = process.cwd()
 // call's steps under `sub_steps` with ids `<call_id>.<inner_id>`), so the
 // agent reads the ids `glight run` and finalize use. Without it the envelope
 // is unchanged.
-function handleValidate({ validators, projectRoot }, file, opts = {}) {
+//
+// `data.env_missing` (#535) lists, sorted, each `${env.NAME}` the loaded
+// document reads (a reached subscenario's too) that is unset or empty in
+// `env`: never a failure, since validate runs where the secrets are not
+// (pre-commit, lint CI), and never a value.
+function handleValidate({ validators, projectRoot, env = process.env }, file, opts = {}) {
   const loaded = loadValidatable(validators, file, { strict: opts.strict, projectRoot });
   if (loaded.failure) return loaded.failure;
   const data = loaded.kind === 'subscenario' ? { valid: true, kind: 'subscenario' } : { valid: true };
+  data.env_missing = envNamesRead(loaded[loaded.kind]).filter((name) => readEnv(env, name) === undefined);
   if (loaded.warnings.length > 0) data.warnings = loaded.warnings;
   if (opts.expanded) data[loaded.kind] = loaded[loaded.kind];
   return { envelope: ok(data, loaded.hint), exitKind: 'ok' };
@@ -556,11 +565,13 @@ async function handleOrientation({ deviceBridge }, orientation) {
   }
 }
 
-async function handleType({ deviceBridge }, text) {
-  const str = text == null ? '' : String(text);
+async function handleType({ deviceBridge, env = process.env }, text, opts = {}) {
+  const input = typeInput(text, opts, env);
+  if (input.failure) return input.failure;
   try {
-    await deviceBridge.type(str);
-    return { envelope: ok({ typed: str.length }), exitKind: 'ok' };
+    await deviceBridge.type(input.text);
+    const data = { typed: input.text.length, ...(input.envName ? { env: input.envName } : {}) };
+    return { envelope: ok(data), exitKind: 'ok' };
   } catch (err) {
     return deviceFail(err);
   }
@@ -2537,10 +2548,16 @@ function buildProgram(deps = {}) {
     .action(withEnvelope((opts) => withBridge(opts.device, (bridge) => handleTap({ deviceBridge: bridge }, opts.at))));
 
   program
-    .command('type <text>')
+    .command('type [text]')
     .description('Type text into the focused element')
+    .option('--env <name>', 'type the value of this environment variable instead of <text>; the value is never printed')
     .option('--device <id>', 'target device id')
-    .action(withEnvelope((text, opts) => withBridge(opts.device, (bridge) => handleType({ deviceBridge: bridge }, text))));
+    // A refusal needs no device, so it is made before one is connected.
+    .action(withEnvelope((text, opts) => {
+      const { failure } = typeInput(text, opts);
+      if (failure) return emit(failure, humanFlag());
+      return withBridge(opts.device, (bridge) => handleType({ deviceBridge: bridge }, text, opts));
+    }));
 
   program
     .command('swipe')

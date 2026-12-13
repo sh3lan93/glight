@@ -113,6 +113,7 @@ Practical boundaries:
 
 - Use a dedicated emulator or test device, not a personal phone with personal accounts.
 - Sign in with test accounts and test data. Do not put production secrets on a screen the agent can read.
+- Keep test passwords out of scenarios and out of the agent's context: store them in environment variables, have the agent type them with `glight type --env NAME`, and record `${env.NAME}` in the scenario. `glight run` masks those values as `***` in results and reports.
 - Review the commands an agent proposes before granting blanket shell approval.
 - In CI, run on an ephemeral runner with a scoped test account. Do not reuse a runner that holds long-lived credentials.
 - Remember that MCP prompts are user-controlled by design. A prompt is selected, not invoked by the model as a side effect. That property disappears if you also give the same agent unrestricted shell access, which most coding agents have.

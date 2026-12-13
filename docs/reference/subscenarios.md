@@ -62,14 +62,14 @@ A scenario with `"$schema_version": "2.2"` calls a subscenario with a [`run_scen
 ```json
 { "id": "sign_in", "action": "run_scenario", "subscenario": "login",
   "description": "Sign in with the shared flow",
-  "with": { "email": "${account_email}", "password": "Test123" },
+  "with": { "email": "${account_email}", "password": "${env.LOGIN_PASSWORD}" },
   "outputs": { "display_name": "user_name" } }
 ```
 
 | Field | Meaning |
 |---|---|
 | `subscenario` (required) | The called subscenario's `subscenario_id` |
-| `with` | Input name → value. A value is a literal of the input's type, or a string that reads the caller's variables with `${name}`. Exactly `"${name}"` passes that variable's value and type; any other string is a string. An input left out takes its `default`. |
+| `with` | Input name → value. A value is a literal of the input's type, or a string that reads the caller's variables with `${name}` or an environment variable with `${env.NAME}`. Exactly `"${name}"` passes that variable's value and type; any other string is a string. An input left out takes its `default`. |
 | `outputs` | Output name → the name of a variable declared in the caller's `variables`, of a type the output's fits (an `integer` output fits a `number` variable). An output left out is not returned. |
 | `condition`, `optional`, `retry_policy`, `description` | As on any step. They apply to the call as a whole: a retry runs every inner step again. |
 

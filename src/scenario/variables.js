@@ -8,6 +8,7 @@
 // cannot drift apart (#448).
 
 const { isPlainObject } = require('../util/is-plain-object');
+const { ownValue } = require('../util/own-key');
 
 // `${name}` with a declared variable's name (`^[a-z][a-z0-9_]*$`); see
 // src/run/variables.js for the substitution rules. The one copy of the
@@ -18,6 +19,52 @@ const VARIABLE_REFERENCE = /\$\{([a-z][a-z0-9_]*)\}/g;
 // The names `text` reads, in order (a name read twice is listed twice).
 function variableReferences(text) {
   return [...text.matchAll(VARIABLE_REFERENCE)].map((m) => m[1]);
+}
+
+// `${env.NAME}` (#535): a value read from the environment glight run is
+// started in, NAME a POSIX environment name (`[A-Za-z_][A-Za-z0-9_]*`). Read
+// by the same fields as `${name}`; src/run/variables.js resolves it and
+// src/run/secrets.js masks every value it resolves to. The one copy of the
+// syntax, global like VARIABLE_REFERENCE. It cannot match a `${name}` (the
+// `.`), nor can VARIABLE_REFERENCE match it.
+const ENV_NAME = '[A-Za-z_][A-Za-z0-9_]*';
+const ENV_REFERENCE = new RegExp(`\\$\\{env\\.(${ENV_NAME})\\}`, 'g');
+const WHOLE_ENV_NAME = new RegExp(`^${ENV_NAME}$`);
+
+// Is `name` an environment name `${env.NAME}` can read? `glight type --env`
+// takes the same names.
+function isEnvName(name) {
+  return typeof name === 'string' && WHOLE_ENV_NAME.test(name);
+}
+
+// The value of environment variable `name` in `env`, when it is usable: an
+// own, non-empty string. Undefined when it is unset, empty (a CI secret a
+// fork PR cannot read arrives as "") or not a string. The one rule: glight
+// run's `${env.NAME}` (src/run/variables.js), `glight type --env`
+// (src/device/type-input.js) and validate's `env_missing` all read it here.
+function readEnv(env, name) {
+  const value = ownValue(env, name);
+  return typeof value === 'string' && value !== '' ? value : undefined;
+}
+
+// Every text starting `${env.`, up to and including its closing `}` (or to
+// the end of the text when there is none): what is checked against
+// ENV_REFERENCE. Only `${env.` is claimed: `${ENV.X}` stays literal text.
+const ENV_REFERENCE_CANDIDATE = /\$\{env\.[^}]*\}?/g;
+const WELL_FORMED_ENV_REFERENCE = new RegExp(`^${ENV_REFERENCE.source}$`);
+
+// The environment names `text` reads, in order (a name read twice is listed
+// twice).
+function envReferences(text) {
+  return [...text.matchAll(ENV_REFERENCE)].map((m) => m[1]);
+}
+
+// Each text in `text` that starts `${env.` but is not a well-formed
+// `${env.NAME}`, as written, in order.
+function malformedEnvReferences(text) {
+  return [...text.matchAll(ENV_REFERENCE_CANDIDATE)]
+    .map((m) => m[0])
+    .filter((candidate) => !WELL_FORMED_ENV_REFERENCE.test(candidate));
 }
 
 // A step's fields that read variables: what it types and what it targets.
@@ -83,6 +130,11 @@ function declaredNames(sub) {
 module.exports = {
   VARIABLE_REFERENCE,
   variableReferences,
+  ENV_REFERENCE,
+  isEnvName,
+  readEnv,
+  envReferences,
+  malformedEnvReferences,
   stepReferenceFields,
   assertionReferenceFields,
   blockTypes,

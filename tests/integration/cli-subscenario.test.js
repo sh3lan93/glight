@@ -59,7 +59,7 @@ describe('glight validate <subscenario>', () => {
   test('a valid file -> ok, kind subscenario', () => {
     const r = runCli(['validate', write('login.json', SUB)], dir);
     expect(r.status).toBe(0);
-    expect(JSON.parse(r.stdout)).toEqual({ ok: true, data: { valid: true, kind: 'subscenario' }, schema_version: SCHEMA_VERSION });
+    expect(JSON.parse(r.stdout)).toEqual({ ok: true, data: { valid: true, kind: 'subscenario', env_missing: [] }, schema_version: SCHEMA_VERSION });
   });
 
   test('an advisory finding -> ok with warnings and a hint', () => {
@@ -101,14 +101,14 @@ describe('glight validate <scenario> is unchanged', () => {
   test('a valid scenario -> the bare envelope, no kind', () => {
     const r = runCli(['validate', VALID_SCENARIO], dir);
     expect(r.status).toBe(0);
-    expect(JSON.parse(r.stdout)).toEqual({ ok: true, data: { valid: true }, schema_version: SCHEMA_VERSION });
+    expect(JSON.parse(r.stdout)).toEqual({ ok: true, data: { valid: true, env_missing: [] }, schema_version: SCHEMA_VERSION });
   });
 
   test('a scenario that also carries a subscenario_id is still a scenario', () => {
     const doc = { ...JSON.parse(fs.readFileSync(VALID_SCENARIO, 'utf8')), subscenario_id: 'login' };
     const r = runCli(['validate', write('weird.json', doc)], dir);
     expect(r.status).toBe(0);
-    expect(JSON.parse(r.stdout).data).toEqual({ valid: true });
+    expect(JSON.parse(r.stdout).data).toEqual({ valid: true, env_missing: [] });
   });
 
   test('warnings and --strict as before', () => {
@@ -155,7 +155,7 @@ describe('a scenario calling a subscenario (#446)', () => {
     fs.writeFileSync(subFile(), JSON.stringify(SUB));
     const r = runCli(['validate', write('checkout.json', caller([call('first_user'), call('second_user')])), '--strict'], dir);
     expect(r.status).toBe(0);
-    expect(JSON.parse(r.stdout)).toEqual({ ok: true, data: { valid: true }, schema_version: SCHEMA_VERSION });
+    expect(JSON.parse(r.stdout)).toEqual({ ok: true, data: { valid: true, env_missing: [] }, schema_version: SCHEMA_VERSION });
   });
 
   test('a call that leaves a required input unset: missing_input, and --strict fails (#448)', () => {
@@ -217,10 +217,10 @@ describe('a scenario calling a subscenario (#446)', () => {
     nesting();
     const r = runCli(['validate', write('checkout.json', caller([call('sign_in')])), '--strict'], dir);
     expect(r.status).toBe(0);
-    expect(JSON.parse(r.stdout)).toEqual({ ok: true, data: { valid: true }, schema_version: SCHEMA_VERSION });
+    expect(JSON.parse(r.stdout)).toEqual({ ok: true, data: { valid: true, env_missing: [] }, schema_version: SCHEMA_VERSION });
     const own = runCli(['validate', subFile()], dir);
     expect(own.status).toBe(0);
-    expect(JSON.parse(own.stdout).data).toEqual({ valid: true, kind: 'subscenario' });
+    expect(JSON.parse(own.stdout).data).toEqual({ valid: true, kind: 'subscenario', env_missing: [] });
   });
 
   // `--expanded` (#452): the document as glight run executes it, nested calls
@@ -231,7 +231,7 @@ describe('a scenario calling a subscenario (#446)', () => {
     const r = runCli(['validate', file, '--expanded', '--strict'], dir);
     expect(r.status).toBe(0);
     const env = JSON.parse(r.stdout);
-    expect(Object.keys(env.data)).toEqual(['valid', 'scenario']);
+    expect(Object.keys(env.data)).toEqual(['valid', 'env_missing', 'scenario']);
     const signIn = env.data.scenario.steps.find((s) => s.id === 'sign_in');
     expect(signIn.sub_steps.map((s) => s.id)).toEqual(['sign_in.tap_sign_in', 'sign_in.read_name', 'sign_in.verify']);
     expect(signIn.sub_steps[2].sub_steps.map((s) => s.id)).toEqual(['sign_in.verify.type_code']);

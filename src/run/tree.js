@@ -23,7 +23,9 @@
 const { runOne, recordedStatus, isTimedOutOutcome } = require('./step');
 const { handlerFor } = require('./actions');
 const { RunAbortError } = require('./fatal');
-const { substitute, setVariable, UndefinedVariableError } = require('./variables');
+const {
+  substitute, setVariable, UndefinedVariableError, UndefinedEnvError,
+} = require('./variables');
 const { bindInputs, bindOutputs } = require('../scenario/inputs');
 const { ownValue } = require('../util/own-key');
 
@@ -45,7 +47,8 @@ const hasSubSteps = (step) => Array.isArray(step.sub_steps) && step.sub_steps.le
 // `<outer>.<inner>.<name>` (#450).
 //
 // A `with` value that reads a caller variable with no value throws
-// UndefinedVariableError (fatal: the call fails, not retried), except when
+// UndefinedVariableError, one that reads an unset `${env.NAME}`
+// UndefinedEnvError (fatal: the call fails, not retried), except when
 // `skipping`: a skipped call's inner steps run nothing, and its inner
 // assertions are still evaluated, so the input is just left without a value.
 function childScope(step, ctx, { skipping = false } = {}) {
@@ -56,9 +59,9 @@ function childScope(step, ctx, { skipping = false } = {}) {
   // Built with fromEntries, so an input named like `__proto__` stays a name.
   const variables = Object.fromEntries(Object.entries(values).flatMap(([name, value]) => {
     try {
-      return [[name, typeof value === 'string' ? substitute(value, ctx.variables) : value]];
+      return [[name, typeof value === 'string' ? substitute(value, ctx.variables, ctx) : value]];
     } catch (err) {
-      if (!(skipping && err instanceof UndefinedVariableError)) throw err;
+      if (!(skipping && (err instanceof UndefinedVariableError || err instanceof UndefinedEnvError))) throw err;
       return [];
     }
   }));

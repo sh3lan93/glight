@@ -76,6 +76,15 @@ describe('action coverage — schema ↔ catalog ↔ verbs ↔ guide', () => {
     });
   });
 
+  // #535: `valueArg` names the engine argument a step's value fills, which
+  // the engine log filter masks; it must be one of the entry's own `args`.
+  test.each(Object.entries(ACTION_CATALOG).filter(([, def]) => def.valueArg))(
+    '%s: valueArg is one of its args',
+    (_action, def) => {
+      expect(def.args).toContain(def.valueArg);
+    }
+  );
+
   // A step field that changes how a verb runs (launch_app `cold: false` →
   // `--resume`, #255) is recorded once in the catalog; the E2E harness derives
   // the flag from it. Guard that the field, the flag and the guides all agree.

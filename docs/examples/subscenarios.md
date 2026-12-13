@@ -64,7 +64,7 @@ Replace the copied steps in the scenario with one `run_scenario` step, and set t
   "steps": [
     { "id": "launch", "action": "launch_app", "cold": true, "description": "Launch the app" },
     { "id": "sign_in", "action": "run_scenario", "subscenario": "sign_in",
-      "with": { "password": "Test123" },
+      "with": { "password": "${env.LOGIN_PASSWORD}" },
       "outputs": { "greeting": "user_greeting" },
       "description": "Sign in with the shared flow" },
     { "id": "open_cart", "action": "tap", "target_pattern": "^Cart$", "description": "Open the cart" }
@@ -77,7 +77,7 @@ Replace the copied steps in the scenario with one `run_scenario` step, and set t
 }
 ```
 
-- `with` passes `password`. `email` is left out, so it takes its default.
+- `with` passes `password`, read from the `LOGIN_PASSWORD` environment variable so the secret stays out of the file. `email` is left out, so it takes its default.
 - `outputs` maps the subscenario's `greeting` to `user_greeting`, a variable the scenario declares with the same type. Later steps and assertions read it as `${user_greeting}` or by `variable_name`.
 - The subscenario cannot read the scenario's variables. To pass one in, write it in `with`, for example `"email": "${account_email}"`.
 
