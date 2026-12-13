@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.3.0]
+
+### ✨ Added
+
+- **Retention for results and run screenshots**
+  ([#537](https://github.com/sh3lan93/glight/issues/537), part of
+  [#534](https://github.com/sh3lan93/glight/issues/534)). The new config key
+  `retention.runs_per_scenario` keeps the newest N finalized runs of each
+  scenario: with it set, `glight run` and `glight result finalize` remove
+  older runs' result files, screenshots, failure captures and
+  `results/<run_id>/` after writing a result. It is off unless you set it, so
+  nothing is removed after an upgrade. The run being finalized, runs in
+  progress, reference screenshots and `glight assert` captures are never
+  removed, and a run with a symbolic link among its paths is left whole.
+- **`glight result prune [--keep <n>] [--scenario-id <id>] [--dry-run]`**
+  applies the same rule by hand. `--keep` defaults to
+  `retention.runs_per_scenario`; with neither it fails `invalid_input`
+  (exit 3). The envelope is `{dry_run, keep, removed, refused, kept}`.
+  See [the CLI verbs reference](docs/reference/cli-verbs.md#author-verify-verbs).
+
 ## [2.2.0]
 
 ### ⚠️ Upgrade note
