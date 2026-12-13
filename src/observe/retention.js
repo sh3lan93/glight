@@ -7,8 +7,10 @@
 // (../result/retention.js, one set per scenario, by the start time the run id
 // names).
 //
-// The run being finalized is excluded by the caller, never deleted, and holds
-// one of the kept slots: `reserved` is the slots it holds.
+// The run being finalized is never deleted. The trace prune excludes it and
+// has it hold one of the kept slots (`reserved`, the slots it holds); results
+// retention ranks it with the rest by its start time and filters it out of
+// what comes back.
 //
 // Best-effort throughout: a file that raced away reads as the oldest, and a
 // removal that fails is skipped, never thrown. Retention must never be the

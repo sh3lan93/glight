@@ -116,8 +116,11 @@ function reportedPaths(projectRoot, removed) {
 
 // Keep the `keep` newest finalized runs of each scenario (only `scenarioId`'s
 // when given); remove the rest, or with `dryRun` only report them. `except` is
-// a run id never removed (the run being finalized), which holds one of its
-// scenario's kept slots. Returns
+// a run id never removed (the run being finalized). It is ranked with its
+// scenario's other runs by its own start time: newest, it holds one of the
+// kept slots; older than the `keep` newest, it stays beside them (keep + 1
+// left), so re-finalizing an old run never removes a newer one. An `except`
+// that is not among the candidates holds no slot. Returns
 //   { removed: [{ run_id, scenario_id, paths }], refused: [{ run_id, scenario_id, message, hint }], kept }
 // where `paths` are relative to the project root and `kept` counts the
 // candidate runs left in place (refused ones included).
@@ -127,16 +130,14 @@ function pruneResults(projectRoot, { keep, except = null, scenarioId = null, dry
   for (const run of finalizedRuns(projectRoot)) {
     if (scenarioId !== null && run.scenario_id !== scenarioId) continue;
     candidates += 1;
-    if (!groups.has(run.scenario_id)) groups.set(run.scenario_id, { runs: [], reserved: 0 });
-    const group = groups.get(run.scenario_id);
-    if (run.run_id === except) group.reserved = 1;
-    else group.runs.push(run);
+    if (!groups.has(run.scenario_id)) groups.set(run.scenario_id, []);
+    groups.get(run.scenario_id).push(run);
   }
 
   const removed = [];
   const refused = [];
-  for (const group of groups.values()) {
-    for (const run of selectStale(group.runs, { keep, reserved: group.reserved })) {
+  for (const runs of groups.values()) {
+    for (const run of selectStale(runs, { keep }).filter((r) => r.run_id !== except)) {
       const id = { run_id: run.run_id, scenario_id: run.scenario_id };
       try {
         const listings = runListings(projectRoot, run);

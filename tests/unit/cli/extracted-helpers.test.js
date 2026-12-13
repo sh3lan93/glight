@@ -130,6 +130,61 @@ describe('finalizeRun', () => {
     expect(hints).toEqual(['results retention skipped: config.json is a symbolic link']);
   });
 
+  // #537 (PR #543 review): the run being finalized is ranked with the other
+  // runs of its scenario by the start time its id names. Re-finalizing an
+  // older run never deletes a newer one; it is itself never deleted.
+  describe('results retention, through the real finalize path', () => {
+    const OLDER = 'run_20261201_100000';
+    const NEWER = 'run_20261202_100000';
+    const shot = (root, runId) => path.join(root, '.glight', 'screenshots', 'login_smoke', runId, 'step_a.png');
+    const resultOf = (root, runId) => path.join(root, '.glight', 'results', `${runId}.json`);
+
+    // A finalized run of login_smoke with a screenshot, written with
+    // retention off (so writing it prunes nothing).
+    function finalizedRun(d, runId) {
+      const off = { ...d, loadConfig: () => null };
+      d.resultStoreFactory({ runId, scenarioId: 'login_smoke', projectRoot: d.projectRoot })
+        .addStep({ step_id: 'launch', status: 'pass' });
+      finalizeRun(off, { runId, scenarioId: 'login_smoke', metadata: {} });
+      fs.mkdirSync(path.dirname(shot(d.projectRoot, runId)), { recursive: true });
+      fs.writeFileSync(shot(d.projectRoot, runId), 'png');
+    }
+
+    const keepOne = () => ({ ...deps(), loadConfig: () => ({ retention: { runs_per_scenario: 1 } }) });
+
+    test('re-finalizing an older run keeps the newer run and the older one', () => {
+      const d = keepOne();
+      finalizedRun(d, OLDER);
+      finalizedRun(d, NEWER);
+
+      // Re-open the older run (an agent deciding it) and finalize it again.
+      d.resultStoreFactory({ runId: OLDER, scenarioId: 'login_smoke', projectRoot: d.projectRoot })
+        .addStep({ step_id: 'decided', status: 'pass' });
+      const { hints } = finalizeRun(d, { runId: OLDER, scenarioId: 'login_smoke', metadata: {} });
+
+      expect(hints).toEqual([]);
+      expect(fs.existsSync(resultOf(d.projectRoot, NEWER))).toBe(true);
+      expect(fs.existsSync(shot(d.projectRoot, NEWER))).toBe(true);
+      expect(fs.existsSync(resultOf(d.projectRoot, OLDER))).toBe(true);
+      expect(fs.existsSync(shot(d.projectRoot, OLDER))).toBe(true);
+    });
+
+    test('finalizing the newest run removes the older ones beyond the kept count', () => {
+      const d = keepOne();
+      finalizedRun(d, OLDER);
+      finalizedRun(d, NEWER);
+
+      d.resultStoreFactory({ runId: NEWER, scenarioId: 'login_smoke', projectRoot: d.projectRoot })
+        .addStep({ step_id: 'decided', status: 'pass' });
+      finalizeRun(d, { runId: NEWER, scenarioId: 'login_smoke', metadata: {} });
+
+      expect(fs.existsSync(resultOf(d.projectRoot, OLDER))).toBe(false);
+      expect(fs.existsSync(shot(d.projectRoot, OLDER))).toBe(false);
+      expect(fs.existsSync(resultOf(d.projectRoot, NEWER))).toBe(true);
+      expect(fs.existsSync(shot(d.projectRoot, NEWER))).toBe(true);
+    });
+  });
+
   test('reads the config through the injected reader', () => {
     const loadConfig = jest.fn(() => null);
     finalizeRun({ ...deps(), loadConfig }, { runId: 'run_c', scenarioId: 's', metadata: {} });

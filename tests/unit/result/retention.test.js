@@ -134,9 +134,9 @@ describe('pruneResults', () => {
     expect(runIntact(root, 'running', 'login')).toBe(true);
   });
 
-  it('never touches the run being finalized, which holds one of its scenario\'s kept slots', () => {
+  it('never removes the run being finalized; ranked oldest, it stays beside the newest N', () => {
     const root = project();
-    writeRun(root, 'current', 'login', 1); // older mtime than the rest, on purpose
+    writeRun(root, 'current', 'login', 1); // older than the rest, on purpose
     writeRun(root, 'a', 'login', 2);
     writeRun(root, 'b', 'login', 3);
     writeRun(root, 'c', 'login', 4);
@@ -145,7 +145,8 @@ describe('pruneResults', () => {
     const out = pruneResults(root, { keep: 2, except: 'current' });
 
     expect(runIntact(root, 'current', 'login')).toBe(true);
-    expect(out.removed.map((r) => r.run_id).sort()).toEqual(['a', 'b']);
+    expect(out.removed.map((r) => r.run_id)).toEqual(['a']);
+    expect(runIntact(root, 'b', 'login')).toBe(true);
     expect(runIntact(root, 'c', 'login')).toBe(true);
     expect(runIntact(root, 'other', 'cart')).toBe(true);
   });
@@ -379,7 +380,9 @@ describe('autoPruneResults (finalize)', () => {
     expect(autoPruneResults(root, { except: 'r1', config: { retention: { runs_per_scenario: 2 } } })).toBeNull();
     expect(runIntact(root, 'r1', 'login')).toBe(true);
     expect(runIntact(root, 'r5', 'login')).toBe(true);
-    expect(runGone(root, 'r4', 'login')).toBe(true);
+    expect(runIntact(root, 'r4', 'login')).toBe(true);
+    expect(runGone(root, 'r3', 'login')).toBe(true);
+    expect(runGone(root, 'r2', 'login')).toBe(true);
   });
 
   it('never throws: a refusal comes back as a hint', () => {
