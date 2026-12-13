@@ -25,9 +25,9 @@
 //
 // Only a result this tool can vouch for is a candidate: readFinalizedResult's
 // finalized result (parses, no `_in_progress`, run_id equal to the file name),
-// whose run_id and scenario_id are each a single path segment and neither
-// `reference` nor `assert` (either would make a run's screenshot dir one of
-// those trees). Anything else is left alone, and not counted.
+// whose run_id and scenario_id are each a single path segment and neither one
+// of ../run/screenshots' RESERVED_SCREENSHOT_DIRS (`reference`, `assert`:
+// either would make a run's screenshot dir one of those trees). Anything else is left alone, and not counted.
 //
 // Every removal goes through safe-fs: a run's paths are all checked before any
 // is deleted, so a link anywhere refuses that run whole (reported in
@@ -38,7 +38,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { readFinalizedResult, resultsDir, resultFile, resultArtifactsDir } = require('./store');
-const { runScreenshotDir } = require('../run/screenshots');
+const { runScreenshotDir, RESERVED_SCREENSHOT_DIRS } = require('../run/screenshots');
 const { parseRunId } = require('../run/run-id');
 const { failureShotDir } = require('../observe/failure-capture');
 const { selectStale, mtimeOf } = require('../observe/retention');
@@ -46,11 +46,10 @@ const { pathSegmentRefusal } = require('../util/path-segment');
 const { parsePositiveInt } = require('../util/parse-positive-int');
 const { safeDir, workspaceTree, removeWorkspaceTree } = require('../workspace/safe-fs');
 
-// Directory names under screenshots/ that are not a run's: a run or scenario
-// with one of these ids is never a candidate.
-const RESERVED_IDS = new Set(['reference', 'assert']);
-
-const isSafeId = (id) => typeof id === 'string' && pathSegmentRefusal(id) === null && !RESERVED_IDS.has(id);
+// A run or scenario id naming a folder under screenshots/ that holds no run
+// (the baselines, `glight assert`'s captures) is never a candidate.
+const isSafeId = (id) => typeof id === 'string' && pathSegmentRefusal(id) === null
+  && !RESERVED_SCREENSHOT_DIRS.includes(id);
 
 // The configured runs to keep per scenario, or null when retention is off (the
 // key absent, or a value the config schema would refuse). A JSON number only:
@@ -170,4 +169,4 @@ function autoPruneResults(projectRoot, { except, config }) {
   }
 }
 
-module.exports = { pruneResults, autoPruneResults, retentionKeep, RESERVED_IDS };
+module.exports = { pruneResults, autoPruneResults, retentionKeep };

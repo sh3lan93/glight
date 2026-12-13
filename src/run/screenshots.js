@@ -52,6 +52,14 @@ function readPng(projectRoot, file) {
 }
 
 // One path segment (src/util/path-segment.js).
+// The folders under screenshots/ that hold no run: the baselines and `glight
+// assert`'s captures. The paths below are built from these, and results
+// retention (../result/retention.js) refuses a run or scenario id equal to
+// one, so a run's screenshot dir is never one of these trees.
+const REFERENCE_DIR = 'reference';
+const ASSERT_DIR = 'assert';
+const RESERVED_SCREENSHOT_DIRS = Object.freeze([REFERENCE_DIR, ASSERT_DIR]);
+
 function segment(kind, value) {
   const s = String(value === undefined || value === null ? '' : value);
   if (pathSegmentRefusal(s)) {
@@ -62,7 +70,7 @@ function segment(kind, value) {
 
 function referencePathFor(projectRoot, scenarioId, assertionId) {
   return path.join(
-    workspaceDir(projectRoot), 'screenshots', 'reference',
+    workspaceDir(projectRoot), 'screenshots', REFERENCE_DIR,
     segment('scenario_id', scenarioId), `${segment('assertion_id', assertionId)}.png`
   );
 }
@@ -123,7 +131,7 @@ function assertArtifacts({ projectRoot, input, now }) {
   if (typeof explicit !== 'string' || explicit.trim() === '') {
     throw new Error('a reference screenshot path is required');
   }
-  const dir = path.join(workspaceDir(projectRoot), 'screenshots', 'assert', assertArtifactId(now));
+  const dir = path.join(workspaceDir(projectRoot), 'screenshots', ASSERT_DIR, assertArtifactId(now));
   return {
     reference: resolveReference(projectRoot, { reference_screenshot: explicit }),
     actual: path.join(dir, 'actual.png'),
@@ -203,5 +211,5 @@ function writeReference(projectRoot, actualPath, referencePath) {
 
 module.exports = {
   referencePathFor, resolveReference, runScreenshotDir, runArtifacts, assertArtifacts, assertArtifactId, captureStable, writeReference,
-  readPng, readPngBytes, PNG_MAX_BYTES,
+  readPng, readPngBytes, PNG_MAX_BYTES, RESERVED_SCREENSHOT_DIRS,
 };

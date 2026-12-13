@@ -122,6 +122,44 @@ describe('pruneResults', () => {
     expect(exists(root, 'screenshots', 'reference', 'r_ref', 'step_a.png')).toBe(true);
   });
 
+  // The folder each non-run screenshot builder writes under screenshots/, read
+  // back from the path it builds; retention must refuse every one, and the
+  // export it reads must be exactly these (PR #543 review).
+  describe('the reserved screenshot folders come from the path builders', () => {
+    const screenshots = require('../../../src/run/screenshots');
+    const firstUnderScreenshots = (root, file) =>
+      path.relative(ws(root, 'screenshots'), file).split(path.sep)[0];
+    const root0 = project();
+    const built = [
+      firstUnderScreenshots(root0, screenshots.referencePathFor(root0, 's', 'a')),
+      firstUnderScreenshots(root0, screenshots.assertArtifacts({
+        projectRoot: root0, input: { reference_screenshot: 'x.png' }, now: new Date(0),
+      }).actual),
+    ];
+
+    it('exports exactly the folders the builders write', () => {
+      expect([...screenshots.RESERVED_SCREENSHOT_DIRS].sort()).toEqual([...built].sort());
+    });
+
+    it.each(built)('a run whose run_id and scenario_id are %s is never a candidate', (name) => {
+      const root = project();
+      // scenario_id = name: two runs, so keep 1 would remove the older.
+      writeRun(root, 'older', name, 2);
+      writeRun(root, 'newest', name, 3);
+      // run_id = name: the oldest login run, so keep 1 would remove it.
+      writeRun(root, name, 'login', 0);
+      writeRun(root, 'old_login', 'login', 1);
+      writeRun(root, 'new_login', 'login', 5);
+
+      const out = pruneResults(root, { keep: 1 });
+
+      expect(out.removed.map((r) => r.run_id)).toEqual(['old_login']);
+      expect(runIntact(root, name, 'login')).toBe(true);
+      expect(runIntact(root, 'older', name)).toBe(true);
+      expect(runIntact(root, 'newest', name)).toBe(true);
+    });
+  });
+
   it('never touches an in-progress run, however old', () => {
     const root = project();
     writeRun(root, 'running', 'login', 1, { inProgress: true });
