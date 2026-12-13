@@ -2584,6 +2584,9 @@ Assemble the final result file and auto-harvest memory. A metadata flag left out
 glight result export --run-id <id> [--run-id <id>…] --format junit\|html [--out <path>]
 Render finalized result files as a report; read-only. junit is JUnit XML for a CI test reporter; html is one self-contained HTML page for a person to open (see The HTML report). Returns {format, path, suites, tests, failures, skipped}, with the document in data.xml (junit) or data.html (html) when --out is omitted. Every assertion and every step is a test case, so tests counts both; a needs_agent assertion or step, a skipped step, and a step or assertion whose status the schema does not know are <skipped> test cases, not failures. The counts are the same for both formats. See result export and JUnit for the mapping
 
+glight result prune [--keep <n>] [--scenario-id <id>] [--dry-run]
+Keep the newest <n> finalized runs of each scenario (newest by the start time in the run id, run_YYYYMMDD_HHMMSS in UTC; a run id in another form goes by its result file's time) and remove the rest, with everything the run wrote: results/<run_id>.json, screenshots/<scenario_id>/<run_id>/, the failure captures in screenshots/<run_id>/ and results/<run_id>/. --keep defaults to the retention.runs_per_scenario config key; with neither, it fails with invalid_input (exit 3) and removes nothing. --scenario-id prunes one scenario only; --dry-run lists what would be removed and removes nothing. Returns {dry_run, keep, removed, refused, kept}: removed is one {run_id, scenario_id, paths} per run, its paths relative to the project root; kept counts the runs left in place. Runs in progress, results it cannot vouch for (not JSON, a run_id that is not the file name, no scenario_id, an id that is not one path segment or is reference or assert), reference screenshots and glight assert captures are never touched. A run with a symbolic link among its paths is left whole and listed in refused ({run_id, scenario_id, message, hint}) and the hint; a linked results/ fails with environment. With retention.runs_per_scenario set, glight run and result finalize run the same prune after writing a result, never removing that run; a problem there becomes a hint and never fails the finalize
+
 run outcomes and exit codes
 glight run <scenario> needs a workspace and no agent. It makes every refusal before touching a device: an unknown --judge, a --timeout-ms that is not a positive integer, a --junit or --html path whose directory does not exist (or that names a directory), an invalid run id, and a scenario that is unreadable, schema-invalid, or fails validate --strict (for example one with an unsupported action) all fail with invalid_input (exit 3).
 A run that reaches the device ends one of four ways, each with the same data keys and a finalized result file at data.result_path:
@@ -3069,7 +3072,7 @@ Internal Engine (mobile-mcp) — the primitives glight verbs wrap
     
       
     
-    December 12, 2026
+    December 13, 2026
 
 ---
 
@@ -10487,6 +10490,11 @@ On-screen labels that mean something is still loading; wait_for_loading_complete
 { "run": { "default_timeout_ms": 15000, "loading_indicator_labels": ["Loading", "Please wait"] } }
 
 glight run --timeout-ms <ms> caps how long any one step waits, whatever the config or the step says.
+Results retention (optional)
+Every run leaves a result file in .glight/results/ and its screenshots under .glight/screenshots/, and by default Greenlight keeps all of them. To keep only the newest runs of each scenario, set retention.runs_per_scenario:
+glight config set retention.runs_per_scenario 20
+
+With the key set, every glight run and glight result finalize keeps the newest 20 finalized runs of each scenario (newest by the start time in the run id, run_YYYYMMDD_HHMMSS in UTC, or by the result file's time for a run id in another form) and removes the older ones: the result file, the run's screenshots, its failure captures and results/<run_id>/. The run being finalized is never removed, and neither are runs still in progress, reference screenshots (screenshots/reference/) or glight assert captures. glight setup does not write the key. To prune by hand, or to see what would go first, use glight result prune (--dry-run lists without removing).
 Project knowledge
 The agent infers and persists the deeper context that makes generated tests project-aware:
 
@@ -10590,7 +10598,7 @@ FAQ: Setup Issues
     
       
     
-    December 12, 2026
+    December 13, 2026
 
 ---
 

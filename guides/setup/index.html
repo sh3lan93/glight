@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-12" />
+  <meta property="article:modified_time" content="2026-12-13" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Setup Guide","description":"How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags.","url":"https://sh3lan93.github.io/glight/guides/setup/","mainEntityOfPage":"https://sh3lan93.github.io/glight/guides/setup/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-12"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"2.3.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Setup Guide","description":"How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags.","url":"https://sh3lan93.github.io/glight/guides/setup/","mainEntityOfPage":"https://sh3lan93.github.io/glight/guides/setup/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-13"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://sh3lan93.github.io/glight/guides/"},{"@type":"ListItem","position":3,"name":"Setup Command","item":"https://sh3lan93.github.io/glight/guides/setup/"}]}</script>
 </head>
   
@@ -1235,6 +1235,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#results-retention-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results retention (optional)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#project-knowledge" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2337,6 +2348,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#results-retention-optional" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results retention (optional)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#project-knowledge" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2599,6 +2621,11 @@ glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"run"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"default_timeout_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">15000</span><span class="p">,</span><span class="w"> </span><span class="nt">"loading_indicator_labels"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Loading"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Please wait"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
 <p><code>glight run --timeout-ms &lt;ms&gt;</code> caps how long any one step waits, whatever the config or the step says.</p>
+<h3 id="results-retention-optional">Results retention (optional)<a class="headerlink" href="#results-retention-optional" title="Permanent link">&para;</a></h3>
+<p>Every run leaves a result file in <code>.glight/results/</code> and its screenshots under <code>.glight/screenshots/</code>, and by default Greenlight keeps all of them. To keep only the newest runs of each scenario, set <code>retention.runs_per_scenario</code>:</p>
+<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>retention.runs_per_scenario<span class="w"> </span><span class="m">20</span>
+</code></pre></div>
+<p>With the key set, every <code>glight run</code> and <code>glight result finalize</code> keeps the newest 20 finalized runs of each scenario (newest by the start time in the run id, <code>run_YYYYMMDD_HHMMSS</code> in UTC, or by the result file's time for a run id in another form) and removes the older ones: the result file, the run's screenshots, its failure captures and <code>results/&lt;run_id&gt;/</code>. The run being finalized is never removed, and neither are runs still in progress, reference screenshots (<code>screenshots/reference/</code>) or <code>glight assert</code> captures. <code>glight setup</code> does not write the key. To prune by hand, or to see what would go first, use <a href="../../reference/cli-verbs/#author-verify-verbs"><code>glight result prune</code></a> (<code>--dry-run</code> lists without removing).</p>
 <h3 id="project-knowledge">Project knowledge<a class="headerlink" href="#project-knowledge" title="Permanent link">&para;</a></h3>
 <p>The agent infers and persists the deeper context that makes generated tests project-aware:</p>
 <table>
@@ -2725,7 +2752,7 @@ glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 21:07:44 UTC">December 12, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 13, 2026 10:33:44 UTC">December 13, 2026</span>
   </span>
 
     
