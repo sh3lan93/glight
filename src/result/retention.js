@@ -32,6 +32,7 @@ const { runScreenshotDir } = require('../run/screenshots');
 const { failureShotDir } = require('../observe/failure-capture');
 const { selectStale, mtimeOf } = require('../observe/retention');
 const { pathSegmentRefusal } = require('../util/path-segment');
+const { parsePositiveInt } = require('../util/parse-positive-int');
 const { safeDir, workspaceTree, removeWorkspaceTree, removeWorkspaceFile } = require('../workspace/safe-fs');
 
 // Directory names under screenshots/ that are not a run's: a run or scenario
@@ -41,11 +42,12 @@ const RESERVED_IDS = new Set(['reference', 'assert']);
 const isSafeId = (id) => typeof id === 'string' && pathSegmentRefusal(id) === null && !RESERVED_IDS.has(id);
 
 // The configured runs to keep per scenario, or null when retention is off (the
-// key absent, or a value the config schema would refuse).
+// key absent, or a value the config schema would refuse). A JSON number only:
+// the schema's integer is never a string, though the --keep flag's may be.
 function retentionKeep(config) {
   const block = config && typeof config === 'object' ? config.retention : null;
   const n = block && typeof block === 'object' ? block.runs_per_scenario : undefined;
-  return Number.isInteger(n) && n >= 1 ? n : null;
+  return typeof n === 'number' ? parsePositiveInt(n) : null;
 }
 
 // Every finalized run in results/ this module may act on, as

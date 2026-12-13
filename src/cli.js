@@ -1072,8 +1072,8 @@ function handleResultPrune({ projectRoot, loadConfig = configManager.load }, opt
   const keepHint = 'Pass --keep <n> (a whole number, 1 or more), or set a default: `glight config set retention.runs_per_scenario <n>`.';
   let keep;
   if (opts.keep !== undefined) {
-    keep = /^[0-9]+$/.test(String(opts.keep)) ? Number(opts.keep) : NaN;
-    if (!(keep >= 1)) return invalid(`--keep must be a whole number of at least 1, got "${opts.keep}"`, keepHint);
+    keep = parsePositiveInt(opts.keep);
+    if (keep === null) return invalid(`--keep must be a whole number of at least 1, got "${opts.keep}"`, keepHint);
   } else {
     keep = retentionKeep(loadConfig(projectRoot));
     if (keep === null) return invalid('how many runs to keep is not set', keepHint);
