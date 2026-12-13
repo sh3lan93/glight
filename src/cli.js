@@ -45,6 +45,7 @@ const { record } = require('./observe/recorder');
 const { resolveRunId } = require('./observe/settings');
 const { runTracePath } = require('./observe/paths');
 const { readTrace, deriveRun, pruneRunTraces } = require('./observe/trace');
+const { pruneResults, autoPruneResults, retentionKeep } = require('./result/retention');
 const { readSessionId } = require('./device/session-handle');
 const { CLI_NAME } = require('./brand');
 const { captureOnFailure } = require('./observe/failure-capture');
@@ -892,11 +893,13 @@ function measureRun({ projectRoot, runId, reported }) {
 // Finalize a run: measure its duration from the run trace, write the result
 // file (status derived when omitted), prune other runs' traces, and harvest
 // it into cross-session memory. Returns `{ result, store, hints }`; hints
-// collects the store's and memory's best-effort warnings. Shared by
+// collects the store's, memory's and results retention's best-effort
+// warnings. `loadConfig` reads the workspace config for retention; `glight
+// run` passes the config it already read. Shared by
 // `result finalize` and `glight run`; flag validation and the envelope stay
 // with the callers.
 function finalizeRun(
-  { resultStoreFactory, memoryStoreFactory, projectRoot },
+  { resultStoreFactory, memoryStoreFactory, projectRoot, loadConfig = configManager.load },
   { runId, scenarioId, status, duration, metadata, summary, executor, scenario, tags }
 ) {
   // Measure BEFORE constructing the store: the trace is read-only here, and
@@ -949,6 +952,21 @@ function finalizeRun(
     const memHint = storeHint(mem);
     if (memHint) hints.push(memHint);
   }
+
+  // Results retention (#537), opt-in: only when retention.runs_per_scenario
+  // is set. Never this run. Best-effort like the trace prune: a problem is a
+  // hint, never a failed finalize. A config that cannot be read (corrupt, a
+  // link) is that problem, not "not set": the run is already written, so the
+  // error is reported and nothing is pruned.
+  let config;
+  try {
+    config = loadConfig(projectRoot);
+  } catch (err) {
+    hints.push(`results retention skipped: ${err.message}`);
+    return { result, store, hints };
+  }
+  const retentionHint = autoPruneResults(projectRoot, { except: runId, config });
+  if (retentionHint) hints.push(retentionHint);
 
   return { result, store, hints };
 }
@@ -1044,6 +1062,36 @@ function handleResultExport({ projectRoot, cwd = process.cwd() }, opts = {}) {
     };
   }
   return { envelope: ok({ format: opts.format, path: outPath, ...counts }), exitKind: 'ok' };
+}
+
+// `glight result prune` (#537): keep the newest --keep finalized runs of each
+// scenario (--keep defaults to retention.runs_per_scenario) and remove the
+// rest with their screenshots; --dry-run only lists them. What a run's files
+// are, and what is never touched, is src/result/retention.js. A run whose
+// paths are refused (a link) is left whole and reported in data.refused and
+// the hint; a symlinked results/ itself throws its refusal (environment).
+function handleResultPrune({ projectRoot, loadConfig = configManager.load }, opts = {}) {
+  const invalid = (message, hint) => ({ envelope: fail('invalid_input', message, hint), exitKind: 'invalid_input' });
+  const keepHint = 'Pass --keep <n> (a whole number, 1 or more), or set a default: `glight config set retention.runs_per_scenario <n>`.';
+  let keep;
+  if (opts.keep !== undefined) {
+    keep = parsePositiveInt(opts.keep);
+    if (keep === null) return invalid(`--keep must be a whole number of at least 1, got "${opts.keep}"`, keepHint);
+  } else {
+    keep = retentionKeep(loadConfig(projectRoot));
+    if (keep === null) return invalid('how many runs to keep is not set', keepHint);
+  }
+
+  const dryRun = Boolean(opts.dryRun);
+  const { removed, refused, kept } = pruneResults(projectRoot, {
+    keep,
+    scenarioId: opts.scenarioId === undefined ? null : opts.scenarioId,
+    dryRun,
+  });
+  const hint = refused.length
+    ? `${refused.length} run${refused.length === 1 ? ' was' : 's were'} refused and left in place; see data.refused.`
+    : null;
+  return { envelope: ok({ dry_run: dryRun, keep, removed, refused, kept }, hint), exitKind: 'ok' };
 }
 
 // Collapse any recovery warnings a ResultStore accumulated (e.g. a corrupt
@@ -2810,6 +2858,20 @@ function buildProgram(deps = {}) {
       emit(r, humanFlag());
     })));
 
+  result
+    .command('prune')
+    .description('Keep the newest runs of each scenario and remove older results and their screenshots')
+    .option('--keep <n>', 'runs to keep per scenario (default: retention.runs_per_scenario)')
+    .option('--scenario-id <id>', 'prune this scenario only')
+    .option('--dry-run', 'list what would be removed, remove nothing')
+    .action(withEnvelope(requireWorkspace((opts) => {
+      const r = handleResultPrune(
+        { projectRoot },
+        { keep: opts.keep, scenarioId: opts.scenarioId, dryRun: opts.dryRun }
+      );
+      emit(r, humanFlag());
+    })));
+
   // --- Slice 3 verbs --------------------------------------------------------
 
   // Emit a handler result that may be either an envelope (success/error) OR
@@ -3315,6 +3377,7 @@ module.exports = {
   finalizeRun,
   handleRun,
   handleResultExport,
+  handleResultPrune,
   handleSetup,
   handleConfigGet,
   handleConfigSet,

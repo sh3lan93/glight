@@ -2,7 +2,7 @@
 
 const path = require('path');
 
-const { workspaceDir } = require('../workspace/layout');
+const { runScreenshotDir } = require('./screenshots');
 const { safeWorkspaceDest } = require('../workspace/safe-fs');
 const { isTimeoutError } = require('../device/device-call');
 const { evaluateCondition } = require('./condition');
@@ -65,7 +65,7 @@ async function attempt(step, ctx, perform) {
 // destination is checked first (#347): a planted link on the way is refused,
 // noted like any other capture failure, and the device is never asked.
 async function screenshot(name, { bridge, projectRoot, scenario, runId, observe }) {
-  const abs = path.join(workspaceDir(projectRoot), 'screenshots', scenario.scenario_id, runId, `${name}.png`);
+  const abs = path.join(runScreenshotDir(projectRoot, scenario.scenario_id, runId), `${name}.png`);
   const rel = path.relative(projectRoot, abs);
   try {
     await bridge.screenshot(safeWorkspaceDest(projectRoot, abs));

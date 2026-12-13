@@ -84,6 +84,18 @@
         }
       }
     },
+    "retention": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Optional retention for run results and their screenshots (#537). Absent by default (the scaffold does not write this block), and absent means keep everything. See `glight result prune`.",
+      "properties": {
+        "runs_per_scenario": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Keep the newest N finalized runs of each scenario (newest by the start time in the run id, or the result file's time for a run id in another form) and delete the rest: the result file, its screenshots and failure captures. Applied when a run finalizes (`glight run`, `glight result finalize`) and the default for `glight result prune --keep`. Reference screenshots (`screenshots/reference/`) and `glight assert` captures are never touched. No default: unset, nothing is deleted."
+        }
+      }
+    },
     "app": {
       "type": "object",
       "additionalProperties": true,

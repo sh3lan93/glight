@@ -106,6 +106,23 @@ describe('config schema — structural agreement', () => {
     expect(cfg).not.toHaveProperty('run');
   });
 
+  // #537: opt-in retention. No default (absent means keep everything), an
+  // integer of at least 1, and never written by the scaffold.
+  test('retention.runs_per_scenario is an optional integer >= 1 with no default, not written by the scaffold', () => {
+    expect(declaredTypesAt('retention.runs_per_scenario')).toEqual(['integer']);
+    expect(subschemaAt('retention.runs_per_scenario')).not.toHaveProperty('default');
+    expect(validateAt('retention.runs_per_scenario', 1)).toMatchObject({ valid: true });
+    expect(validateAt('retention.runs_per_scenario', 20)).toMatchObject({ valid: true });
+    expect(validateAt('retention', {})).toMatchObject({ valid: true });
+    for (const bad of [0, -1, 1.5, '3']) {
+      expect({ bad, valid: validateAt('retention.runs_per_scenario', bad).valid }).toEqual({ bad, valid: false });
+    }
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-lint-retention-'));
+    scaffold(root, { mode: 'platform-aware' });
+    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
+    expect(cfg).not.toHaveProperty('retention');
+  });
+
   test('telemetry.enabled is declared boolean, so `config set` coerces "true" rather than storing a string', () => {
     expect(declaredTypesAt('telemetry.enabled')).toContain('boolean');
     expect(validateAt('telemetry.enabled', true)).toMatchObject({ valid: true });

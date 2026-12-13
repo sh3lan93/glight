@@ -312,6 +312,14 @@
         "--run-id": "<value>"
       }
     },
+    "glight result prune": {
+      "arguments": [],
+      "options": {
+        "--dry-run": "none",
+        "--keep": "<value>",
+        "--scenario-id": "<value>"
+      }
+    },
     "glight setup": {
       "arguments": [],
       "options": {

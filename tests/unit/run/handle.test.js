@@ -64,6 +64,22 @@ test('a passing run is finalized once and reported ok', async () => {
   expect(resultFile().status).toBe('passed');
 });
 
+// #537: the run reads the workspace config once, and finalize's results
+// retention uses that same config rather than reading the file again.
+test('the config is read once, and finalize\'s retention uses it', async () => {
+  const loadConfig = jest.fn(() => ({ retention: { runs_per_scenario: 1 } }));
+  const d = { ...deps((args) => new ResultStore(args)), loadConfig };
+  const older = new ResultStore({ runId: 'run_older', scenarioId: 'demo', projectRoot: root });
+  older.addStep({ step_id: 'tap_more', status: 'pass' });
+  older.finalize({ status: 'passed', durationSeconds: 1 });
+  const when = new Date(1e12);
+  fs.utimesSync(path.join(root, '.glight', 'results', 'run_older.json'), when, when);
+  await replay(d, prepared(scenario));
+  expect(loadConfig).toHaveBeenCalledTimes(1);
+  expect(fs.existsSync(path.join(root, '.glight', 'results', 'run_older.json'))).toBe(false);
+  expect(resultFile().status).toBe('passed');
+});
+
 // #436: the scenario's tags reach the result file, for the JUnit report.
 test('the scenario\'s tags are written to the result file; a scenario without tags writes none', async () => {
   await replay(deps((args) => new ResultStore(args)), prepared({ ...scenario, tags: ['smoke', 'p0'] }));
