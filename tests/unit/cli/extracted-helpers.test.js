@@ -117,4 +117,22 @@ describe('finalizeRun', () => {
     const { hints } = finalizeRun(broken, { runId: 'run_b', scenarioId: 's', metadata: {} });
     expect(hints).toEqual(['run-history not updated: disk full', 'mem warn']);
   });
+
+  // #537: retention reads the config through the injected reader. A read that
+  // fails never fails finalize, and is never read as "retention not set": it
+  // is a hint naming retention and the error.
+  test('a config read that throws leaves finalize ok, with the error as a retention hint', () => {
+    const d = { ...deps(), loadConfig: () => { throw new Error('config.json is a symbolic link'); } };
+    const runId = 'run_20261110_130000';
+    const { result, store, hints } = finalizeRun(d, { runId, scenarioId: 's', metadata: {} });
+    expect(result.run_id).toBe(runId);
+    expect(fs.existsSync(store.file)).toBe(true);
+    expect(hints).toEqual(['results retention skipped: config.json is a symbolic link']);
+  });
+
+  test('reads the config through the injected reader', () => {
+    const loadConfig = jest.fn(() => null);
+    finalizeRun({ ...deps(), loadConfig }, { runId: 'run_c', scenarioId: 's', metadata: {} });
+    expect(loadConfig).toHaveBeenCalledTimes(1);
+  });
 });

@@ -141,7 +141,9 @@ async function replayAndFinalize(
   const resultStoreFactory = (args) => makeStore({ ...args, redact: redactDeep });
   // The run's timings: the optional `run` block of the workspace config, with
   // --timeout-ms as a cap on every per-step wait.
-  const settings = runSettings(loadConfig(projectRoot), { timeoutMs });
+  // Read once: finalize's results retention (#537) uses this same config.
+  const config = loadConfig(projectRoot);
+  const settings = runSettings(config, { timeoutMs });
   const store = resultStoreFactory({ runId, scenarioId, projectRoot });
   const executor = buildExecutor({
     kind: 'runner',
@@ -162,7 +164,7 @@ async function replayAndFinalize(
   // is design-time and never a fallback.
   const metadata = completeMetadata({ app_version: appVersion, ...deviceMetadata(device), environment });
   const finalize = () => finalizeRun(
-    { resultStoreFactory, memoryStoreFactory, projectRoot },
+    { resultStoreFactory, memoryStoreFactory, projectRoot, loadConfig: () => config },
     // The scenario's tags (#436), for the reports rendered from the file.
     { runId, scenarioId, metadata, executor, tags: scenario.tags }
   );

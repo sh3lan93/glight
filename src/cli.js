@@ -893,11 +893,13 @@ function measureRun({ projectRoot, runId, reported }) {
 // Finalize a run: measure its duration from the run trace, write the result
 // file (status derived when omitted), prune other runs' traces, and harvest
 // it into cross-session memory. Returns `{ result, store, hints }`; hints
-// collects the store's and memory's best-effort warnings. Shared by
+// collects the store's, memory's and results retention's best-effort
+// warnings. `loadConfig` reads the workspace config for retention; `glight
+// run` passes the config it already read. Shared by
 // `result finalize` and `glight run`; flag validation and the envelope stay
 // with the callers.
 function finalizeRun(
-  { resultStoreFactory, memoryStoreFactory, projectRoot },
+  { resultStoreFactory, memoryStoreFactory, projectRoot, loadConfig = configManager.load },
   { runId, scenarioId, status, duration, metadata, summary, executor, scenario, tags }
 ) {
   // Measure BEFORE constructing the store: the trace is read-only here, and
@@ -953,19 +955,20 @@ function finalizeRun(
 
   // Results retention (#537), opt-in: only when retention.runs_per_scenario
   // is set. Never this run. Best-effort like the trace prune: a problem is a
-  // hint, never a failed finalize, and an unreadable config is "not set".
-  const retentionHint = autoPruneResults(projectRoot, { except: runId, config: loadConfigOrNull(projectRoot) });
+  // hint, never a failed finalize. A config that cannot be read (corrupt, a
+  // link) is that problem, not "not set": the run is already written, so the
+  // error is reported and nothing is pruned.
+  let config;
+  try {
+    config = loadConfig(projectRoot);
+  } catch (err) {
+    hints.push(`results retention skipped: ${err.message}`);
+    return { result, store, hints };
+  }
+  const retentionHint = autoPruneResults(projectRoot, { except: runId, config });
   if (retentionHint) hints.push(retentionHint);
 
   return { result, store, hints };
-}
-
-function loadConfigOrNull(projectRoot) {
-  try {
-    return configManager.load(projectRoot);
-  } catch (_) {
-    return null;
-  }
 }
 
 function handleResultFinalize({ resultStoreFactory, memoryStoreFactory, projectRoot, validators, cwd = process.cwd() }, opts) {
