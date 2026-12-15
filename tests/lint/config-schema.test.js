@@ -125,14 +125,13 @@ describe('config schema — structural agreement', () => {
     expect(validateAt('telemetry.enabled', 'true')).toMatchObject({ valid: false });
   });
 
-  test('the shipped config fixtures conform once healed', () => {
-    for (const name of ['config.platform-aware.json', 'config.platform-agnostic.json']) {
-      const raw = JSON.parse(fs.readFileSync(path.join(REPO, 'tests', 'fixtures', name), 'utf8'));
-      const healed = normalizeConfig(raw);
-      for (const key of Object.keys(healed)) {
-        const { valid, errors } = validateAt(key, healed[key]);
-        expect({ name, key, valid, errors }).toEqual({ name, key, valid: true, errors: [] });
-      }
+  test('the shipped config fixture conforms once healed', () => {
+    const name = 'config.json';
+    const raw = JSON.parse(fs.readFileSync(path.join(REPO, 'tests', 'fixtures', name), 'utf8'));
+    const healed = normalizeConfig(raw);
+    for (const key of Object.keys(healed)) {
+      const { valid, errors } = validateAt(key, healed[key]);
+      expect({ name, key, valid, errors }).toEqual({ name, key, valid: true, errors: [] });
     }
   });
 

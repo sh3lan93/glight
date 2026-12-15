@@ -126,7 +126,7 @@ describe('glight validate <scenario> is unchanged', () => {
 // `subscenarios/` holds the called file. Since #447 `glight run` replays a
 // call, so neither `validate --strict` nor `run` refuses one.
 describe('a scenario calling a subscenario (#446)', () => {
-  const CONFIG_FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'config.platform-aware.json');
+  const CONFIG_FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'config.json');
   let subs;
   beforeEach(() => {
     const ws = path.join(dir, '.glight');
@@ -271,7 +271,7 @@ describe('a scenario calling a subscenario (#446)', () => {
 // the expanded ids `validate --expanded` showed it, and finalize --scenario
 // checks them against the same expanded tree.
 describe('recording a call by hand, with the expanded ids (#452)', () => {
-  const CONFIG_FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'config.platform-aware.json');
+  const CONFIG_FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'config.json');
   const RUN_ID = 'run_20261206_120000';
   let file;
   beforeEach(() => {
