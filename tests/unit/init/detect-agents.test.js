@@ -9,7 +9,7 @@ const os = require('os');
 const path = require('path');
 
 const { detectAgents, AGENT_MARKERS, AGENT_ENV } = require('../../../src/init/detect-agents');
-const { HOSTS } = require('../../../src/init/host-plan');
+const { HOSTS, SKILL_DEST } = require('../../../src/init/host-plan');
 
 function tmpRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-detect-'));
@@ -29,6 +29,10 @@ function touch(root, rel, { dir = false } = {}) {
 describe('AGENT_MARKERS', () => {
   test('its keys are exactly HOSTS, in HOSTS order', () => {
     expect(Object.keys(AGENT_MARKERS)).toEqual(HOSTS);
+  });
+
+  test("copilot's skills-folder marker is the folder init writes its skills to", () => {
+    expect(AGENT_MARKERS.copilot).toContain(SKILL_DEST.copilot);
   });
 
   test('copilot never uses a bare .github marker', () => {

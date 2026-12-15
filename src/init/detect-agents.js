@@ -13,17 +13,20 @@
 const fs = require('fs');
 const path = require('path');
 
-const { HOSTS } = require('./host-plan');
+const { HOSTS, SKILL_DEST } = require('./host-plan');
 const { ownValue } = require('../util/own-key');
 
 // Keys must equal HOSTS, in HOSTS order (tests/unit/init/detect-agents.test.js).
+// These are files and folders the AGENT itself reads, not where init writes:
+// `.claude` stays a marker wherever glight puts its skills. The one exception
+// is copilot's skills folder, which is both, so it comes from SKILL_DEST.
 // copilot never uses a bare `.github`: nearly every GitHub repository has one,
 // whether or not anyone uses Copilot there.
 const AGENT_MARKERS = Object.freeze({
   claude: Object.freeze(['CLAUDE.md', '.claude']),
   cursor: Object.freeze(['.cursor', '.cursorrules']),
   gemini: Object.freeze(['GEMINI.md', '.gemini']),
-  copilot: Object.freeze([path.join('.github', 'copilot-instructions.md'), path.join('.github', 'skills')]),
+  copilot: Object.freeze([path.join('.github', 'copilot-instructions.md'), SKILL_DEST.copilot]),
   agents: Object.freeze(['AGENTS.md', '.agents']),
 });
 
