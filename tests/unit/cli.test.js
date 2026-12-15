@@ -2364,17 +2364,20 @@ describe('cli handlers', () => {
   });
 
   describe('handleGuide (raw content / fail on unknown)', () => {
-    test('returns raw markdown for a known topic resolving mode from config', () => {
+    // #552: one guide for every workspace; a stale `mode` changes nothing.
+    test('returns the single guide as raw markdown, a stale mode in the config ignored', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-guide-'));
-      handleConfigSet({ projectRoot }, 'mode', 'platform-agnostic');
+      fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
+      fs.writeFileSync(path.join(projectRoot, '.glight', 'config.json'), '{"mode":"platform-aware"}\n');
       const r = handleGuide({ projectRoot }, 'execute');
+      expect(r.raw).toBe(require('../../src/guide/emitter').emitGuide('execute', { projectRoot }));
       expect(r.exitKind).toBe('ok');
       expect(r.raw).toContain('glight');
       expect(r.raw).toContain('press_back');
       expect(r.envelope).toBeUndefined();
     });
 
-    test('defaults to platform-aware when no config present', () => {
+    test('works with no config present', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-guide-'));
       const r = handleGuide({ projectRoot }, 'setup');
       expect(r.exitKind).toBe('ok');
@@ -2387,6 +2390,15 @@ describe('cli handlers', () => {
       expect(r.exitKind).toBe('invalid_input');
       expect(r.envelope.error.kind).toBe('invalid_input');
       expect(r.raw).toBeUndefined();
+    });
+
+    // The topic is checked first, so a config.json that is not JSON is not
+    // reported as an unknown topic.
+    test('a config.json that is not JSON surfaces as itself, not as an unknown topic', () => {
+      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-guide-'));
+      fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
+      fs.writeFileSync(path.join(projectRoot, '.glight', 'config.json'), '{ not json');
+      expect(() => handleGuide({ projectRoot }, 'execute')).toThrow(SyntaxError);
     });
   });
 
@@ -2420,19 +2432,19 @@ describe('cli handlers', () => {
       expect(r.exitKind).toBe('ok');
       const notice = renderStaleNotice([staleClaude]);
       expect(r.raw.startsWith('> **Notice')).toBe(true);
-      expect(r.raw).toBe(notice + guideEmitter.emitGuide('execute', { mode: 'platform-aware', projectRoot }));
+      expect(r.raw).toBe(notice + guideEmitter.emitGuide('execute', { projectRoot }));
     });
 
     test('all hosts current → raw byte-identical to emitGuide', () => {
       const projectRoot = freshRoot();
       const r = handleGuide({ projectRoot, inspect: () => [host('claude'), host('gemini')] }, 'generate');
-      expect(r.raw).toBe(guideEmitter.emitGuide('generate', { mode: 'platform-aware', projectRoot }));
+      expect(r.raw).toBe(guideEmitter.emitGuide('generate', { projectRoot }));
     });
 
     test('nothing installed (real inspector, empty dir) → raw byte-identical to emitGuide', () => {
       const projectRoot = freshRoot();
       const r = handleGuide({ projectRoot }, 'setup');
-      expect(r.raw).toBe(guideEmitter.emitGuide('setup', { mode: 'platform-aware', projectRoot }));
+      expect(r.raw).toBe(guideEmitter.emitGuide('setup', { projectRoot }));
     });
 
     test('inspect throws a filesystem fault (EACCES) → guide still ok, no notice', () => {
@@ -2449,7 +2461,7 @@ describe('cli handlers', () => {
         'execute'
       );
       expect(r.exitKind).toBe('ok');
-      expect(r.raw).toBe(guideEmitter.emitGuide('execute', { mode: 'platform-aware', projectRoot }));
+      expect(r.raw).toBe(guideEmitter.emitGuide('execute', { projectRoot }));
     });
 
     test('a non-fs fault in the inspection propagates — a detector defect must be visible, not silently silence the notice', () => {
@@ -2481,7 +2493,7 @@ describe('cli handlers', () => {
         'generate'
       );
       expect(r.exitKind).toBe('ok');
-      expect(r.raw).toBe(guideEmitter.emitGuide('generate', { mode: 'platform-aware', projectRoot }));
+      expect(r.raw).toBe(guideEmitter.emitGuide('generate', { projectRoot }));
     });
 
     test('unknown topic never inspects', () => {

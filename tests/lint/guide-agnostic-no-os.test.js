@@ -6,9 +6,8 @@ const { allHostsStaleNotice } = require('./stale-notice-fixture');
 const TOPICS = ['generate', 'execute', 'setup'];
 
 // Banned-word style mirrors tests/lint/agnostic-no-platform-words.test.js:
-// case-insensitive, word-boundary anchored. A guide an agnostic agent reads
-// (the agnostic variant, or the single `<topic>.md` that replaces the pair,
-// #555) names no OS and no OS-specific tooling — per-OS facts resolve at
+// case-insensitive, word-boundary anchored. A guide an agent reads (one
+// `<topic>.md` per topic, #555, #552) names no OS and no OS-specific tooling — per-OS facts resolve at
 // runtime via the semantic actions, not in the guide prose. Framework and
 // tool names (Flutter, React Native, Kotlin, Compose, Xcode) are not OS
 // words and are allowed (#555).
@@ -34,11 +33,11 @@ describe('the OS-word matcher', () => {
   });
 });
 
-describe('guide emitter — non-aware guide sources name no OS', () => {
+describe('guide emitter — guide sources name no OS', () => {
   for (const topic of TOPICS) {
-    const sources = guideSources(topic).filter((s) => s.variant !== 'aware');
+    const sources = guideSources(topic);
 
-    it(`${topic} has a non-aware source`, () => {
+    it(`${topic} has one source`, () => {
       expect(sources).toHaveLength(1);
     });
 

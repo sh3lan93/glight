@@ -10,7 +10,6 @@ const { EXIT } = require('../../../src/output/envelope');
 const { guideSources } = require('../../helpers/guide-sources');
 
 const TOPICS = ['generate', 'execute', 'setup'];
-const MODES = ['platform-aware', 'platform-agnostic'];
 
 describe('guide/emitter', () => {
   describe('emitGuide', () => {
@@ -26,7 +25,7 @@ describe('guide/emitter', () => {
       }
     }
 
-    it('defaults mode to platform-aware', () => {
+    it('needs no options', () => {
       expect(emitGuide('setup')).toContain('glight');
     });
 
@@ -46,9 +45,9 @@ describe('guide/emitter', () => {
       }
     });
 
-    it('every non-aware guide source mentions every semantic action', () => {
+    it('every guide source mentions every semantic action', () => {
       for (const topic of TOPICS) {
-        const sources = guideSources(topic).filter((s) => s.variant !== 'aware');
+        const sources = guideSources(topic);
         expect(sources).toHaveLength(1);
         for (const { emit } of sources) {
           const out = emit();
@@ -59,51 +58,38 @@ describe('guide/emitter', () => {
       }
     });
 
-    // #555: a topic moves from `<topic>.aware.md` + `<topic>.agnostic.md` to one
-    // `<topic>.md`, emitted in every mode. Both shapes at once are refused, so a
-    // leftover variant file cannot ship unchecked. Fixtures live in a temp dir,
-    // never in src/.
-    describe('single guide file (#555)', () => {
-      const MARK = { single: 'SINGLE-FIXTURE', aware: 'AWARE-FIXTURE', agnostic: 'AGNOSTIC-FIXTURE' };
+    // #555 moved each topic from `<topic>.aware.md` + `<topic>.agnostic.md` to
+    // one `<topic>.md`; 3.0 removed the mode that chose between them (#552). A
+    // leftover variant file is refused, so it cannot ship unchecked. Fixtures
+    // live in a temp dir, never in src/.
+    describe('single guide file (#555, #552)', () => {
+      const MARK = 'SINGLE-FIXTURE';
       let dir;
 
       beforeEach(() => {
         dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-guide-'));
-        fs.writeFileSync(path.join(dir, 'execute.aware.md'), `${MARK.aware} glight execute\n`);
-        fs.writeFileSync(path.join(dir, 'execute.agnostic.md'), `${MARK.agnostic} glight execute\n`);
+        fs.writeFileSync(path.join(dir, 'execute.md'), `${MARK} glight execute\n`);
       });
 
       afterEach(() => {
         fs.rmSync(dir, { recursive: true, force: true });
       });
 
-      it('without <topic>.md, each mode emits its own variant', () => {
-        expect(emitGuide('execute', { mode: 'platform-aware', contentDir: dir })).toContain(MARK.aware);
-        expect(emitGuide('execute', { mode: 'platform-agnostic', contentDir: dir })).toContain(MARK.agnostic);
-        expect(guideSourceFiles('execute', { contentDir: dir })).toEqual([
-          { variant: 'aware', file: path.join(dir, 'execute.aware.md'), modes: ['platform-aware'] },
-          { variant: 'agnostic', file: path.join(dir, 'execute.agnostic.md'), modes: ['platform-agnostic'] },
-        ]);
+      it('emits <topic>.md, and it is the one source', () => {
+        expect(emitGuide('execute', { contentDir: dir })).toContain(MARK);
+        expect(guideSourceFiles('execute', { contentDir: dir })).toEqual([{ file: path.join(dir, 'execute.md') }]);
       });
 
-      it('with <topic>.md, both modes emit it', () => {
-        fs.rmSync(path.join(dir, 'execute.aware.md'));
-        fs.rmSync(path.join(dir, 'execute.agnostic.md'));
-        fs.writeFileSync(path.join(dir, 'execute.md'), `${MARK.single} glight execute\n`);
-        for (const mode of MODES) {
-          expect(emitGuide('execute', { mode, contentDir: dir })).toContain(MARK.single);
-        }
-        expect(guideSourceFiles('execute', { contentDir: dir })).toEqual([
-          { variant: 'single', file: path.join(dir, 'execute.md'), modes: ['platform-agnostic', 'platform-aware'] },
-        ]);
+      it('a mode passed by an old caller changes nothing', () => {
+        expect(emitGuide('execute', { mode: 'platform-aware', contentDir: dir })).toBe(
+          emitGuide('execute', { contentDir: dir })
+        );
       });
 
       it.each(['execute.aware.md', 'execute.agnostic.md'])('refuses <topic>.md next to a leftover %s', (leftover) => {
-        const other = leftover === 'execute.aware.md' ? 'execute.agnostic.md' : 'execute.aware.md';
-        fs.rmSync(path.join(dir, other));
-        fs.writeFileSync(path.join(dir, 'execute.md'), `${MARK.single} glight execute\n`);
-        expect(() => guideSourceFiles('execute', { contentDir: dir })).toThrow(`execute.md exists, so delete ${leftover}`);
-        expect(() => emitGuide('execute', { mode: 'platform-agnostic', contentDir: dir })).toThrow(/so delete/);
+        fs.writeFileSync(path.join(dir, leftover), 'LEFTOVER glight execute\n');
+        expect(() => guideSourceFiles('execute', { contentDir: dir })).toThrow(`is one execute.md, so delete ${leftover}`);
+        expect(() => emitGuide('execute', { contentDir: dir })).toThrow(/so delete/);
       });
 
       it('defaults to the shipped content directory', () => {
@@ -117,7 +103,7 @@ describe('guide/emitter', () => {
     });
 
     it.each(['nope', 'constructor', '__proto__', 'toString'])('throws on an unknown topic %j', (topic) => {
-      expect(() => emitGuide(topic, { mode: 'platform-aware' })).toThrow(/unknown guide topic/);
+      expect(() => emitGuide(topic)).toThrow(/unknown guide topic/);
     });
   });
 

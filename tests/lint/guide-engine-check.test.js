@@ -36,7 +36,7 @@ const recheckText = (section) => section.split(SWITCH_BLOCK)[1].trim().split('. 
 
 describe('setup guide — check the element list before switching the engine', () => {
   it('is checked on the single setup guide', () => {
-    expect(SOURCES.map((s) => s.variant)).toEqual(['single']);
+    expect(SOURCES.map((s) => s.name)).toEqual(['setup.md']);
   });
 
   for (const source of SOURCES) {

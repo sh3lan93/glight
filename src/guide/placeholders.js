@@ -122,7 +122,7 @@ function renderValue(value, spec) {
   return out;
 }
 
-// interpolate(template, { projectRoot, mode })
+// interpolate(template, { projectRoot })
 // Replaces every {{token}} in `template`. Known placeholders resolve from config
 // (per PLACEHOLDER_KEYS); known-but-unset and entirely unknown tokens both fall
 // back to FALLBACK, so the returned string never contains `{{`.
@@ -132,10 +132,7 @@ function renderValue(value, spec) {
 // So when the template has a `.` right after the token and the configured value
 // already ends with `.`, `?` or `!`, that template `.` is consumed (#424).
 // Fallback text never consumes it.
-function interpolate(template, { projectRoot, mode } = {}) {
-  // `mode` is accepted for symmetry with emitGuide and future per-mode tweaks;
-  // resolution today is mode-agnostic (the candidate-key probing covers both).
-  void mode;
+function interpolate(template, { projectRoot } = {}) {
   return String(template).replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}(\.?)/g, (_, name, period) => {
     const spec = ownValue(PLACEHOLDER_KEYS, name);
     const rendered = spec ? renderValue(firstDefined(projectRoot, spec.keys), spec) : undefined;

@@ -1,8 +1,9 @@
 'use strict';
 
-// The generate topic ships one guide, `generate.md`, emitted in both modes
-// (#548). It is the old agnostic guide plus the patterns section the aware
-// guide alone carried, rewritten so it names no OS.
+// The generate topic ships one guide, `generate.md` (#548; 3.0 removed the
+// modes that once chose between two, #552). It is the old agnostic guide plus
+// the patterns section the aware guide alone carried, rewritten so it names no
+// OS.
 
 const fs = require('fs');
 const os = require('os');
@@ -23,7 +24,6 @@ function tmpProject(config) {
 }
 
 const MCP_TOOL = /\bmobile_[a-z_]+/;
-const MODES = ['platform-aware', 'platform-agnostic'];
 
 const section = (out, heading) => requireSection(out, heading, 'generate.md');
 
@@ -32,16 +32,12 @@ describe('generate guide — one file', () => {
     const files = guideSourceFiles('generate').map((s) => path.basename(s.file));
     expect(files).toEqual(['generate.md']);
   });
-
-  it('emits the same text in both modes', () => {
-    expect(emitGuide('generate', { mode: 'platform-aware' })).toBe(emitGuide('generate', { mode: 'platform-agnostic' }));
-  });
 });
 
 describe('generate guide — content', () => {
   let out;
   beforeAll(() => {
-    out = emitGuide('generate', { mode: 'platform-agnostic' });
+    out = emitGuide('generate');
   });
 
   it('is titled without a mode', () => {
@@ -163,7 +159,6 @@ describe('generate guide — content', () => {
 describe('generate guide — project context', () => {
   it('fills framework, app package, architecture, platform details, build system and environments from config', () => {
     const root = tmpProject({
-      mode: 'platform-agnostic',
       project_name: 'PaymentsApp',
       framework: 'flutter',
       android_package: 'com.acme.payments',
@@ -172,17 +167,15 @@ describe('generate guide — project context', () => {
       build_system: 'Gradle and CocoaPods',
       environments: ['staging', 'production'],
     });
-    for (const mode of MODES) {
-      const ctx = section(emitGuide('generate', { mode, projectRoot: root }), '## Project Context');
-      expect(ctx).toContain('PaymentsApp');
-      expect(ctx).toContain('**Framework:** flutter');
-      expect(ctx).toContain('**App Package:** com.acme.payments');
-      expect(ctx).toContain('**Architecture:** Clean architecture with BLoC');
-      expect(ctx).toContain('**Platform details:** Phones only, portrait');
-      expect(ctx).toContain('**Build System:** Gradle and CocoaPods');
-      expect(ctx).toContain('**Environments:** staging, production');
-      expect(ctx).not.toContain('{{');
-    }
+    const ctx = section(emitGuide('generate', { projectRoot: root }), '## Project Context');
+    expect(ctx).toContain('PaymentsApp');
+    expect(ctx).toContain('**Framework:** flutter');
+    expect(ctx).toContain('**App Package:** com.acme.payments');
+    expect(ctx).toContain('**Architecture:** Clean architecture with BLoC');
+    expect(ctx).toContain('**Platform details:** Phones only, portrait');
+    expect(ctx).toContain('**Build System:** Gradle and CocoaPods');
+    expect(ctx).toContain('**Environments:** staging, production');
+    expect(ctx).not.toContain('{{');
   });
 });
 
@@ -191,22 +184,18 @@ describe('generate guide — pre-flight uninstall names the app identifier per d
   // must not bake in whichever one {{app_package}} resolves first.
   it('points at both config keys and not at one resolved id', () => {
     const root = tmpProject({ android_package: 'com.acme.droid', ios_bundle_id: 'com.acme.apple' });
-    for (const mode of MODES) {
-      const preflight = section(emitGuide('generate', { mode, projectRoot: root }), '### 1. Pre-flight');
-      const line = preflight.split('\n').find((l) => l.includes('glight uninstall'));
-      expect(line).toContain('`android_package` / `ios_bundle_id`');
-      expect(line).not.toContain('com.acme.droid');
-      expect(line).not.toContain('com.acme.apple');
-    }
+    const preflight = section(emitGuide('generate', { projectRoot: root }), '### 1. Pre-flight');
+    const line = preflight.split('\n').find((l) => l.includes('glight uninstall'));
+    expect(line).toContain('`android_package` / `ios_bundle_id`');
+    expect(line).not.toContain('com.acme.droid');
+    expect(line).not.toContain('com.acme.apple');
   });
 });
 
 describe('generate guide — hidden workspace', () => {
-  for (const mode of MODES) {
-    it(`${mode} names .glight/ and never the bare name`, () => {
-      const out = emitGuide('generate', { mode });
-      expect(out).toContain('.glight/scenarios/');
-      expect(out).not.toMatch(/(^|[^.\w])mobile-automator\//m);
-    });
-  }
+  it('names .glight/ and never the bare name', () => {
+    const out = emitGuide('generate');
+    expect(out).toContain('.glight/scenarios/');
+    expect(out).not.toMatch(/(^|[^.\w])mobile-automator\//m);
+  });
 });

@@ -25,20 +25,15 @@ const MCP_TOOL = /\bmobile_[a-z_]+/;
 const SOURCE = path.resolve(__dirname, '../../../src/guide/content/execute.md');
 const { guideSources } = require('../../helpers/guide-sources');
 
-// #549: one execute guide, emitted the same in every mode. It starts from the
-// former agnostic guide and takes in the aware-only pre-checks, OS-free.
+// #549: one execute guide. It starts from the former agnostic guide and takes
+// in the aware-only pre-checks, OS-free. 3.0 removed modes (#552).
 describe('execute guide — one source', () => {
   it('is a single file, and the variant files are gone', () => {
     const sources = guideSources('execute');
-    expect(sources.map((s) => [s.name, s.variant])).toEqual([['execute.md', 'single']]);
+    expect(sources.map((s) => s.name)).toEqual(['execute.md']);
     const dir = path.dirname(SOURCE);
     expect(fs.existsSync(path.join(dir, 'execute.aware.md'))).toBe(false);
     expect(fs.existsSync(path.join(dir, 'execute.agnostic.md'))).toBe(false);
-  });
-
-  it('emits the same guide in both modes', () => {
-    expect(emitGuide('execute', { mode: 'platform-aware' }))
-      .toBe(emitGuide('execute', { mode: 'platform-agnostic' }));
   });
 });
 
@@ -46,7 +41,7 @@ describe('guide emitter — real execute content', () => {
   let out;
   let raw;
   beforeAll(() => {
-    out = emitGuide('execute', { mode: 'platform-agnostic' });
+    out = emitGuide('execute');
     raw = fs.readFileSync(SOURCE, 'utf8');
   });
 
@@ -197,7 +192,7 @@ describe('guide emitter — real execute content', () => {
       framework: 'flutter',
       android_package: 'com.acme.payments',
     });
-    const withCfg = emitGuide('execute', { mode: 'platform-agnostic', projectRoot: root });
+    const withCfg = emitGuide('execute', { projectRoot: root });
     expect(withCfg).toContain('**Project:** PaymentsApp');
     expect(withCfg).toContain('- **Framework:** flutter');
     expect(withCfg).toContain('- **App identifier:** com.acme.payments');
@@ -211,7 +206,7 @@ describe('guide emitter — real execute content', () => {
       android_package: 'com.acme.payments',
       ios_bundle_id: 'com.acme.payments.ios',
     });
-    const withCfg = emitGuide('execute', { mode: 'platform-agnostic', projectRoot: root });
+    const withCfg = emitGuide('execute', { projectRoot: root });
     const line = withCfg.split('\n').find((l) => l.startsWith('- **App identifier:**'));
     expect(line).toContain('`android_package` / `ios_bundle_id`');
     expect(line).toMatch(/connected device's platform/);
@@ -224,19 +219,15 @@ describe('guide emitter — real execute content', () => {
 
 describe('execute guide — hidden workspace', () => {
   const BARE = /(^|[^.\w])mobile-automator\//m;
-  for (const mode of ['platform-aware', 'platform-agnostic']) {
-    describe(mode, () => {
-      const out = emitGuide('execute', { mode });
-      it('names the workspace as .glight/ and never the bare name', () => {
-        expect(out).toContain('.glight/scenarios/');
-        expect(out).not.toMatch(BARE);
-      });
-      it('tells the agent to list the scenarios directory directly', () => {
-        expect(out).toMatch(/list `?\.glight\/scenarios\/`? directly/i);
-        expect(out).toMatch(/hidden/i);
-      });
-    });
-  }
+  const out = emitGuide('execute');
+  it('names the workspace as .glight/ and never the bare name', () => {
+    expect(out).toContain('.glight/scenarios/');
+    expect(out).not.toMatch(BARE);
+  });
+  it('tells the agent to list the scenarios directory directly', () => {
+    expect(out).toMatch(/list `?\.glight\/scenarios\/`? directly/i);
+    expect(out).toMatch(/hidden/i);
+  });
 });
 
 // Graduation (#284): the guide starts with the unattended runner and falls
@@ -250,104 +241,92 @@ describe('execute guide — starts with glight run', () => {
     '### 5. Validate Assertions (27 types)',
     '### 6. Generate the Result Report',
   ];
-  for (const mode of ['platform-aware', 'platform-agnostic']) {
-    describe(mode, () => {
-      const out = emitGuide('execute', { mode });
+  const out = emitGuide('execute');
 
-      it('names glight run and needs_agent', () => {
-        expect(out).toMatch(/glight run/);
-        expect(out).toMatch(/needs_agent/);
-      });
+  it('names glight run and needs_agent', () => {
+    expect(out).toMatch(/glight run/);
+    expect(out).toMatch(/needs_agent/);
+  });
 
-      it('carries the numbered sections, in order', () => {
-        const at = HEADINGS.map((h) => out.indexOf(`\n${h}\n`));
-        expect(at.every((i) => i > -1)).toBe(true);
-        expect([...at].sort((a, b) => a - b)).toEqual(at);
-      });
+  it('carries the numbered sections, in order', () => {
+    const at = HEADINGS.map((h) => out.indexOf(`\n${h}\n`));
+    expect(at.every((i) => i > -1)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
 
-      it('numbers no other section 1-6', () => {
-        const numbered = out.split('\n').filter((l) => /^### [1-6]\. /.test(l));
-        expect(numbered).toEqual(HEADINGS);
-      });
+  it('numbers no other section 1-6', () => {
+    const numbered = out.split('\n').filter((l) => /^### [1-6]\. /.test(l));
+    expect(numbered).toEqual(HEADINGS);
+  });
 
-      it('runs with the exported run id and offers the JUnit report', () => {
-        expect(out).toContain('glight run <scenario path> --run-id $GLIGHT_RUN_ID');
-        expect(out).toContain('--junit <path>');
-      });
+  it('runs with the exported run id and offers the JUnit report', () => {
+    expect(out).toContain('glight run <scenario path> --run-id $GLIGHT_RUN_ID');
+    expect(out).toContain('--junit <path>');
+  });
 
-      it('branches on the outcomes by their real names and exit codes', () => {
-        const start = out.indexOf('### 2. Replay with glight run');
-        const section = out.slice(start, out.indexOf('### 3. Handle needs_agent'));
-        // The codes and the data keys are the runner's own (EXIT,
-        // RUN_DATA_KEYS), never restated here: a renumbered exit or a new
-        // key turns the guide red instead of leaving it stale.
-        expect(section).toContain(`exit code \`${EXIT.OK}\``);
-        expect(section).toMatch(new RegExp(`\`test_failed\`[^\\n]*\`${EXIT.TEST_FAILED}\``));
-        expect(section).toMatch(new RegExp(`\`incomplete\`[^\\n]*\`${EXIT.INCOMPLETE}\``));
-        expect(section).toContain(RUN_DATA_KEYS.map((k) => `\`${k}\``).join(', '));
-      });
+  it('branches on the outcomes by their real names and exit codes', () => {
+    const start = out.indexOf('### 2. Replay with glight run');
+    const section = out.slice(start, out.indexOf('### 3. Handle needs_agent'));
+    // The codes and the data keys are the runner's own (EXIT,
+    // RUN_DATA_KEYS), never restated here: a renumbered exit or a new
+    // key turns the guide red instead of leaving it stale.
+    expect(section).toContain(`exit code \`${EXIT.OK}\``);
+    expect(section).toMatch(new RegExp(`\`test_failed\`[^\\n]*\`${EXIT.TEST_FAILED}\``));
+    expect(section).toMatch(new RegExp(`\`incomplete\`[^\\n]*\`${EXIT.INCOMPLETE}\``));
+    expect(section).toContain(RUN_DATA_KEYS.map((k) => `\`${k}\``).join(', '));
+  });
 
-      // #387: the engine did not answer, so the app was not judged.
-      it('treats an engine timeout as no verdict, told apart by error.kind', () => {
-        const section = out.slice(out.indexOf('### 2. Replay with glight run'), out.indexOf('### 3. Handle needs_agent'));
-        const bullet = section.split('\n').find((l) => l.startsWith('- **`timeout`**'));
-        expect(bullet).toBeDefined();
-        expect(bullet).toContain('`error.kind: "timeout"`');
-        expect(bullet).toContain(`exit code \`${exitCodeFor('timeout')}\``);
-        expect(bullet).toMatch(/not a verdict/);
-        expect(bullet).toMatch(/new run id/);
-        expect(bullet).toContain('GLIGHT_TIMEOUT_SCALE');
-        expect(section).toMatch(/`data\.status` is `failed` or `error`[^\n]*read `error\.kind` first/);
-      });
+  // #387: the engine did not answer, so the app was not judged.
+  it('treats an engine timeout as no verdict, told apart by error.kind', () => {
+    const section = out.slice(out.indexOf('### 2. Replay with glight run'), out.indexOf('### 3. Handle needs_agent'));
+    const bullet = section.split('\n').find((l) => l.startsWith('- **`timeout`**'));
+    expect(bullet).toBeDefined();
+    expect(bullet).toContain('`error.kind: "timeout"`');
+    expect(bullet).toContain(`exit code \`${exitCodeFor('timeout')}\``);
+    expect(bullet).toMatch(/not a verdict/);
+    expect(bullet).toMatch(/new run id/);
+    expect(bullet).toContain('GLIGHT_TIMEOUT_SCALE');
+    expect(section).toMatch(/`data\.status` is `failed` or `error`[^\n]*read `error\.kind` first/);
+  });
 
-      it('completes an incomplete run with the hinted commands', () => {
-        const start = out.indexOf('### 3. Handle needs_agent');
-        const section = out.slice(start, out.indexOf('### 4. Manual per-step replay'));
-        expect(section).toContain('data.pending');
-        expect(section).toContain('--judge agent');
-        expect(section).toMatch(/glight result finalize[^\n]*--scenario/);
-      });
+  it('completes an incomplete run with the hinted commands', () => {
+    const start = out.indexOf('### 3. Handle needs_agent');
+    const section = out.slice(start, out.indexOf('### 4. Manual per-step replay'));
+    expect(section).toContain('data.pending');
+    expect(section).toContain('--judge agent');
+    expect(section).toMatch(/glight result finalize[^\n]*--scenario/);
+  });
 
-      // #329: a pending step is finished in the SAME run — add-step replaces
-      // its needs_agent record — never by a replay under a new run id.
-      it('finishes a pending step in the same run with add-step', () => {
-        const start = out.indexOf('**A pending step.**');
-        expect(start).toBeGreaterThan(-1);
-        const section = out.slice(start, out.indexOf('### 4. Manual per-step replay'));
-        expect(section).toContain('glight result add-step --run-id <run id> --step-id <step_id> --status <pass|fail|skipped>');
-        // A condition the runner could not evaluate may not hold (#329 review).
-        expect(section).toMatch(/does not hold[^\n]*`skipped`[^\n]*assertions/);
-        // A pending sub-step leaves its parent pending: record the parent.
-        expect(section).toMatch(/sub-step[^\n]*record the parent/);
-        expect(section).toMatch(/replaces the pending one in place/);
-        expect(section).toMatch(/every later step/);
-        expect(section).toMatch(/glight result finalize[^\n]*--scenario/);
-        expect(section).not.toMatch(/new run id|new `GLIGHT_RUN_ID`/);
-      });
+  // #329: a pending step is finished in the SAME run — add-step replaces
+  // its needs_agent record — never by a replay under a new run id.
+  it('finishes a pending step in the same run with add-step', () => {
+    const start = out.indexOf('**A pending step.**');
+    expect(start).toBeGreaterThan(-1);
+    const section = out.slice(start, out.indexOf('### 4. Manual per-step replay'));
+    expect(section).toContain('glight result add-step --run-id <run id> --step-id <step_id> --status <pass|fail|skipped>');
+    // A condition the runner could not evaluate may not hold (#329 review).
+    expect(section).toMatch(/does not hold[^\n]*`skipped`[^\n]*assertions/);
+    // A pending sub-step leaves its parent pending: record the parent.
+    expect(section).toMatch(/sub-step[^\n]*record the parent/);
+    expect(section).toMatch(/replaces the pending one in place/);
+    expect(section).toMatch(/every later step/);
+    expect(section).toMatch(/glight result finalize[^\n]*--scenario/);
+    expect(section).not.toMatch(/new run id|new `GLIGHT_RUN_ID`/);
+  });
 
-      it('keeps the per-step recipe as the fallback', () => {
-        const section = out.slice(out.indexOf('### 4. Manual per-step replay'), out.indexOf('### 5. Validate Assertions'));
-        expect(section).toContain('glight tap --at <x,y>');
-        expect(section).toContain('#### When a step fails, find out whether the app is still alive');
-        expect(section).toContain('#### When the element list looks wrong, check the engine');
-      });
+  it('keeps the per-step recipe as the fallback', () => {
+    const section = out.slice(out.indexOf('### 4. Manual per-step replay'), out.indexOf('### 5. Validate Assertions'));
+    expect(section).toContain('glight tap --at <x,y>');
+    expect(section).toContain('#### When a step fails, find out whether the app is still alive');
+    expect(section).toContain('#### When the element list looks wrong, check the engine');
+  });
 
-      it('prefers the runner and forbids re-judging its verdicts', () => {
-        const boundaries = out.slice(out.indexOf('## Operational Boundaries'));
-        expect(boundaries).toMatch(/Prefer `glight run`/);
-        expect(boundaries).toMatch(/re-judge/i);
-        expect(out).toMatch(/one `glight run` per scenario file/i);
-      });
-    });
-  }
-});
-
-it('both guides list the same outcomes in the same words', () => {
-  const outcomes = (mode) => {
-    const out = emitGuide('execute', { mode });
-    return out.slice(out.indexOf('- **Passed**'), out.indexOf('### 3. Handle needs_agent'));
-  };
-  expect(outcomes('platform-aware')).toBe(outcomes('platform-agnostic'));
+  it('prefers the runner and forbids re-judging its verdicts', () => {
+    const boundaries = out.slice(out.indexOf('## Operational Boundaries'));
+    expect(boundaries).toMatch(/Prefer `glight run`/);
+    expect(boundaries).toMatch(/re-judge/i);
+    expect(out).toMatch(/one `glight run` per scenario file/i);
+  });
 });
 
 describe('execute invariants — start with glight run', () => {

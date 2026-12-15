@@ -1486,21 +1486,19 @@ async function handleTelemetryFlush({ projectRoot, env = process.env, flusher })
 // integration files can't be read" simply yields no notice, while any other
 // failure escapes to the envelope boundary — a defect in the inspection must
 // be visible, not silently disable the notice forever.
-function handleGuide(
-  { projectRoot, emitter = guideEmitter, config = configManager, inspect = inspectHosts },
-  topic
-) {
-  const cfg = config.load(projectRoot);
-  const mode = config.resolveMode(cfg);
-  let raw;
-  try {
-    raw = emitter.emitGuide(topic, { mode, projectRoot });
-  } catch (err) {
+//
+// Every workspace gets the same guide since 3.0 (#552): no mode is read. The
+// topic is checked before emitting, so a failure while emitting (a config.json
+// that is not JSON, read for a placeholder) reaches the envelope boundary
+// as itself, not as an unknown topic.
+function handleGuide({ projectRoot, emitter = guideEmitter, inspect = inspectHosts }, topic) {
+  if (!ownValue(emitter.TOPICS, topic)) {
     return {
       envelope: fail('invalid_input', `unknown guide topic "${topic}"`, 'Topics: generate, execute, setup.'),
       exitKind: 'invalid_input',
     };
   }
+  let raw = emitter.emitGuide(topic, { projectRoot });
   let stale;
   try {
     stale = inspect(projectRoot).filter((h) => h.stale);

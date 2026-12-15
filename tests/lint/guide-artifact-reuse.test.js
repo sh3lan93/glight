@@ -32,7 +32,7 @@ function preflightSection(out) {
 
 describe('guide emitter — pre-flight reuses a prebuilt artifact', () => {
   for (const topic of TOPICS) {
-    for (const { name, variant, emit } of guideSources(topic)) {
+    for (const { name, emit } of guideSources(topic)) {
       it(`${name} offers the install branch in pre-flight`, () => {
         const preflight = preflightSection(emit());
         expect(preflight).toContain('**App under test.**');
@@ -40,29 +40,19 @@ describe('guide emitter — pre-flight reuses a prebuilt artifact', () => {
         expect(preflight).toContain('glight uninstall');
       });
 
-      if (variant === 'aware') {
-        it(`${name} keeps the build fallback when no artifact is named`, () => {
-          const preflight = preflightSection(emit());
-          expect(preflight).toContain('build and install with');
-          expect(preflight).toContain('ask whether to rebuild');
-        });
-      }
+      it(`${name} never builds`, () => {
+        const preflight = preflightSection(emit());
+        expect(preflight).toContain('never builds');
+      });
 
-      if (variant !== 'aware') {
-        it(`${name} never builds`, () => {
-          const preflight = preflightSection(emit());
-          expect(preflight).toContain('never builds');
-        });
-
-        // #548: the generate guide once carried the aware build fallback; the
-        // one guide never builds, so no build wording may come back.
-        it(`${name} offers no build fallback`, () => {
-          const preflight = preflightSection(emit());
-          for (const phrase of ['build and install with', 'rebuild', 'Build Command', 'build_command']) {
-            expect({ phrase, found: preflight.includes(phrase) }).toEqual({ phrase, found: false });
-          }
-        });
-      }
+      // #548: the generate guide once carried the aware build fallback; the
+      // one guide never builds, so no build wording may come back.
+      it(`${name} offers no build fallback`, () => {
+        const preflight = preflightSection(emit());
+        for (const phrase of ['build and install with', 'rebuild', 'Build Command', 'build_command']) {
+          expect({ phrase, found: preflight.includes(phrase) }).toEqual({ phrase, found: false });
+        }
+      });
 
       if (topic === 'execute') {
         // A broken scenario must stop the run before the device is touched, so
