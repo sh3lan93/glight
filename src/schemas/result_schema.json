@@ -312,8 +312,7 @@
               "sha256": { "type": "string", "description": "Hex SHA-256 of the subscenario as loaded: its file's bytes, covering every subscenario it reaches in turn" }
             }
           }
-        },
-        "mode": { "type": ["string", "null"], "description": "Workspace mode (platform-aware | platform-agnostic)" }
+        }
       }
     },
     "tags": {

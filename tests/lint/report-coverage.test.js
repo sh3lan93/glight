@@ -67,7 +67,6 @@ const RENDERERS = {
         device_id: 'provenance; device_model and api_level are already suite properties',
         scenario_sha256: 'provenance; scenario_path is rendered as the file attribute',
         subscenarios: 'provenance; scenario_path is rendered as the file attribute',
-        mode: 'provenance; the report shows outcomes and the scenario file',
       },
     },
   },

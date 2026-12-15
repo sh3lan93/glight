@@ -121,6 +121,7 @@ const ALLOWLIST = [
       'tests/fixtures/config_schema_v1.json',
       'tests/fixtures/result_schema_v1.json',
       'tests/fixtures/result_schema_v2.0.json',
+      'tests/fixtures/result_schema_v3.json',
       'tests/fixtures/scenario_schema_v2.0.json',
       'tests/fixtures/scenario_schema_v2.1.json',
       'tests/fixtures/scenario_schema_v2.2.json',
