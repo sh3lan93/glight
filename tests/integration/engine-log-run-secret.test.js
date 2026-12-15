@@ -23,7 +23,7 @@ jest.setTimeout(30000);
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'mcp-fixture-server.js');
-const CONFIG_FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'config.platform-aware.json');
+const CONFIG_FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'config.json');
 const SECRET = 'hunter2-deep-link-token';
 
 const SCENARIO = {

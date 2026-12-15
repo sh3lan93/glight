@@ -22,7 +22,7 @@ const { replay } = require('../../helpers/replay');
 const { makeFakeBridge, makeFakeClock, el } = require('../../helpers/fake-bridge');
 
 const RUN_ID = 'run_20261205_120000';
-const CONFIG_FIXTURE = path.join(__dirname, '..', '..', 'fixtures', 'config.platform-aware.json');
+const CONFIG_FIXTURE = path.join(__dirname, '..', '..', 'fixtures', 'config.json');
 const validators = createValidators();
 
 let root;

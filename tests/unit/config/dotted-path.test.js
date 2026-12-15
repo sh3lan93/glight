@@ -1,6 +1,6 @@
 'use strict';
 
-const { getPath, setPath, deletePath } = require('../../../src/config/dotted-path');
+const { getPath, setPath, deletePath, hasPath } = require('../../../src/config/dotted-path');
 const { ForbiddenSegmentError } = require('../../../src/util/own-key');
 
 // #342: the walker reads and writes own properties only, so an inherited
@@ -120,5 +120,25 @@ describe('deletePath', () => {
 
   it.each(['__proto__', 'a.__proto__', 'constructor.prototype'])('refuses %s', (key) => {
     expect(() => deletePath({ a: {} }, key)).toThrow(ForbiddenSegmentError);
+  });
+});
+
+// #553: presence for the stale-key detector, by the same walk deletePath takes.
+describe('hasPath', () => {
+  it('is true for an own key, whatever its value', () => {
+    expect(hasPath({ platform: null }, 'platform')).toBe(true);
+    expect(hasPath({ knowledge: { build_command: '' } }, 'knowledge.build_command')).toBe(true);
+    expect(hasPath({ knowledge: { x: undefined } }, 'knowledge.x')).toBe(true);
+  });
+
+  it('is false for an absent key, an inherited name or a non-object intermediate', () => {
+    expect(hasPath({}, 'platform')).toBe(false);
+    expect(hasPath({ knowledge: 'text' }, 'knowledge.build_command')).toBe(false);
+    expect(hasPath({ knowledge: Object.create({ build_command: 'x' }) }, 'knowledge.build_command')).toBe(false);
+    expect(hasPath({}, 'toString')).toBe(false);
+  });
+
+  it('still refuses a prototype segment', () => {
+    expect(() => hasPath({}, 'knowledge.__proto__')).toThrow(ForbiddenSegmentError);
   });
 });

@@ -150,7 +150,7 @@ describe('doctorReport: 1.x leftovers (#489)', () => {
     const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-doctor-')));
     const root = path.join(base, 'project');
     fs.mkdirSync(path.join(root, '.git'), { recursive: true });
-    if (workspace) write(root, `${workspace}/config.json`, '{"platform":"android"}\n');
+    if (workspace) write(root, `${workspace}/config.json`, '{"framework":"flutter"}\n');
     return root;
   }
 
@@ -411,7 +411,7 @@ describe('doctorReport: stale config keys (#552)', () => {
   const staleCheck = (envelope) => envelope.data.checks.find((c) => c.name === 'stale_config_keys');
 
   test('a config that still has `mode` warns, names the unset command, and the verb stays ok', () => {
-    const { envelope, exitKind } = doctor(project('{"mode":"platform-aware","platform":"android"}\n'));
+    const { envelope, exitKind } = doctor(project('{"mode":"platform-aware","framework":"flutter"}\n'));
 
     expect(exitKind).toBe('ok');
     expect(envelope.ok).toBe(true);
@@ -428,8 +428,32 @@ describe('doctorReport: stale config keys (#552)', () => {
     expect(envelope.data.checks.filter((x) => x.status === 'warn').map((x) => x.name)).toEqual(['stale_config_keys']);
   });
 
-  test('a config without `mode` passes, with nothing found and no fix', () => {
-    const { envelope } = doctor(project('{"platform":"android"}\n'));
+  // #553: the keys only the removed platform-aware guides read.
+  test('a config with every stale key gives one warning naming each, and the verb stays ok', () => {
+    const cfg = {
+      mode: 'platform-aware',
+      platform: 'android',
+      build_command: 'make',
+      automation_extras: 'x',
+      knowledge: { build_command: 'make', automation_extras: 'x', architecture: 'mvvm' },
+    };
+    const { envelope, exitKind } = doctor(project(`${JSON.stringify(cfg)}\n`));
+
+    expect(exitKind).toBe('ok');
+    expect(envelope.ok).toBe(true);
+    const keys = ['mode', 'build_command', 'automation_extras', 'platform', 'knowledge.build_command', 'knowledge.automation_extras'];
+    const c = staleCheck(envelope);
+    expect(c.status).toBe('warn');
+    expect(c.found).toEqual(keys);
+    for (const key of keys) {
+      expect(c.message).toContain(key);
+      expect(c.fix).toContain(`\`glight config unset ${key}\``);
+    }
+    expect(envelope.data.checks.filter((x) => x.status === 'warn').map((x) => x.name)).toEqual(['stale_config_keys']);
+  });
+
+  test('a config without a stale key passes, with nothing found and no fix', () => {
+    const { envelope } = doctor(project('{"framework":"flutter","engine":"mobilecli"}\n'));
     expect(staleCheck(envelope)).toEqual({
       name: 'stale_config_keys',
       status: 'pass',

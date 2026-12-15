@@ -19,9 +19,8 @@ const { fencedBlocks } = require('./markdown');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
-// The config fixtures the examples are validated under: one guide, checked
-// in a workspace set up with each.
-const CONFIGS = ['platform-aware', 'platform-agnostic'];
+// The config fixture the examples are validated under.
+const CONFIG_FIXTURE = path.join(REPO_ROOT, 'tests', 'fixtures', 'config.json');
 
 // The scenario example reads its password from LOGIN_PASSWORD (#535); the
 // CLI runs without it, so validate lists it in env_missing.
@@ -70,14 +69,14 @@ describe.each(SUBSCENARIO_DOCS)('%s: example assertions', (rel) => {
   });
 });
 
-describe.each(CONFIGS)('generate guide (config.%s.json): the subscenario examples validate', (config) => {
+describe('generate guide (tests/fixtures/config.json): the subscenario examples validate', () => {
   let dir;
   beforeEach(() => {
     dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-guide-sub-')));
     const ws = path.join(dir, '.glight');
     fs.mkdirSync(path.join(ws, 'subscenarios'), { recursive: true });
     fs.mkdirSync(path.join(ws, 'scenarios'), { recursive: true });
-    fs.copyFileSync(path.join(REPO_ROOT, 'tests', 'fixtures', `config.${config}.json`), path.join(ws, 'config.json'));
+    fs.copyFileSync(CONFIG_FIXTURE, path.join(ws, 'config.json'));
   });
   afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true });

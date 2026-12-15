@@ -33,13 +33,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `mode_changed`. The CLI-surface guard now compares against
   `tests/fixtures/cli_surface_v3.json`, which is the 2.x surface without
   `setup --mode`.
+- **The config keys only the platform-aware guides read**
+  ([#553](https://github.com/sh3lan93/glight/issues/553), part of
+  [#546](https://github.com/sh3lan93/glight/issues/546)). `platform`,
+  `build_command` and `automation_extras`, and their nested forms
+  `knowledge.build_command` and `knowledge.automation_extras`, leave the
+  config schema, and the guide placeholders `{{build_command}}` and
+  `{{automation_extras}}` are gone. `{{platform_details}}` no longer falls
+  back to `platform`: set `platform_details` instead. A config that still has
+  any of these keys keeps working: it still validates and the keys are
+  ignored. To upgrade, run `glight doctor`, which names each one, and remove
+  it with `glight config unset <key>` (for example
+  `glight config unset knowledge.build_command`). The config additive guard
+  now compares against `tests/fixtures/config_schema_v3.json`.
 
 ### ✨ Added
 
 - **`glight doctor` reports stale config keys**
   ([#552](https://github.com/sh3lan93/glight/issues/552)). A new
   `stale_config_keys` check in `data.checks[]` warns when `config.json`
-  still has a key this version no longer reads (today `mode`), lists the
+  still has a key this version no longer reads (`mode`, and since #553
+  `platform`, `build_command`, `automation_extras`,
+  `knowledge.build_command` and `knowledge.automation_extras`), lists the
   keys in `found` and names `glight config unset <key>` as the fix. Like the
   1.x leftover checks it never fails the verb: doctor stays `ok` and the
   warning joins the hint.

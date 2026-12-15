@@ -28,7 +28,7 @@ const SIZE = { width: 1280, height: 2856 };
 const SCENARIOS = path.join(__dirname, '..', '..', '..', 'sample-app', 'scenarios');
 const SUBSCENARIOS = path.join(SCENARIOS, 'subscenarios');
 const GOLDEN_DIR = path.join(SCENARIOS, 'golden');
-const CONFIG_FIXTURE = path.join(__dirname, '..', '..', 'fixtures', 'config.platform-agnostic.json');
+const CONFIG_FIXTURE = path.join(__dirname, '..', '..', 'fixtures', 'config.json');
 const load = (name) => JSON.parse(fs.readFileSync(path.join(SCENARIOS, name), 'utf8'));
 const validators = createValidators();
 const CALL_ACTION = 'run_scenario';

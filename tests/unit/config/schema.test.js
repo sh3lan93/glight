@@ -28,7 +28,7 @@ describe('config/schema', () => {
     });
 
     it('types scalar knowledge keys as strings', () => {
-      expect(declaredTypesAt('build_command')).toEqual(['string']);
+      expect(declaredTypesAt('build_system')).toEqual(['string']);
       expect(declaredTypesAt('loading_indicators')).toEqual(['string']);
       expect(declaredTypesAt('android_package')).toEqual(['string']);
     });

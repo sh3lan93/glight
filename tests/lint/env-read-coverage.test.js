@@ -29,7 +29,7 @@ const { finalizeRun } = require('../../src/cli');
 const { replay } = require('../helpers/replay');
 const { makeFakeBridge, makeFakeClock, el } = require('../helpers/fake-bridge');
 
-const CONFIG_FIXTURE = path.join(__dirname, '..', 'fixtures', 'config.platform-aware.json');
+const CONFIG_FIXTURE = path.join(__dirname, '..', 'fixtures', 'config.json');
 const VALUE = 'Go';
 const validators = createValidators();
 

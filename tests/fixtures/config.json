@@ -1,5 +1,4 @@
 {
-  "mode": "platform-agnostic",
   "project_name": "Sample",
   "android_package": "com.example.app",
   "ios_bundle_id": "com.example.app.ios",

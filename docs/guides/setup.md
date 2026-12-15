@@ -160,7 +160,6 @@ The agent infers and persists the deeper context that makes generated tests proj
 | `project_name` | App / project name |
 | `platform_details` | e.g. `Android (minSdk 24, targetSdk 34)` |
 | `build_system` | e.g. `Gradle (AGP)`, `Xcode`, `Flutter CLI + Gradle + Xcode` |
-| `build_command` | Default debug/dev build command |
 | `architecture` | e.g. `MVVM with Clean Architecture`, `BLoC` |
 | `business_domain` | One-sentence description of what the app does |
 | `business_critical_paths` | Most important user flows (login, checkout, …) |
@@ -183,14 +182,12 @@ After analysis, `.glight/config.json` looks something like:
 {
   "mode": "platform-aware",
   "project_name": "MyShoppingApp",
-  "platform": "android",
   "android_package": "com.example.myapp",
   "environments": ["debug", "release", "staging"],
   "default_environment": "staging",
   "platform_details": "Android (minSdk 24, targetSdk 34)",
   "architecture": "MVVM with Clean Architecture",
   "build_system": "Gradle (AGP)",
-  "build_command": "./gradlew assembleDebug",
   "business_domain": "E-commerce mobile shopping app with checkout flow",
   "business_critical_paths": ["onboarding", "login", "checkout", "payment"],
   "loading_indicators": ["CircularProgressIndicator", "ShimmerEffect"],
@@ -201,7 +198,7 @@ After analysis, `.glight/config.json` looks something like:
 Read or update any field directly:
 
 ```bash
-glight config get platform
+glight config get project_name
 glight config set default_environment staging
 ```
 
