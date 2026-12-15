@@ -9,7 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { emitGuide, guideSourceFiles } = require('../../../src/guide/emitter');
+const { emitGuide, guideSourceFile } = require('../../../src/guide/emitter');
 const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
 const { fencedBlocks, requireSection } = require('../../lint/markdown');
 
@@ -29,8 +29,7 @@ const section = (out, heading) => requireSection(out, heading, 'generate.md');
 
 describe('generate guide — one file', () => {
   it('is emitted from generate.md alone', () => {
-    const files = guideSourceFiles('generate').map((s) => path.basename(s.file));
-    expect(files).toEqual(['generate.md']);
+    expect(path.basename(guideSourceFile('generate'))).toBe('generate.md');
   });
 });
 

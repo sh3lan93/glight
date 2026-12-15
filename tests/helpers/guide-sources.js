@@ -1,9 +1,10 @@
 'use strict';
 
-// The content files a guide topic is emitted from, for tests (#555). Built on
-// the emitter's own resolver, guideSourceFiles(), so which file a topic is
-// read from is decided in one place. Since 3.0 that is one `<topic>.md`
-// (#552).
+// The content file a guide topic is emitted from, for tests (#555). Built on
+// the emitter's own resolver, guideSourceFile(), so which file a topic is read
+// from is decided in one place. Since 3.0 that is one `<topic>.md` (#552); the
+// helper still returns an array, holding that one source, because its callers
+// iterate it the same way for every topic.
 //
 // Each source is { name, file, text, emit() }:
 //   name    the file's base name (`execute.md`)
@@ -14,15 +15,18 @@
 const fs = require('fs');
 const path = require('path');
 
-const { emitGuide, guideSourceFiles } = require('../../src/guide/emitter');
+const { emitGuide, guideSourceFile } = require('../../src/guide/emitter');
 
 function guideSources(topic) {
-  return guideSourceFiles(topic).map(({ file }) => ({
-    name: path.basename(file),
-    file,
-    text: fs.readFileSync(file, 'utf8'),
-    emit: () => emitGuide(topic),
-  }));
+  const file = guideSourceFile(topic);
+  return [
+    {
+      name: path.basename(file),
+      file,
+      text: fs.readFileSync(file, 'utf8'),
+      emit: () => emitGuide(topic),
+    },
+  ];
 }
 
 module.exports = { guideSources };

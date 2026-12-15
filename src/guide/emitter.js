@@ -24,26 +24,17 @@ const { ownValue } = require('../util/own-key');
 // Each topic's prose lives in one markdown content file, `<topic>.md`, carrying
 // `{{placeholder}}` tokens. It is emitted by loading that file and running it
 // through interpolate(...), which fills tokens from the workspace config and
-// applies a fallback so no `{{` survives. guideSourceFiles() is the one place
+// applies a fallback so no `{{` survives. guideSourceFile() is the one place
 // that names the file; tests reach the sources through it
-// (tests/helpers/guide-sources.js).
+// (tests/helpers/guide-sources.js). tests/lint/guide-single-source.test.js
+// keeps the retired `<topic>.aware.md` / `<topic>.agnostic.md` variants (#555)
+// out of the content directory.
 const CONTENT_DIR = path.resolve(__dirname, 'content');
 
-// The variant files a topic was split into before #555. One left beside
-// `<topic>.md` would ship unchecked, so it is refused.
-const RETIRED_VARIANTS = ['aware', 'agnostic'];
-
-// The content files a topic is emitted from, as `[{ file }]` with an absolute
-// `file`. `contentDir` is internal (tests point it at a temp dir); the CLI
-// never sets it.
-function guideSourceFiles(topic, { contentDir = CONTENT_DIR } = {}) {
-  const leftover = RETIRED_VARIANTS.map((v) => `${topic}.${v}.md`).filter((name) =>
-    fs.existsSync(path.join(contentDir, name))
-  );
-  if (leftover.length > 0) {
-    throw new Error(`guide topic ${topic} is one ${topic}.md, so delete ${leftover.join(' and ')}`);
-  }
-  return [{ file: path.join(contentDir, `${topic}.md`) }];
+// The absolute path of the content file a topic is emitted from. `contentDir`
+// is internal (tests point it at a temp dir); the CLI never sets it.
+function guideSourceFile(topic, { contentDir = CONTENT_DIR } = {}) {
+  return path.join(contentDir, `${topic}.md`);
 }
 
 const SCENARIO_SCHEMA = path.resolve(__dirname, '../schemas/scenario_schema.json');
@@ -64,7 +55,7 @@ function emitGuide(topic, { projectRoot, contentDir } = {}) {
   if (!ownValue(TOPICS, topic)) {
     throw new Error(`unknown guide topic: ${topic}`);
   }
-  const [{ file }] = guideSourceFiles(topic, { contentDir });
+  const file = guideSourceFile(topic, { contentDir });
   return interpolate(fs.readFileSync(file, 'utf8'), { projectRoot });
 }
 
@@ -130,4 +121,4 @@ function emitBootstrap() {
   return lines.join('\n');
 }
 
-module.exports = { emitGuide, guideSourceFiles, emitSchema, emitBootstrap, TOPICS, SCHEMA_NAMES };
+module.exports = { emitGuide, guideSourceFile, emitSchema, emitBootstrap, TOPICS, SCHEMA_NAMES };

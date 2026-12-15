@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { emitGuide, emitSchema, emitBootstrap, guideSourceFiles } = require('../../../src/guide/emitter');
+const { emitGuide, emitSchema, emitBootstrap, guideSourceFile } = require('../../../src/guide/emitter');
 const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
 const { EXIT } = require('../../../src/output/envelope');
 const { guideSources } = require('../../helpers/guide-sources');
@@ -59,9 +59,9 @@ describe('guide/emitter', () => {
     });
 
     // #555 moved each topic from `<topic>.aware.md` + `<topic>.agnostic.md` to
-    // one `<topic>.md`; 3.0 removed the mode that chose between them (#552). A
-    // leftover variant file is refused, so it cannot ship unchecked. Fixtures
-    // live in a temp dir, never in src/.
+    // one `<topic>.md`; 3.0 removed the mode that chose between them (#552).
+    // tests/lint/guide-single-source.test.js keeps leftover variant files out
+    // of src/guide/content/. Fixtures live in a temp dir, never in src/.
     describe('single guide file (#555, #552)', () => {
       const MARK = 'SINGLE-FIXTURE';
       let dir;
@@ -77,7 +77,7 @@ describe('guide/emitter', () => {
 
       it('emits <topic>.md, and it is the one source', () => {
         expect(emitGuide('execute', { contentDir: dir })).toContain(MARK);
-        expect(guideSourceFiles('execute', { contentDir: dir })).toEqual([{ file: path.join(dir, 'execute.md') }]);
+        expect(guideSourceFile('execute', { contentDir: dir })).toBe(path.join(dir, 'execute.md'));
       });
 
       it('a mode passed by an old caller changes nothing', () => {
@@ -86,19 +86,10 @@ describe('guide/emitter', () => {
         );
       });
 
-      it.each(['execute.aware.md', 'execute.agnostic.md'])('refuses <topic>.md next to a leftover %s', (leftover) => {
-        fs.writeFileSync(path.join(dir, leftover), 'LEFTOVER glight execute\n');
-        expect(() => guideSourceFiles('execute', { contentDir: dir })).toThrow(`is one execute.md, so delete ${leftover}`);
-        expect(() => emitGuide('execute', { contentDir: dir })).toThrow(/so delete/);
-      });
-
       it('defaults to the shipped content directory', () => {
-        const files = guideSourceFiles('execute');
-        expect(files.length).toBeGreaterThan(0);
-        for (const { file } of files) {
-          expect(path.dirname(file)).toBe(path.resolve(__dirname, '../../../src/guide/content'));
-          expect(fs.existsSync(file)).toBe(true);
-        }
+        const file = guideSourceFile('execute');
+        expect(file).toBe(path.resolve(__dirname, '../../../src/guide/content/execute.md'));
+        expect(fs.existsSync(file)).toBe(true);
       });
     });
 
