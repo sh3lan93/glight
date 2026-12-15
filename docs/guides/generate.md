@@ -68,7 +68,7 @@ When you start generation, the agent performs these checks:
 
 If the app isn't installed, name a prebuilt artifact path when you start and the
 agent installs it with `glight install`. Without an artifact, a **platform-aware**
-project builds using the `build_command` from your config; a **platform-agnostic**
+project builds the app; a **platform-agnostic**
 project never builds and asks you to install the app yourself.
 
 ---

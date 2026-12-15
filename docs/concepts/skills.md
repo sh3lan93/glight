@@ -254,7 +254,6 @@ See [Cross-Session Memory](memory.md) for how run-history is harvested and how a
 
 - `{{app_package}}` — know which app to launch and verify
 - `{{build_system}}` — know how to rebuild if needed
-- `{{build_command}}` — can rebuild with the correct command
 - `{{loading_indicators}}` — know what to wait for
 - `{{environments}}` — can switch environments between runs
 - `{{business_critical_paths}}` — prioritizes these paths if tests fail
@@ -314,7 +313,6 @@ The full project configuration lives in `.glight/config.json`:
 ```json
 {
   "project_name": "My Shopping App",
-  "platform": "android",
   "mode": "platform-aware",
   "environments": ["production", "staging", "development"],
   "app_package": "com.example.shopping",
@@ -323,7 +321,6 @@ The full project configuration lives in `.glight/config.json`:
   "business_critical_paths": ["onboarding", "login", "checkout", "payment"],
   "loading_indicators": ["CircularProgressIndicator", "Shimmer"],
   "protected_directories": ["src/", "lib/"],
-  "build_command": "gradle assembleStaging",
   "platform_details": "Android (minSdk 24, targetSdk 34)",
   "build_system": "Gradle"
 }

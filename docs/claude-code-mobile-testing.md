@@ -289,7 +289,7 @@ The MCP entry is a prompts server, not a device-tool server. It exposes `generat
 
 **No device listed.** Boot an emulator or simulator, or authorize the USB device. For Android, check `adb devices`. For iOS, check `xcrun simctl list devices`. Then run `glight devices` again.
 
-**Generation cannot find the app package.** The app must be installed, or you must name a prebuilt artifact. A platform-aware project can build through its configured `build_command`; a platform-agnostic project asks you to install the app yourself. You can install an APK, `.app`, or `.ipa` directly with `glight install <path>`.
+**Generation cannot find the app package.** The app must be installed, or you must name a prebuilt artifact. A platform-aware project can build the app; a platform-agnostic project asks you to install the app yourself. You can install an APK, `.app`, or `.ipa` directly with `glight install <path>`.
 
 **A step fails with "element not found".** Run `glight elements` on the screen in question, take a screenshot with `glight screenshot /tmp/screen.png`, and add a `wait_for_element` before the action. On Flutter apps, some text-field labels are missing from the default engine ([#251](https://github.com/sh3lan93/glight/issues/251)); target the field by coordinates or try the legacy engine on Android. Do not paper over a missing wait with a longer fixed delay.
 

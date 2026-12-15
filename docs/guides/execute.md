@@ -103,8 +103,8 @@ When you start execution, the agent verifies:
 ```
 
 If you don't name an artifact, what happens depends on your project's `mode`:
-a **platform-aware** project builds and installs using the `build_command`
-from `.glight/config.json`, while a **platform-agnostic** project
+a **platform-aware** project builds and installs the app, while a
+**platform-agnostic** project
 never builds — it checks whether the app is already installed and asks you to
 install it if it isn't. To reuse a build you already have, name its path when
 you start the run — for example, "run checkout_flow using
