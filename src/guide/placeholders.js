@@ -63,6 +63,7 @@ const PLACEHOLDER_KEYS = {
   protected_directories: {
     keys: ['protected_directories', 'knowledge.protected_directories'],
   },
+  framework: { keys: ['framework'] },
   // `optional: true` -> renders as nothing when unset (see FALLBACK above).
   additional_resources: {
     keys: ['additional_resources', 'knowledge.additional_resources'],
