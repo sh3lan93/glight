@@ -45,7 +45,7 @@ describe('result finalize exit codes (integration, #273)', () => {
   beforeEach(() => {
     root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-exitcodes-')));
     fs.mkdirSync(path.join(root, '.git'));
-    const setup = runCli(['setup', '--mode', 'platform-aware'], root);
+    const setup = runCli(['setup'], root);
     expect(setup.status).toBe(0);
   });
 
@@ -109,7 +109,7 @@ describe('derived status (#296)', () => {
   beforeEach(() => {
     root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-derived-')));
     fs.mkdirSync(path.join(root, '.git'));
-    const setup = runCli(['setup', '--mode', 'platform-aware'], root);
+    const setup = runCli(['setup'], root);
     expect(setup.status).toBe(0);
   });
 
@@ -193,7 +193,7 @@ describe('completing a run left incomplete by a pending step (integration, #329)
   beforeEach(() => {
     root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-pending-step-')));
     fs.mkdirSync(path.join(root, '.git'));
-    expect(runCli(['setup', '--mode', 'platform-aware'], root).status).toBe(0);
+    expect(runCli(['setup'], root).status).toBe(0);
     scenarioPath = path.join(root, 'demo.json');
     fs.writeFileSync(scenarioPath, JSON.stringify({
       $schema_version: '2.0',
@@ -254,5 +254,38 @@ describe('completing a run left incomplete by a pending step (integration, #329)
   test('the agent recording the pending step as failed exits 6', () => {
     runCli(['result', 'add-step', '--run-id', RUN_ID, '--step-id', 'launch', '--status', 'fail'], root);
     expect(finalize().status).toBe(6);
+  });
+});
+
+// #552: `setup --mode` was removed in 3.0, through the real bin.
+describe('setup --mode (integration, #552)', () => {
+  test('`glight setup --mode aware` exits 3 with invalid_input, a 3.0 hint, and scaffolds nothing', () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-mode-')));
+    fs.mkdirSync(path.join(root, '.git'));
+
+    const r = runCli(['setup', '--mode', 'aware'], root);
+
+    expect(r.status).toBe(3);
+    const env = onlyEnvelope(r);
+    expect(env.ok).toBe(false);
+    expect(env.error.kind).toBe('invalid_input');
+    expect(env.error.message).toMatch(/unknown option '--mode'/);
+    expect(env.hint).toMatch(/removed in 3\.0/);
+    expect(fs.existsSync(path.join(root, '.glight'))).toBe(false);
+  });
+
+  test('`glight setup` writes a config without mode and an envelope without mode or mode_changed', () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-mode-')));
+    fs.mkdirSync(path.join(root, '.git'));
+
+    const r = runCli(['setup'], root);
+
+    expect(r.status).toBe(0);
+    const env = onlyEnvelope(r);
+    expect(env.ok).toBe(true);
+    expect(env.data).not.toHaveProperty('mode');
+    expect(env.data).not.toHaveProperty('mode_changed');
+    const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
+    expect(cfg).not.toHaveProperty('mode');
   });
 });

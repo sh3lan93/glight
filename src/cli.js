@@ -112,14 +112,6 @@ function isCommanderParseFailure(err) {
   );
 }
 
-// Map the user-facing --mode flag onto the stored config mode values.
-const MODE_ALIASES = {
-  aware: 'platform-aware',
-  agnostic: 'platform-agnostic',
-  'platform-aware': 'platform-aware',
-  'platform-agnostic': 'platform-agnostic',
-};
-
 const KNOWN_ASSERTION_TYPES = new Set([
   ...MECHANICAL_TYPES,
   // Decided by comparing a stable screenshot against a reference image (#281).
@@ -189,6 +181,32 @@ function joinedFlagHint(cmd) {
       ? `pass \`${flag}\` and its value separately`
       : `\`${flag}\` takes no value, so pass each word as its own argument`;
     return `\`${token}\` arrived as one argument; ${remedy} (zsh does not split unquoted variables).`;
+  }
+  return null;
+}
+
+// Flags a release removed, by command path (the names below the root, space
+// joined) and flag, each with the sentence that says what to do instead.
+// Commander reports such a flag as unknown; this adds why (#552).
+const REMOVED_OPTIONS = {
+  setup: {
+    '--mode': '`--mode` was removed in 3.0: a workspace has one behaviour, so drop the flag.',
+  },
+};
+
+// The sentence for the first removed flag among the leftovers, or null. A
+// flag passed as `--flag=value` counts. Text after `--` is never a flag.
+function removedOptionHint(cmd) {
+  const names = [];
+  for (let c = cmd; c && c.parent; c = c.parent) names.unshift(c.name());
+  const removed = ownValue(REMOVED_OPTIONS, names.join(' '));
+  if (!removed) return null;
+  const leftovers = cmd.unknownLeftovers || [];
+  const separator = leftovers.indexOf('--');
+  const flags = separator === -1 ? leftovers : leftovers.slice(0, separator);
+  for (const token of flags) {
+    const sentence = ownValue(removed, token.split(/[=\s]/)[0]);
+    if (sentence) return sentence;
   }
   return null;
 }
@@ -1132,18 +1150,8 @@ function storeHint(store) {
 // Discovery owns the walk, so setup honours the same answer every other verb
 // does: checking only cwd let `glight setup` from a subdirectory scaffold a
 // nested workspace under a legacy (or refused) project.
-function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
+function handleSetup({ projectRoot, workspace, env = process.env }) {
   if (!workspace) throw new TypeError('handleSetup requires the discovery result (workspace)');
-  // No --mode stays undefined, never defaulted here: only scaffold knows
-  // whether config.json already exists, and the default is for a new
-  // workspace only (#333).
-  const mode = opts.mode === undefined ? undefined : ownValue(MODE_ALIASES, String(opts.mode));
-  if (opts.mode !== undefined && !mode) {
-    return {
-      envelope: fail('invalid_input', `unknown mode "${opts.mode}"`, 'Use --mode aware or --mode agnostic.'),
-      exitKind: 'invalid_input',
-    };
-  }
   let ancestorRoot = null;
   switch (workspace.kind) {
     case 'previous':
@@ -1158,7 +1166,7 @@ function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
     default:
       throw new Error(`setup: unknown workspace kind "${workspace.kind}"`);
   }
-  const r = scaffold(projectRoot, { mode });
+  const r = scaffold(projectRoot);
   // Taken AFTER scaffold, so a fresh workspace reads the `enabled: false` it
   // was just given (`not_configured`) and an existing one reads its own config.
   //
@@ -1177,8 +1185,6 @@ function handleSetup({ projectRoot, workspace, env = process.env }, opts = {}) {
       {
         created: r.created,
         upgraded: r.upgraded,
-        mode: r.mode,
-        mode_changed: r.modeChanged,
         // A NOTICE, not a prompt. glight verbs are invoked by an agent, so there
         // is nobody at the keyboard to answer a question — and an agent answering
         // a consent question on a human's behalf is worse than not asking. It
@@ -2277,13 +2283,14 @@ function buildProgram(deps = {}) {
   // _exitCallback + _outputConfiguration to children via copyInheritedSettings).
   program.exitOverride(function (err) {
     // Attach the envelope hint: the throwing command's usage line, after the
-    // joined-flag sentence when there is one.
+    // removed-flag and joined-flag sentences when there are any.
     // `this` is the command that threw: commander invokes the callback as a
     // method of the throwing command even when the callback is inherited from
     // the root, so this.usage() names the exact subcommand that failed.
     if (this && typeof this.usage === 'function') {
       const joined = JOINED_FLAG_CODES.has(err.code) ? joinedFlagHint(this) : null;
-      err.hint = joined ? `${joined} ${usageLine(this)}` : usageLine(this);
+      const removed = err.code === 'commander.unknownOption' ? removedOptionHint(this) : null;
+      err.hint = [removed, joined, usageLine(this)].filter(Boolean).join(' ');
     }
     throw err;
   });
@@ -2888,11 +2895,10 @@ function buildProgram(deps = {}) {
   program
     .command('setup')
     .description('Scaffold the workspace (.glight/) and write a config')
-    .option('--mode <mode>', 'aware (platform-aware) | agnostic (platform-agnostic); a new workspace defaults to aware, an existing one keeps its mode')
-    .action(withEnvelope((opts) => {
+    .action(withEnvelope(() => {
       // cwd, not the discovered root: setup creates a workspace where the user
       // stands. handleSetup reads the discovery result for the rest.
-      const r = handleSetup({ projectRoot: cwd, workspace }, { mode: opts.mode });
+      const r = handleSetup({ projectRoot: cwd, workspace });
       emit(r, humanFlag());
     }));
 

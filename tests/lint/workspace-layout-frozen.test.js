@@ -47,7 +47,7 @@ describe('workspace layout is frozen', () => {
   });
 
   it('scaffold creates every frozen subdirectory', () => {
-    scaffold(root, { mode: 'platform-aware' });
+    scaffold(root);
     const missing = FROZEN_SUBDIRS.filter((d) => {
       const p = path.join(ws, d);
       return !fs.existsSync(p) || !fs.lstatSync(p).isDirectory();
@@ -56,13 +56,15 @@ describe('workspace layout is frozen', () => {
   });
 
   it(`scaffold writes ${FROZEN_CONFIG_FILE} at the workspace root`, () => {
-    scaffold(root, { mode: 'platform-aware' });
+    scaffold(root);
     const config = JSON.parse(fs.readFileSync(path.join(ws, FROZEN_CONFIG_FILE), 'utf8'));
-    expect(config.mode).toBe('platform-aware');
+    // A workspace has no mode in 3.0 (#552); the file is still the config.
+    expect(config.telemetry).toEqual({ enabled: false });
+    expect(config).not.toHaveProperty('mode');
   });
 
   it('the memory store writes each kind to its frozen file name under memory/', () => {
-    scaffold(root, { mode: 'platform-aware' });
+    scaffold(root);
     const store = new MemoryStore({ projectRoot: root });
     store.recordRun({ scenario_id: 'layout_probe', status: 'passed', observations: [] });
     store.add('app-knowledge', 'layout probe fact');
@@ -76,7 +78,7 @@ describe('workspace layout is frozen', () => {
   });
 
   it(`a subscenario is read from ${FROZEN_SUBSCENARIOS_DIR}/<id>.json under the workspace`, () => {
-    scaffold(root, { mode: 'platform-aware' });
+    scaffold(root);
     const frozen = path.join(ws, FROZEN_SUBSCENARIOS_DIR, 'layout_probe.json');
     expect(subscenarioPath(root, 'layout_probe')).toBe(frozen);
 

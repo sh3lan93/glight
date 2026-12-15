@@ -1720,32 +1720,44 @@ describe('cli handlers', () => {
 
     test('requires the discovery result: there is no fabricated default', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-'));
-      expect(() => handleSetup({ projectRoot }, { mode: 'aware' })).toThrow(/requires the discovery result/);
+      expect(() => handleSetup({ projectRoot })).toThrow(/requires the discovery result/);
       expect(fs.existsSync(path.join(projectRoot, '.glight'))).toBe(false);
     });
 
-    test('scaffolds into an injected projectRoot and maps aware->platform-aware', () => {
+    test('scaffolds into an injected projectRoot', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-'));
-      const { envelope, exitKind } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'aware' });
+      const { envelope, exitKind } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) });
       expect(exitKind).toBe('ok');
       expect(envelope.ok).toBe(true);
-      expect(envelope.data.mode).toBe('platform-aware');
       expect(envelope.data.next).toContain('glight guide setup');
       expect(fs.existsSync(path.join(projectRoot, '.glight', 'scenarios'))).toBe(true);
     });
 
-    test('maps agnostic->platform-agnostic and writes config mode', () => {
+    // #552: a workspace has no mode in 3.0.
+    test('writes a config without mode, and the envelope has no mode or mode_changed', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-'));
-      const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'agnostic' });
-      expect(envelope.data.mode).toBe('platform-agnostic');
+      const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) });
+      expect(envelope.data).not.toHaveProperty('mode');
+      expect(envelope.data).not.toHaveProperty('mode_changed');
       const cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, '.glight', 'config.json'), 'utf8'));
-      expect(cfg.mode).toBe('platform-agnostic');
+      expect(cfg).not.toHaveProperty('mode');
+    });
+
+    test('re-running on a config that still has mode leaves the config untouched', () => {
+      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-keep-'));
+      fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
+      const before = JSON.stringify({ mode: 'platform-agnostic', app_package: 'com.x' }, null, 2) + '\n';
+      fs.writeFileSync(path.join(projectRoot, '.glight', 'config.json'), before);
+      const { envelope, exitKind } = handleSetup({ projectRoot, workspace: { kind: 'found', root: projectRoot } });
+      expect(exitKind).toBe('ok');
+      expect(envelope.data).not.toHaveProperty('mode');
+      expect(fs.readFileSync(path.join(projectRoot, '.glight', 'config.json'), 'utf8')).toBe(before);
     });
 
     test('refuses when discovery reports a legacy workspace', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-legacy-'));
       const workspace = { kind: 'legacy', dir: projectRoot, searched: [projectRoot] };
-      const { exitKind, envelope } = handleSetup({ projectRoot, workspace }, { mode: 'aware' });
+      const { exitKind, envelope } = handleSetup({ projectRoot, workspace });
       expect(exitKind).toBe('environment');
       expect(envelope.error.message).toContain('legacy');
       expect(fs.existsSync(path.join(projectRoot, '.glight'))).toBe(false);
@@ -1754,67 +1766,19 @@ describe('cli handlers', () => {
     test('scaffolds normally when discovery found nothing', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-both-'));
       const workspace = { kind: 'none', searched: [projectRoot] };
-      const { envelope } = handleSetup({ projectRoot, workspace }, { mode: 'aware' });
+      const { envelope } = handleSetup({ projectRoot, workspace });
       expect(envelope.ok).toBe(true);
-    });
-
-    test('defaults to platform-aware when no --mode given', () => {
-      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-'));
-      const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, {});
-      expect(envelope.data.mode).toBe('platform-aware');
-      expect(envelope.data.mode_changed).toBeNull();
-    });
-
-    // #333 repro: setup --mode agnostic, then setup with no --mode.
-    test('re-running without --mode keeps an existing workspace\'s mode', () => {
-      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-keep-'));
-      handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'agnostic' });
-      const { envelope, exitKind } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, {});
-      expect(exitKind).toBe('ok');
-      expect(envelope.data.mode).toBe('platform-agnostic');
-      expect(envelope.data.mode_changed).toBeNull();
-      const cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, '.glight', 'config.json'), 'utf8'));
-      expect(cfg.mode).toBe('platform-agnostic');
-    });
-
-    test('an explicit --mode that changes the mode is reported as mode_changed', () => {
-      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-change-'));
-      handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'agnostic' });
-      const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'aware' });
-      expect(envelope.data.mode).toBe('platform-aware');
-      expect(envelope.data.mode_changed).toStrictEqual({ from: 'platform-agnostic', to: 'platform-aware' });
-    });
-
-    test('rejects an unknown mode', () => {
-      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-'));
-      const { exitKind } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'windows' });
-      expect(exitKind).toBe('invalid_input');
-    });
-
-    // #342: a prototype key is an unknown mode, and the stored one survives.
-    test.each(['constructor', '__proto__', 'toString'])('rejects --mode %j and keeps the stored mode', (mode) => {
-      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-proto-'));
-      handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'agnostic' });
-      const workspace = { kind: 'found', root: projectRoot };
-      const { exitKind, envelope } = handleSetup({ projectRoot, workspace }, { mode });
-      expect(exitKind).toBe('invalid_input');
-      expect(envelope.error.kind).toBe('invalid_input');
-      const cfg = JSON.parse(fs.readFileSync(path.join(projectRoot, '.glight', 'config.json'), 'utf8'));
-      expect(cfg.mode).toBe('platform-agnostic');
     });
 
     test('a fresh setup reports no upgrades', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-gi-'));
-      const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) }, { mode: 'aware' });
+      const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) });
       expect(envelope.data.upgraded).toEqual([]);
     });
 
     it('setup surfaces the telemetry notice in its envelope rather than printing a banner', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-notice-'));
-      const { envelope } = handleSetup(
-        { projectRoot, workspace: noWorkspace(projectRoot), env: userConfigEnv() },
-        { mode: 'aware' }
-      );
+      const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot), env: userConfigEnv() });
       expect(envelope.data.telemetry).toEqual({
         enabled: false,
         reason: 'not_configured',
@@ -1833,7 +1797,7 @@ describe('cli handlers', () => {
         fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
         fs.writeFileSync(
           path.join(projectRoot, '.glight', 'config.json'),
-          JSON.stringify({ mode: 'platform-aware', telemetry: { enabled: true } }, null, 2)
+          JSON.stringify({ telemetry: { enabled: true } }, null, 2)
         );
         return projectRoot;
       }
@@ -1843,7 +1807,7 @@ describe('cli handlers', () => {
       it('reports a committed opt-in this user never made as off, not_consented_locally', () => {
         const projectRoot = optedInWorkspace();
         const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
-        const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot), env }, {});
+        const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot), env });
         expect(envelope.data.telemetry).toMatchObject({ enabled: false, reason: 'not_consented_locally' });
         expect(envelope.data.telemetry.enabled).toBe(telemetry.decideNow(projectRoot, env).enabled);
         expect(envelope.data.telemetry.notice).toBe(telemetry.CONSENT_NOTICE);
@@ -1853,7 +1817,7 @@ describe('cli handlers', () => {
         const projectRoot = optedInWorkspace();
         const env = userConfigEnv({ GLIGHT_TELEMETRY_TOKEN: 'phc_real' });
         grantLocalConsent(projectRoot, env);
-        const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot), env }, {});
+        const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot), env });
         expect(envelope.data.telemetry).toMatchObject({ enabled: true, reason: 'enabled' });
         expect(envelope.data.telemetry.enabled).toBe(telemetry.decideNow(projectRoot, env).enabled);
       });

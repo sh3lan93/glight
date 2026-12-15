@@ -3,9 +3,10 @@
 // Workspace scaffolding for `glight setup`.
 //
 // Creates the .glight/{scenarios,screenshots,results} tree and a
-// skeleton config.json. Idempotent: re-running never clobbers an existing
-// config's other fields, and changes its `mode` only when one is requested
-// explicitly (#333) — DEFAULT_MODE is for a new workspace, never a reset.
+// skeleton config.json. Idempotent: re-running never touches an existing
+// config. A workspace has no mode since 3.0 (#552), so the skeleton writes
+// none; a `mode` an older config still carries is left for `glight doctor`
+// to report (src/config/stale-keys.js).
 //
 // The workspace may already exist in a cloned repo, symlinks included, so
 // every directory is created and every file read and written through safe-fs
@@ -91,10 +92,8 @@ const GITIGNORE_BODIES = [
 ];
 const CURRENT_GITIGNORE_BODY = GITIGNORE_BODIES[GITIGNORE_BODIES.length - 1];
 
-// `mode` is optional: undefined means "the caller did not choose one". Returns
-// the workspace's effective mode and `modeChanged` ({from, to} when an explicit
-// mode changed an existing workspace's effective mode, else null).
-function scaffold(projectRoot, { mode } = {}) {
+// Returns what it created and upgraded, and whether it wrote config.json.
+function scaffold(projectRoot) {
   const created = [];
   const upgraded = [];
 
@@ -115,39 +114,29 @@ function scaffold(projectRoot, { mode } = {}) {
   }
 
   // lstat, not existsSync: a symlinked config.json, dangling or not, counts as
-  // present, so applyMode's load refuses it rather than the skeleton write
-  // replacing it unseen.
+  // present, and the load below refuses it (UnsafePathError) rather than the
+  // skeleton write replacing it unseen. The same load fails setup on a
+  // config.json that is not JSON, as it did before 3.0.
   const cfgPath = manager.configPath(projectRoot);
   if (present(cfgPath)) {
-    return { created, upgraded, configWritten: false, ...applyMode(projectRoot, mode) };
+    manager.load(projectRoot);
+    return { created, upgraded, configWritten: false };
   }
   // Fresh skeleton — single source of truth for the day-one config shape.
   const skeleton = {
-    mode: mode || manager.DEFAULT_MODE,
     project_name: null,
     environments: [],
     default_environment: null,
     // Written as a LITERAL false rather than omitted. An absent key that
     // happens to default off is not discoverable; a visible false is, and
-    // discoverability is part of consent. applyMode never touches this key:
-    // re-running setup must not silently revoke — or silently grant — a choice
-    // the project owner already made.
+    // discoverability is part of consent. An existing config is never
+    // rewritten: re-running setup must not silently revoke — or silently
+    // grant — a choice the project owner already made.
     telemetry: { enabled: false },
   };
   atomicWorkspaceWrite(projectRoot, cfgPath, JSON.stringify(skeleton, null, 2) + '\n');
   created.push(cfgPath);
-  return { created, upgraded, configWritten: true, mode: skeleton.mode, modeChanged: null };
-}
-
-// An existing config keeps its mode unless one is requested (#333); an
-// explicit mode is written (every other field preserved) and reported as a
-// change only when it moves the effective mode (resolveMode), so a config
-// predating the field gains `mode` without a reported change.
-function applyMode(projectRoot, mode) {
-  const current = manager.resolveMode(manager.load(projectRoot));
-  if (!mode) return { mode: current, modeChanged: null };
-  manager.set(projectRoot, 'mode', mode);
-  return { mode, modeChanged: current === mode ? null : { from: current, to: mode } };
+  return { created, upgraded, configWritten: true };
 }
 
 // Whether anything sits at `p`, a symlink (dangling or not) included.
