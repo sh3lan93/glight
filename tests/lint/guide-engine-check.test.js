@@ -1,9 +1,9 @@
 'use strict';
 
-// #379: the aware setup guide told the agent to set `engine: legacy` for a
-// whole class of apps without looking at the element list first. Both variants
-// now give the same check. Guide content has no include mechanism, so the check
-// is written twice; this holds the copies together.
+// #379: the old aware setup guide told the agent to set `engine: legacy` for a
+// whole class of apps without looking at the element list first. Setup is one
+// guide now (#547); this holds its engine section to the check: look at the
+// element list before the only switch command, and look again after it.
 
 const { guideSources } = require('../helpers/guide-sources');
 const { headings, requireSection } = require('./markdown');
@@ -13,7 +13,7 @@ const HEADING = 'Device engine (check once a device is connected)';
 const SWITCH = 'glight config set engine legacy';
 const SWITCH_BLOCK = `\`\`\`\n${SWITCH}\n\`\`\``;
 
-// The section number differs between the variants, so find it by its title.
+// The section is numbered, so find it by its title.
 function engineSection({ name, emit }) {
   const out = emit();
   // A second switch command anywhere in the guide could bypass the check.
@@ -27,8 +27,7 @@ function engineSection({ name, emit }) {
 // Everything before the switch command: what the agent does before it decides.
 const beforeSwitch = (section) => section.split(SWITCH_BLOCK)[0].trim();
 
-// The shared check is the last paragraph before the command; the aware variant
-// puts its Android limit in front of it.
+// The check is the last paragraph before the command.
 const checkText = (section) => beforeSwitch(section).split('\n\n').pop();
 
 // The first two sentences after the switch command: verify it helped, and
@@ -36,6 +35,10 @@ const checkText = (section) => beforeSwitch(section).split('\n\n').pop();
 const recheckText = (section) => section.split(SWITCH_BLOCK)[1].trim().split('. ').slice(0, 2).join('. ');
 
 describe('setup guide — check the element list before switching the engine', () => {
+  it('is checked on the single setup guide', () => {
+    expect(SOURCES.map((s) => s.variant)).toEqual(['single']);
+  });
+
   for (const source of SOURCES) {
     it(`${source.name} keeps the default and runs the check before the only switch command`, () => {
       const check = checkText(engineSection(source));
@@ -49,29 +52,9 @@ describe('setup guide — check the element list before switching the engine', (
       expect(recheck).toMatch(/If nothing improved, switch back with `glight config set engine mobilecli`/);
     });
 
-    if (source.variant === 'aware') {
-      it(`${source.name} limits the check to Android before the switch command`, () => {
-        const [limit] = beforeSwitch(engineSection(source)).split('\n\n');
-        expect(limit).toMatch(/on Android only/);
-      });
-
-      it(`${source.name} does not list Compose as needing the legacy engine`, () => {
-        expect(engineSection(source)).not.toMatch(/\bCompose\b/i);
-      });
-    } else {
-      it(`${source.name} has nothing but the check before the switch command`, () => {
-        const section = engineSection(source);
-        expect(beforeSwitch(section)).toBe(checkText(section));
-      });
-    }
+    it(`${source.name} has nothing but the check before the switch command`, () => {
+      const section = engineSection(source);
+      expect(beforeSwitch(section)).toBe(checkText(section));
+    });
   }
-
-  // Parity only means something while the guide is still two files.
-  (SOURCES.length >= 2 ? it : it.skip)('every source gives the same check and the same re-check', () => {
-    const [first, ...rest] = SOURCES.map(engineSection);
-    for (const section of rest) {
-      expect(checkText(section)).toBe(checkText(first));
-      expect(recheckText(section)).toBe(recheckText(first));
-    }
-  });
 });
