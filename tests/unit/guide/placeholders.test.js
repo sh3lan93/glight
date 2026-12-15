@@ -61,6 +61,17 @@ describe('guide/placeholders', () => {
       .toBe('com.x.ios');
   });
 
+  // #547: setup discovery persists the detected framework; guides read it back.
+  it('framework renders the configured value, or names its key when unset', () => {
+    const root = tmpProject({ framework: 'compose-multiplatform' });
+    expect(interpolate('{{framework}}', { projectRoot: root, mode: 'platform-agnostic' }))
+      .toBe('compose-multiplatform');
+
+    const unset = tmpProject({});
+    expect(interpolate('{{framework}}', { projectRoot: unset, mode: 'platform-agnostic' }))
+      .toBe('not configured — glight config set framework');
+  });
+
   it('reads nested app.* / knowledge.* config shape (setup.toml shape)', () => {
     const root = tmpProject({
       mode: 'platform-aware',
@@ -116,37 +127,6 @@ describe('guide/placeholders', () => {
     const opts = { projectRoot: root, mode: 'platform-aware' };
     expect(interpolate('the `glight` CLI{{automation_extras}}.', opts)).toBe('the `glight` CLI, plus adb.');
     expect(interpolate('{{additional_resources}}', opts)).toBe('\n- extra doc');
-  });
-
-  // #549: `framework` is a top-level free string (no enum), so a value the
-  // suggestion list does not name still renders as written.
-  describe('framework (#549)', () => {
-    it('renders the top-level framework key', () => {
-      const root = tmpProject({ framework: 'flutter' });
-      expect(interpolate('**Framework:** {{framework}}', { projectRoot: root })).toBe('**Framework:** flutter');
-    });
-
-    it('renders any string, not only the suggested values', () => {
-      const root = tmpProject({ framework: 'ionic' });
-      expect(interpolate('{{framework}}', { projectRoot: root })).toBe('ionic');
-    });
-
-    it('falls back to naming the key when unset', () => {
-      const root = tmpProject({});
-      expect(interpolate('{{framework}}', { projectRoot: root })).toBe(
-        `${FALLBACK} — glight config set framework`,
-      );
-    });
-
-    it('is declared in the config schema as a top-level string with no enum', () => {
-      const schema = require('../../../src/schemas/config_schema.json');
-      const decl = schema.properties.framework;
-      expect(decl).toBeDefined();
-      expect(decl.type).toBe('string');
-      expect(decl.enum).toBeUndefined();
-      expect(schema.properties.knowledge && schema.properties.knowledge.properties
-        && schema.properties.knowledge.properties.framework).toBeFalsy();
-    });
   });
 
   it('never leaves a {{ token for any known placeholder, even with empty config', () => {

@@ -34,6 +34,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   out of the agnostic guides now bans only OS words (Android, iOS, adb,
   xcrun, simulator, emulator, resource-id) and allows framework names such as
   Flutter, React Native, Kotlin, Compose and Xcode.
+- **One setup guide for every workspace**
+  ([#547](https://github.com/sh3lan93/glight/issues/547), part of
+  [#546](https://github.com/sh3lan93/glight/issues/546)). `glight guide setup`
+  now emits the same text in both modes, from one `setup.md`. It keeps the
+  portable sections and adds the project discovery the platform-aware guide
+  had, without naming an OS: the framework (Compose Multiplatform is checked
+  before Kotlin Multiplatform), the app identifiers (`android_package`,
+  `ios_bundle_id`), build environments and flavors, platform details, build
+  system and architecture. When no environments are found the guide asks the
+  user and leaves `environments` unset instead of defaulting them. The guide
+  no longer writes `platform`, `build_command` or `automation_extras`. The new
+  optional config key `framework` is a free string (the guide suggests
+  `flutter`, `react-native`, `compose-multiplatform`, `kotlin-multiplatform`
+  and `native`), and guides can read it as `{{framework}}`.
 - **One execute guide**
   ([#549](https://github.com/sh3lan93/glight/issues/549), part of
   [#546](https://github.com/sh3lan93/glight/issues/546)). `glight guide
@@ -54,16 +68,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `dismiss_keyboard`, `grant_permission`, `deny_permission` and
   `clear_text` for every project. Installed host files keep the old line
   until you re-run `glight init`.
-
-### ✨ Added
-
-- **`framework` config key**
-  ([#549](https://github.com/sh3lan93/glight/issues/549)). An optional
-  top-level string naming the app's UI framework, read by the guides as
-  `{{framework}}`. Any value is accepted; the schema suggests `flutter`,
-  `react-native`, `compose-multiplatform`, `kotlin-multiplatform` and
-  `native`. Set it with `glight config set framework <value>`; unset, the
-  guide names the command to run.
 
 ---
 
