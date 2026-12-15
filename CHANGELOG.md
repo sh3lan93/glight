@@ -34,6 +34,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   out of the agnostic guides now bans only OS words (Android, iOS, adb,
   xcrun, simulator, emulator, resource-id) and allows framework names such as
   Flutter, React Native, Kotlin, Compose and Xcode.
+- **One execute guide**
+  ([#549](https://github.com/sh3lan93/glight/issues/549), part of
+  [#546](https://github.com/sh3lan93/glight/issues/546)). `glight guide
+  execute` emits the same guide in every mode, built from the former
+  platform-agnostic guide. It takes in the platform-aware guide's checks,
+  written with no OS names: the project context also names the framework,
+  platform details, architecture, build system, app identifier and
+  environments; pre-flight compares the device, OS version and environment
+  the scenario was recorded on with the current ones (recording each
+  difference as a `state_context` observation) and verifies state
+  preconditions such as no network or dark mode; and a new last section
+  shows an example summary. Execution never builds: with no installed app,
+  the agent asks you to install it. The build-and-install fallback and the
+  uninstall step that used the configured package are gone.
+- **The execute skill always uses the semantic actions.** The execute
+  invariants, inlined into the skills `glight init` installs, no longer say
+  "in platform-agnostic projects"; they name `press_back`,
+  `dismiss_keyboard`, `grant_permission`, `deny_permission` and
+  `clear_text` for every project. Installed host files keep the old line
+  until you re-run `glight init`.
+
+### ✨ Added
+
+- **`framework` config key**
+  ([#549](https://github.com/sh3lan93/glight/issues/549)). An optional
+  top-level string naming the app's UI framework, read by the guides as
+  `{{framework}}`. Any value is accepted; the schema suggests `flutter`,
+  `react-native`, `compose-multiplatform`, `kotlin-multiplatform` and
+  `native`. Set it with `glight config set framework <value>`; unset, the
+  guide names the command to run.
 
 ---
 
