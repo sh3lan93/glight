@@ -30,6 +30,10 @@
     },
     "project_name": { "$ref": "#/definitions/nullableString" },
     "platform": { "type": "string", "description": "Detected platform (platform-aware mode)." },
+    "framework": {
+      "type": "string",
+      "description": "The framework the app is built with, named in the generate guide's Project Context. A free string, for example flutter, react-native, compose-multiplatform, kotlin-multiplatform or native."
+    },
     "platform_details": { "type": "string" },
     "build_system": { "type": "string" },
     "build_command": { "type": "string" },

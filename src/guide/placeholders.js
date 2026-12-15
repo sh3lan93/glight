@@ -70,6 +70,10 @@ const PLACEHOLDER_KEYS = {
     optional: true,
   },
 
+  // The app's framework (#548), named in the generate guide's Project Context.
+  // Top-level only: no nested knowledge.* shape ever carried it.
+  framework: { keys: ['framework'] },
+
   // ---- aware only ----
   app_package: { keys: ['android_package', 'app.android_package', 'ios_bundle_id', 'app.ios_bundle_id'] },
   architecture: { keys: ['architecture', 'knowledge.architecture'] },

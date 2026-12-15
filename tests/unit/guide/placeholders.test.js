@@ -71,6 +71,14 @@ describe('guide/placeholders', () => {
     expect(interpolate('{{app_package}}', { projectRoot: root, mode: 'platform-aware' })).toBe('com.nested.app');
   });
 
+  // #548: the generate guide's Project Context names the framework.
+  it('resolves {{framework}} from the top-level framework key', () => {
+    const root = tmpProject({ framework: 'react-native' });
+    expect(interpolate('{{framework}}', { projectRoot: root, mode: 'platform-agnostic' })).toBe('react-native');
+    const unset = tmpProject({});
+    expect(interpolate('{{framework}}', { projectRoot: unset, mode: 'platform-agnostic' })).toBe('not configured — glight config set framework');
+  });
+
   it('uses the fallback for missing keys and leaves no {{ token behind', () => {
     const root = tmpProject(null); // no config at all
     const tpl = '{{project_name}} {{architecture}} {{build_command}} {{app_package}} {{additional_resources}}';
