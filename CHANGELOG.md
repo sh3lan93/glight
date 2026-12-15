@@ -19,6 +19,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `executor` accepts extra keys, and the HTML report renders them without
   showing it. The result additive guard now compares against
   `tests/fixtures/result_schema_v3.json`.
+- **Workspace mode**
+  ([#552](https://github.com/sh3lan93/glight/issues/552), part of
+  [#546](https://github.com/sh3lan93/glight/issues/546)). A workspace has
+  one behaviour, so `mode` leaves the config schema. A config that still has
+  `"mode"` keeps working: it still validates and the key is ignored.
+  `glight guide <topic>` and the MCP prompts emit the single guide without
+  reading it.
+- **`glight setup --mode`.** Passing it fails `invalid_input` (exit 3) as an
+  unknown option, with a hint that it was removed in 3.0; drop the flag.
+  `glight setup` writes a config without `mode` and leaves an existing
+  config untouched, and its envelope no longer has `mode` or
+  `mode_changed`. The CLI-surface guard now compares against
+  `tests/fixtures/cli_surface_v3.json`, which is the 2.x surface without
+  `setup --mode`.
+
+### ✨ Added
+
+- **`glight doctor` reports stale config keys**
+  ([#552](https://github.com/sh3lan93/glight/issues/552)). A new
+  `stale_config_keys` check in `data.checks[]` warns when `config.json`
+  still has a key this version no longer reads (today `mode`), lists the
+  keys in `found` and names `glight config unset <key>` as the fix. Like the
+  1.x leftover checks it never fails the verb: doctor stays `ok` and the
+  warning joins the hint.
 
 ### 🔄 Changed
 
