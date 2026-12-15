@@ -52,23 +52,12 @@ const {
 const { readProjectFile, safePreviousWorkspaceDir } = require('../workspace/safe-fs');
 const { describePreviousEnv } = require('./env-leftovers');
 const { migrateHostFiles } = require('./host-files');
+const { pathPresent } = require('../util/path-present');
 
 const MIGRATE_DESCRIPTION = `Move a ${PREVIOUS_WORKSPACE_DIRNAME}/ workspace to ${WORKSPACE_DIRNAME}/`;
 
 const RENAMED = Object.freeze({ from: PREVIOUS_WORKSPACE_DIRNAME, to: WORKSPACE_DIRNAME });
 const NOTHING_MOVED = 'Nothing was moved or changed.';
-
-// Is there anything at `file`, a dangling link included? existsSync would call
-// a dangling link absent, and a rename onto one replaces it.
-function lexists(fs, file) {
-  try {
-    fs.lstatSync(file);
-    return true;
-  } catch (err) {
-    if (err && err.code === 'ENOENT') return false;
-    throw err;
-  }
-}
 
 function environmentFailure(message, hint) {
   return { envelope: fail('environment', message, hint), exitKind: 'environment' };
@@ -99,7 +88,7 @@ function refusalOfPrevious(root, deps) {
 // the directories the walk already listed.
 function nothingToMigrate(searched, deps) {
   for (const dir of searched) {
-    if (!lexists(deps.fs, previousWorkspaceDir(dir))) continue;
+    if (!pathPresent(previousWorkspaceDir(dir), deps.fs)) continue;
     return (
       refusalOfPrevious(dir, deps) ||
       environmentFailure(
@@ -244,13 +233,13 @@ function migrateWorkspace(startDir, deps = {}) {
   switch (workspace.kind) {
     case 'found':
       // Discovery prefers the current folder and does not look beside it.
-      if (lexists(fs, previousWorkspaceDir(workspace.root))) return bothPresent(workspace.root);
+      if (pathPresent(previousWorkspaceDir(workspace.root), fs)) return bothPresent(workspace.root);
       return finishMigration(workspace.root, null, steps);
     case 'previous': {
       const root = workspace.dir;
       // `previous` only says the current folder is not a workspace yet (no
       // config.json): anything at all under that name is in the way.
-      if (lexists(fs, workspaceDir(root))) return bothPresent(root);
+      if (pathPresent(workspaceDir(root), fs)) return bothPresent(root);
       const refused = refusalOfPrevious(root, fsDeps);
       if (refused) return refused;
       fs.renameSync(previousWorkspaceDir(root), workspaceDir(root));

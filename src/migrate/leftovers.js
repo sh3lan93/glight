@@ -10,7 +10,7 @@
 //   - which paths 1.x `init` generated      host-plan.js (previousHostFiles)
 //   - whether the 1.x MCP entry is there,
 //     and whether it was edited             host-plan.js (inspectMcp)
-//   - "is there anything at this path"      host-files.js (lexists)
+//   - "is there anything at this path"      src/util/path-present.js (pathPresent)
 //   - which `.gitignore` lines count        migrate.js (previousGitignoreLines)
 //   - which variables count, and their
 //     new names                             brand.js
@@ -31,7 +31,7 @@ const { initCommands } = require('../init/stale-notice');
 const { previousWorkspaceFailure } = require('../workspace/discover');
 const { WORKSPACE_DIRNAME, PREVIOUS_WORKSPACE_DIRNAME } = require('../workspace/layout');
 const { describePreviousEnv } = require('./env-leftovers');
-const { lexists } = require('./host-files');
+const { pathPresent } = require('../util/path-present');
 const { previousGitignoreLines } = require('./migrate');
 
 const MIGRATE = `\`${CLI_NAME} migrate\``;
@@ -95,7 +95,7 @@ function hostFilesFix({ files, entries, migratable }) {
 function hostFilesCheck(projectRoot, { fs, workspace }) {
   const name = 'previous_host_files';
   const files = previousHostFiles(projectRoot)
-    .filter((file) => lexists(fs, file))
+    .filter((file) => pathPresent(file, fs))
     .map((file) => path.relative(projectRoot, file));
   const entries = previousMcpEntries(projectRoot);
   if (files.length === 0 && entries.length === 0) return pass(name, 'no host file or MCP server entry from 1.x');

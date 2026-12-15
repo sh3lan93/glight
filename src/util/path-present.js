@@ -1,6 +1,6 @@
 'use strict';
 
-const fs = require('fs');
+const realFs = require('fs');
 
 // lstat errors that mean "nothing is there": no entry, or a path component
 // that is not a directory. Anything else (EACCES, EPERM, ...) is a real fault
@@ -8,8 +8,9 @@ const fs = require('fs');
 const ABSENT_CODES = new Set(['ENOENT', 'ENOTDIR']);
 
 // Whether anything sits at `p`, a symlink (dangling or not) included: the link
-// itself is checked, never followed.
-function pathPresent(p) {
+// itself is checked, never followed (existsSync would call a dangling link
+// absent). `fs` is injectable for callers whose own fs is (migrate).
+function pathPresent(p, fs = realFs) {
   try {
     fs.lstatSync(p);
     return true;

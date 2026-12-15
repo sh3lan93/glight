@@ -23,25 +23,14 @@ const path = require('path');
 const { ADAPTERS, removeMcpServer } = require('../init/adapters');
 const { HOSTS, PREVIOUS_MCP_SERVER, inspectMcp, previousHostPlan } = require('../init/host-plan');
 const { ownValue } = require('../util/own-key');
+const { pathPresent } = require('../util/path-present');
 const { removeProjectDirIfEmpty, removeProjectFile } = require('../workspace/safe-fs');
-
-// lstat, not existsSync: a dangling link under a 1.x name is still something
-// 1.x left behind.
-function lexists(fs, file) {
-  try {
-    fs.lstatSync(file);
-    return true;
-  } catch (err) {
-    if (err && (err.code === 'ENOENT' || err.code === 'ENOTDIR')) return false;
-    throw err;
-  }
-}
 
 // One host. Pushes onto `report` as it goes, so what was done before a throw
 // is still reported.
 function migrateHost(projectRoot, agent, adapters, fs, report) {
   const plan = previousHostPlan(agent);
-  const present = plan.files.filter((rel) => lexists(fs, path.join(projectRoot, rel)));
+  const present = plan.files.filter((rel) => pathPresent(path.join(projectRoot, rel), fs));
   const mcpFile = plan.mcp ? path.join(projectRoot, plan.mcp) : null;
   const { name, entry } = PREVIOUS_MCP_SERVER;
   const hasEntry = mcpFile !== null && inspectMcp(mcpFile, name, entry).hasEntry;
@@ -88,4 +77,4 @@ function migrateHostFiles(projectRoot, { adapters = ADAPTERS, fs = realFs } = {}
   return report;
 }
 
-module.exports = { migrateHostFiles, lexists };
+module.exports = { migrateHostFiles };

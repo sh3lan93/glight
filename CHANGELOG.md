@@ -60,6 +60,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   was found. When none is found, `init` fails `invalid_input` as before, and
   the hint now names the `--agent` command to run. Every `--agent`
   invocation is unchanged.
+- **`glight migrate` treats a path under a file as absent**
+  ([#569](https://github.com/sh3lan93/glight/issues/569)). When a component
+  of the workspace path it checks is a file rather than a folder, `migrate`
+  now reads that as "no workspace there" instead of failing with `ENOTDIR`,
+  as `glight doctor` already did. It now shares one presence check with
+  `setup` and `init`.
 - **`glight doctor` reports stale config keys**
   ([#552](https://github.com/sh3lan93/glight/issues/552)). A new
   `stale_config_keys` check in `data.checks[]` warns when `config.json`

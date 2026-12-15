@@ -33,6 +33,13 @@ describe('pathPresent', () => {
     expect(pathPresent(path.join(root, 'f', 'child'))).toBe(false);
   });
 
+  test('uses the fs it is given', () => {
+    const calls = [];
+    const fakeFs = { lstatSync: (p) => { calls.push(p); return {}; } };
+    expect(pathPresent('/nowhere/at/all', fakeFs)).toBe(true);
+    expect(calls).toEqual(['/nowhere/at/all']);
+  });
+
   test('any other lstat error is thrown', () => {
     const spy = jest.spyOn(fs, 'lstatSync').mockImplementation(() => {
       throw Object.assign(new Error('denied'), { code: 'EACCES' });
