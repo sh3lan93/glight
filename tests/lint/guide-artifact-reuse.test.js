@@ -53,6 +53,15 @@ describe('guide emitter — pre-flight reuses a prebuilt artifact', () => {
           const preflight = preflightSection(emit());
           expect(preflight).toContain('never builds');
         });
+
+        // #548: the generate guide once carried the aware build fallback; the
+        // one guide never builds, so no build wording may come back.
+        it(`${name} offers no build fallback`, () => {
+          const preflight = preflightSection(emit());
+          for (const phrase of ['build and install with', 'rebuild', 'Build Command', 'build_command']) {
+            expect({ phrase, found: preflight.includes(phrase) }).toEqual({ phrase, found: false });
+          }
+        });
       }
 
       if (topic === 'execute') {

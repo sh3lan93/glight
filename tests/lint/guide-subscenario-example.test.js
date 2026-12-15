@@ -87,6 +87,13 @@ describe.each(MODES)('generate guide (%s): the subscenario examples validate', (
     expect(calls.map((s) => s.subscenario)).toEqual([sub.subscenario_id]);
   });
 
+  // #548: the scenario schema has no `mode` field, yet the example once
+  // carried a root `"mode": "platform-agnostic"` an agent would copy.
+  test('the scenario example has no `mode` key', () => {
+    const { scenario } = examples(mode);
+    expect(Object.hasOwn(scenario, 'mode')).toBe(false);
+  });
+
   test('no assertion in the examples names its element with `target`', () => {
     const { sub, scenario } = examples(mode);
     expect(assertionsWithTarget([sub, scenario])).toEqual([]);
