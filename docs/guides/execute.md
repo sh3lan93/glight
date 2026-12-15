@@ -65,7 +65,7 @@ Before running execute, ensure:
    - Confirm with `glight devices` (lists reachable devices)
 
 4. **App is installed**
-   - Point the agent at a prebuilt artifact to install it directly, or — in platform-aware projects — let the agent build
+   - Point the agent at a prebuilt artifact to install it directly; otherwise install the app yourself (the agent never builds it)
 
 ---
 
@@ -102,11 +102,8 @@ When you start execution, the agent verifies:
   Select scenario (1-3): 1
 ```
 
-If you don't name an artifact, what happens depends on your project's `mode`:
-a **platform-aware** project builds and installs the app, while a
-**platform-agnostic** project
-never builds — it checks whether the app is already installed and asks you to
-install it if it isn't. To reuse a build you already have, name its path when
+If you don't name an artifact, the agent never builds the app: it checks
+whether the app is already installed and asks you to install it if it isn't. To reuse a build you already have, name its path when
 you start the run — for example, "run checkout_flow using
 build/app/outputs/flutter-apk/app-debug.apk". If a different build of the app
 is already on the device, the agent uninstalls it first and tells you that app

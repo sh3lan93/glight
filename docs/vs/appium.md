@@ -24,7 +24,7 @@ If those are the properties your team depends on, Appium is a reasonable default
 
 The core idea transfers: inspect the UI tree, find an element, act on it, assert on the result.
 
-- **The element list.** `glight elements` returns the on-screen elements with text, label, type, bounds, and center. It is the same kind of information an Appium accessibility lookup gives you, in a smaller, platform-agnostic shape.
+- **The element list.** `glight elements` returns the on-screen elements with text, label, type, bounds, and center. It is the same kind of information an Appium accessibility lookup gives you, in a smaller shape that is the same on both platforms.
 - **Visible text and accessibility labels.** Those are the most durable selectors in both tools. They survive refactors that break resource IDs and XPath.
 - **Real devices and emulators.** `glight` drives both through the same verbs. iOS simulators are the verified iOS target in this repository; real iOS devices are not verified, which is covered below.
 
@@ -33,7 +33,7 @@ The core idea transfers: inspect the UI tree, find an element, act on it, assert
 - **The WebDriver server.** There is no Appium server to start, no `/wd/hub` endpoint, no session URL. `glight` talks to a bundled device engine through a persistent local session daemon.
 - **The driver matrix.** You do not choose UiAutomator2 or XCUITest in a capability. `glight` selects the platform mechanics; the workspace has one `engine` setting (`mobilecli` by default, `legacy` as an alternative), and that is a device-reading choice, not a per-test driver.
 - **Capability wrangling.** No `platformName`, `automationName`, `deviceName`, `app`, or vendor-specific capability object in the test. The app package and environment live in scenario metadata and workspace config.
-- **Per-platform test code.** In platform-agnostic mode, one scenario runs on Android and iOS. OS-shaped actions such as back, keyboard dismissal, and permission handling resolve at replay time.
+- **Per-platform test code.** One scenario runs on Android and iOS. OS-shaped actions such as back, keyboard dismissal, and permission handling resolve at replay time.
 - **Resource IDs and XPath as the primary selector.** `glight` targets a semantic description and resolves it to the first matching element whose bounds intersect the screen. That is intentionally less expressive than XPath. It is also what makes the scenario portable.
 
 ## The same test in both models
@@ -109,7 +109,7 @@ The FAQ has a short comparison table. This is the expanded version, focused on A
 | Wait strategy | Explicit waits written in code | `wait_config` timeouts, `retry_policy`, conditions, and waits in the scenario |
 | Control flow | Whatever the host language provides | Retries, conditions, sub-steps, and variables in the schema |
 | Assertions | Whatever the test code and assertion library provide | 27 typed assertions: 18 mechanical, 1 pixel diff, 8 agent-judged |
-| Cross-platform suite | Separate code paths, often separate suites | One scenario in platform-agnostic mode, with semantic actions |
+| Cross-platform suite | Separate code paths, often separate suites | One scenario, with semantic actions |
 | Debugging | Appium logs, inspector tools, screenshots | `glight elements`, `glight screenshot`, result JSON, JUnit, HTML |
 | CI integration | Appium server plus a grid or cloud | `glight run` or `glight suite`, exit codes, JUnit and HTML |
 | Ecosystem and maturity | Broader | Narrower; 1.x |

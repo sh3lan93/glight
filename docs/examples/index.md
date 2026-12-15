@@ -29,7 +29,7 @@ Every example here is a complete scenario you can copy, adapt, and replay. Each 
 
 ## Showcase app
 
-- [Reel Tracker](showcase.md) — A real Compose Multiplatform app with 13 platform-agnostic scenarios that run on Android and iOS.
+- [Reel Tracker](showcase.md) — A real Compose Multiplatform app with 13 cross-platform scenarios that run on Android and iOS.
 
 ## Reuse
 

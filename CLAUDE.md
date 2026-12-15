@@ -6,18 +6,11 @@ Developer guide for maintaining the `glight` CLI. User-facing docs live in `READ
 
 Greenlight is a **host-agnostic `glight` CLI** for AI-driven mobile QA automation. Any AI agent drives a device through `glight` verbs (which wrap mobile-mcp); reasoning is pulled on demand via `glight guide`.
 
-**Status: published.** The package is `glight-cli` on npm from 2.0. It was first published as `mobile-automator` — first release **v0.23.8** (2026-08-30) — and every 0.x and 1.x release stays under that name; the current version is `package.json`'s `version` (`npm view glight-cli dist-tags` for what the registry serves — not restated here, because a hand-written "latest" goes stale on the next merge). `npm i -g glight-cli` and `npx glight-cli <verb>` both work for every graduated 2.x release (rc versions are tagged, never published). Publishing is automatic: merge a version bump to `main` and the pipeline tags, releases, and publishes (see [Releasing & version handling](#releasing--version-handling)). The `production-ready` gate ([#168](https://github.com/sh3lan93/glight/issues/168)) is **closed** (2026-10-25, every tier done); its successor, the 1.0 readiness gate [#267](https://github.com/sh3lan93/glight/issues/267), is **closed** too (2026-12-05, every tier done), and 1.0 shipped right after it: from 1.0, releases follow semver over the surfaces in `docs/reference/stability.md`. User-facing docs (`README.md`, `docs/`) teach `npm i -g glight-cli`; source install (`git clone` + `npm link`) is kept only as the path for unreleased changes and contributors.
+**Status: published.** The package is `glight-cli` on npm from 2.0. It was first published as `mobile-automator` — first release **v0.23.8** (2026-08-30) — and every 0.x and 1.x release stays under that name; the current version is `package.json`'s `version` (`npm view glight-cli dist-tags` for what the registry serves — not restated here, because a hand-written "latest" goes stale on the next merge). `npm i -g glight-cli` and `npx glight-cli <verb>` both work for every graduated release from 2.0 (rc versions are tagged, never published). Publishing is automatic: merge a version bump to `main` and the pipeline tags, releases, and publishes (see [Releasing & version handling](#releasing--version-handling)). The `production-ready` gate ([#168](https://github.com/sh3lan93/glight/issues/168)) is **closed** (2026-10-25, every tier done); its successor, the 1.0 readiness gate [#267](https://github.com/sh3lan93/glight/issues/267), is **closed** too (2026-12-05, every tier done), and 1.0 shipped right after it: from 1.0, releases follow semver over the surfaces in `docs/reference/stability.md`. User-facing docs (`README.md`, `docs/`) teach `npm i -g glight-cli`; source install (`git clone` + `npm link`) is kept only as the path for unreleased changes and contributors.
 
-## Modes
+## One behaviour
 
-Selected during setup; stored as `mode` in `.glight/config.json`. Configs predating the field are treated as `platform-aware`.
-
-| Mode | Use for |
-|---|---|
-| `platform-aware` | Single-OS or OS-specific UI tests |
-| `platform-agnostic` | Cross-platform (Flutter/RN/KMP/CMP) |
-
-Agnostic mode maps OS gestures to semantic actions resolved to per-platform mechanics at replay time: `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`. Schema 2.1 is additive over 2.0 (adds `mode` field + semantic actions); `tests/lint/schema-additive.test.js` enforces that. Each guide topic has `.aware.md` and `.agnostic.md` variants in `src/guide/content/`.
+Since 3.0 a workspace has no mode: the `mode` config key, the setup option that chose it and the result's `executor.mode` were removed (PRD [#546](https://github.com/sh3lan93/glight/issues/546)), and so was the 2.x split between two guide variants per topic. Scenarios always use the semantic actions for OS gestures, resolved to per-platform mechanics at replay time: `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`. Scenario schema 2.1 is additive over 2.0 (it adds the semantic actions); `tests/lint/schema-additive.test.js` enforces that. Each guide topic is one file, `src/guide/content/<topic>.md`. A 2.x config that still has `mode` or the other removed keys keeps working; `glight doctor`'s `stale_config_keys` check names them.
 
 ## Drift guards
 
@@ -31,7 +24,7 @@ The 1.0 stability promise is `docs/reference/stability.md`: what is frozen, the 
 
 ## Placeholder contract
 
-Guide content in `src/guide/content/<topic>.<aware|agnostic>.md` carries `{{placeholder}}` tokens filled by `src/guide/placeholders.js` (`interpolate`) from `.glight/config.json` at emit time. Unset placeholders render per slot kind rather than emitting a bare token, and the emitted output is guarded so nothing `{{`-shaped survives (#143). Lint guards in `tests/lint/` enforce: no surviving `{{placeholders}}`, no leaked `mobile_*` tool names, agnostic files name no OS, skill invariants stay placeholder-free, and skill frontmatter stays valid.
+Guide content in `src/guide/content/<topic>.md` carries `{{placeholder}}` tokens filled by `src/guide/placeholders.js` (`interpolate`) from `.glight/config.json` at emit time. Unset placeholders render per slot kind rather than emitting a bare token, and the emitted output is guarded so nothing `{{`-shaped survives (#143). Lint guards in `tests/lint/` enforce: no surviving `{{placeholders}}`, no leaked `mobile_*` tool names, no guide names an OS, skill invariants stay placeholder-free, and skill frontmatter stays valid.
 
 ## Locked invariants — non-negotiable, all work
 
@@ -59,6 +52,7 @@ There is also a **three-layer model** worth keeping straight: (1) the CLI contra
 | `reporting` | no PRD or gate issue; issues [#436](https://github.com/sh3lan93/glight/issues/436) (richer JUnit), [#437](https://github.com/sh3lan93/glight/issues/437) (HTML report), [#438](https://github.com/sh3lan93/glight/issues/438) (`glight suite`), [#458](https://github.com/sh3lan93/glight/issues/458) (diff image path in the result), [#464](https://github.com/sh3lan93/glight/issues/464) (unrecognised assertion status counts skipped), [#465](https://github.com/sh3lan93/glight/issues/465) (E2E runs `glight suite`) | `feat/<issue-number>-<short-slug>` | **complete** (milestone closed 2026-12-05) |
 | `subscenarios` | PRD [#443](https://github.com/sh3lan93/glight/issues/443), slices #445–#455 | `subscenarios/<issue-number>-<short-slug>` | **complete** (graduated by #455, 2026-12-06; `sample-app/scenarios/subscenario_tabs.json` is its E2E fixture) |
 | `greenlight-rename` | PRD [#483](https://github.com/sh3lan93/glight/issues/483), slices #484–#492; design `docs/plans/2026-12-05-greenlight-rename-design.md`, plan `docs/plans/2026-12-05-greenlight-rename-plan.md` | `greenlight/<issue-number>-<short-slug>` | **complete** — slices S1–S9 (#484–#492) merged; the 2.0 release was published on 2026-12-07 as `glight-cli`, with only the new names and `glight migrate`. The showcase replay and Notesnook case-study workflows install `glight-cli`; only the case study's authoring log, written on 0.43.6, keeps the 1.x names (`tests/lint/no-previous-brand.test.js`, group 5) |
+| `aware-removal` | PRD [#546](https://github.com/sh3lan93/glight/issues/546), slices #547–#555 | `aware-removal/<issue-number>-<short-slug>` | **complete** — slices #555, #547–#553 merged as release candidates; #554 (docs, stability exception, upgrade page) graduated them as 3.0 on 2026-12-15. The Notesnook case-study workflow stays pinned to 2.x and keeps the 2.x setup option |
 
 **Picking the next issue in a milestone.** Milestones with a pick order (today: `replay`; `subscenarios` and `greenlight-rename` used one until they completed) track it in [Project #4](https://github.com/users/sh3lan93/projects/4). Take the milestone issue with Status `Ready`, no open "blocked by" issue (GitHub's native issue dependencies), and the lowest `Order`, and set it to `In progress` before step 1 below. When it merges, move to `Ready` every issue whose blockers are now all closed. Priority (`P0`/`P1`/`P2`) follows `Order`; never pick an `In progress` or `In review` item. The rule is also in the milestone's description.
 
@@ -82,7 +76,7 @@ This workflow lives here (not in per-issue bodies) so it applies uniformly and s
 
 1. Register the verb handler in `src/cli.js`.
 2. If it executes a scenario action, add the entry to `src/device/action-catalog.js`; if it writes a result field, add it to `src/result/capability-catalog.js`. The coverage lint tests derive from these.
-3. For a new guide topic, add `src/guide/content/<topic>.aware.md` and `<topic>.agnostic.md`.
+3. For a new guide topic, add `src/guide/content/<topic>.md`.
 4. Register the topic in `src/guide/emitter.js`, `src/mcp/prompts.js`, and `src/init/adapters.js`.
 5. For a topic exposed as a skill, add `src/guide/content/<topic>.invariants.md` (placeholder-free, OS-free) and register the topic in `src/init/skill-meta.js` + `src/init/skill-renderer.js`.
 6. Extend the lint guards in `tests/lint/`.

@@ -72,27 +72,9 @@ See our [examples](examples/index.md) for Android and iOS patterns.
 
 On Windows, install and run `glight` inside WSL2. Android apps developed on Windows are testable that way, as long as the device or emulator is reachable from inside WSL (see [Installation](getting-started/installation.md#windows-hosts-wsl2)). iOS testing needs a macOS host regardless.
 
-### When should I use agnostic vs aware mode?
+### Do I need separate scenarios for Android and iOS?
 
-**Answer:** Choose **platform-agnostic** when your app ships to both Android and iOS from a shared codebase (Flutter, React Native, Kotlin Multiplatform, Compose Multiplatform) and you want a single set of test scenarios that run on either platform without modification.
-
-Choose **platform-aware** when:
-- Your project targets only one OS (pure Android or pure iOS native app)
-- Your tests intentionally exercise OS-specific behaviour or UI patterns
-- You have a legacy project already configured in aware mode and you don't need cross-platform portability
-
-In practice: if you are using Flutter, React Native, KMP, or CMP, start with agnostic. For native Android-only or iOS-only apps, use aware.
-
-### How do I choose a mode for a new project?
-
-**Answer:** Set the mode when you scaffold the workspace with `glight setup`:
-
-```bash
-glight setup                 # platform-aware (default)
-glight setup --mode agnostic # platform-agnostic
-```
-
-The chosen mode is stored as `mode` in `.glight/config.json` (read it back with `glight config get mode`). In agnostic mode, OS-shaped gestures become semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — resolved to the right native primitive at runtime, so one scenario covers both platforms.
+**Answer:** No. One scenario runs on both. OS-shaped gestures are recorded as semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — and resolved to the right native primitive at replay time. Set a scenario's `platform` field to `"android"` or `"ios"` only when it tests behaviour one OS has and the other does not.
 
 ### What is the `$schema_version` field?
 
@@ -150,7 +132,7 @@ Then, from your mobile project, wire it into your agent and scaffold the workspa
 ```bash
 cd /path/to/mobile-project
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup                    # add --mode agnostic for cross-platform apps
+glight setup
 glight devices                  # confirm a device is visible
 ```
 
@@ -177,7 +159,7 @@ See [Upgrade to 2.0](guides/upgrade-to-2.md) for what `migrate` moves, copies an
 1. **Check the error message** — Note what went wrong (e.g., a missing package ID, no detectable platform)
 2. **Fix the issue** — Provide the value when prompted, or pass it explicitly
 3. **Re-run `glight setup`** — It rescaffolds the workspace
-4. **Verify completion** — Check that `.glight/config.json` was created (`glight config get mode`)
+4. **Verify completion** — Check that `.glight/config.json` was created (`glight config get project_name` reads it)
 
 The workspace state lives entirely in `.glight/config.json`; there is no separate resume file to clean up.
 
@@ -236,7 +218,7 @@ When setup prompts, enter the full package ID (e.g., `com.example.app` for Andro
    ls -la .cursor/skills/
    ls -la .gemini/skills/
    ```
-4. **Verify the workspace config** — `glight config get mode` should return your mode
+4. **Verify the workspace config** — `glight config get project_name` should return `ok: true` (it fails `environment` when no workspace is found)
 5. **For Claude Code / Cursor**, confirm `init` also wrote the command files and MCP entry:
    ```bash
    ls -la .claude/commands/ .mcp.json
@@ -294,9 +276,7 @@ Generated: `.glight/scenarios/login_happy_path.json`
 
 ### Can I generate tests for multiple platforms?
 
-**Answer:** Yes. If you set up in **platform-agnostic** mode (`glight setup --mode agnostic`), a single scenario runs on both Android and iOS — OS gestures resolve to the semantic actions at replay time.
-
-In **platform-aware** mode, generate a scenario on each platform separately and mark the `platform` field (`"android"` or `"ios"`) to capture platform-specific behaviors.
+**Answer:** Yes. A single scenario runs on both Android and iOS — OS gestures resolve to the semantic actions at replay time. For behaviour only one OS has, generate a scenario on that platform and set its `platform` field (`"android"` or `"ios"`).
 
 ### How do I parameterize tests (different data)?
 
@@ -346,7 +326,7 @@ Run the same scenario with different values by exporting different values (`TEST
 The agent then:
 1. **Selects a scenario** — from `.glight/scenarios/`
 2. **Confirms the device** — uses the pinned/visible device (`glight devices`)
-3. **Confirms app installation** — installs a named artifact if you gave one; otherwise builds it in platform-aware projects, or asks you to install it yourself in platform-agnostic projects
+3. **Confirms app installation** — installs a named artifact if you gave one; otherwise asks you to install the app yourself (it never builds the app)
 4. **Runs the test** — replays the scenario with `glight run`, then judges any assertion the CLI could not decide
 
 No agent at hand? Run `glight run .glight/scenarios/<scenario>.json` yourself; see [How do I integrate with CI/CD?](#how-do-i-integrate-with-cicd) for the exit codes.
@@ -562,7 +542,7 @@ Since 2.1.0, the `.glight/.gitignore` that `glight setup` writes also ignores `r
 
 No separate status parsing is needed: the result file and the reports are written for exit `0`, `6` and `7` alike, and for an engine timeout (`2`) once the first step started. The JSON envelope on stdout carries the same summary (`data.status`, `data.failures`, `data.pending`). After a timeout `data.status` reads `error` or `failed`, so tell it apart by the exit code or `error.kind`.
 
-**Keeping a CI scenario deterministic:** a scenario whose assertions are all [mechanical types](reference/assertions.md#mechanical-vs-agent-judged-assertions) never ends `incomplete`. Agent-judged types (for example `visual_state` or `toast_visible`) are left `needs_agent`, which ends the run `incomplete`; keep them out of CI scenarios, or run those scenarios through your agent instead. `screenshot_match` is deterministic once its baseline exists: record it locally with `glight run <scenario> --update-references` when the screen is known to be correct, and commit the images under `.glight/screenshots/reference/`. Workspaces created by `glight setup` 0.40.3 or later track `screenshots/reference/` and still ignore the rest of `screenshots/`. For an older workspace, re-run `glight setup`: it upgrades a `.gitignore` you never edited and keeps the workspace's mode (since 0.40.10; on earlier versions pass the mode you use, `--mode <aware|agnostic>`). If you edited that file, replace `screenshots/` with `screenshots/*` and `!screenshots/reference/` yourself.
+**Keeping a CI scenario deterministic:** a scenario whose assertions are all [mechanical types](reference/assertions.md#mechanical-vs-agent-judged-assertions) never ends `incomplete`. Agent-judged types (for example `visual_state` or `toast_visible`) are left `needs_agent`, which ends the run `incomplete`; keep them out of CI scenarios, or run those scenarios through your agent instead. `screenshot_match` is deterministic once its baseline exists: record it locally with `glight run <scenario> --update-references` when the screen is known to be correct, and commit the images under `.glight/screenshots/reference/`. Workspaces created by `glight setup` 0.40.3 or later track `screenshots/reference/` and still ignore the rest of `screenshots/`. For an older workspace, re-run `glight setup`: it upgrades a `.gitignore` you never edited and leaves the rest of the workspace as it is. If you edited that file, replace `screenshots/` with `screenshots/*` and `!screenshots/reference/` yourself.
 
 **CI/CD tips:**
 - Boot an emulator/simulator (or connect a device) and install your app before `glight run`
@@ -834,8 +814,7 @@ Still stuck? We're here to help:
 | **Verb** | A `glight` command (`tap`, `type`, `swipe`, `assert`, …) that performs a deterministic action and emits the `{ok,data,error,hint,schema_version}` envelope |
 | **MCP** | Model Context Protocol — standard for tool integration; `glight mcp` exposes the workflows as prompts |
 | **Agent Skill** | A native skill `glight init` installs into a host's skills directory so the agent knows the generate/execute/setup workflows |
-| **Mode** | `platform-aware` (default) or `platform-agnostic`, chosen at `glight setup` and stored in `.glight/config.json` |
-| **Semantic action** | One of `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — resolved to a native primitive at replay time (agnostic mode) |
+| **Semantic action** | One of `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — resolved to a native primitive at replay time |
 | **Placeholder** | Template variable replaced when guide content is emitted (e.g., `{{app_package}}`) |
 | **Precondition** | Setup actions required before a test runs |
 | **Variable** | Named value that can be referenced in steps and assertions |

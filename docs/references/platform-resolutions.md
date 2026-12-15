@@ -3,13 +3,13 @@
 !!! note "Internal engine — not the agent-facing API"
     The `mobile_*` calls in the table below are the **internal mobile-mcp
     engine** that `glight` verbs wrap. The agent never calls them directly — it
-    emits the semantic action in an agnostic scenario, and `glight`'s execute
+    emits the semantic action in a scenario, and `glight`'s execute
     workflow resolves it to the per-OS engine calls shown here. This page
     documents that internal resolution so contributors can extend it.
 
 This reference defines how the execute workflow resolves semantic actions to
-per-OS mobile-mcp engine calls. Scenarios in agnostic mode use only the
-semantic action names; the resolver consults this table at runtime to
+per-OS mobile-mcp engine calls. Scenarios use only the semantic action
+names; the resolver consults this table at runtime to
 translate them.
 
 ## Resolution rules
@@ -38,14 +38,14 @@ it sends nothing and succeeds.
 
 ## Adding a new semantic action
 
-When the agnostic schema gains a new semantic action that differs by OS:
+When the scenario schema gains a new semantic action that differs by OS:
 
 1. Add a row to the table above with both Android and iOS resolutions filled.
 2. Add the action's name to the step `action` enum in
    `src/schemas/scenario_schema.json`, to `ACTION_METHOD` in
    `src/device/semantic-press/index.js` (with the method on both resolvers) and
    to `src/device/action-catalog.js`.
-3. Name it in the generate guide and the agnostic execute guide
-   (`src/guide/content/generate.md`, `execute.agnostic.md`).
+3. Name it in the generate guide and the execute guide
+   (`src/guide/content/generate.md`, `execute.md`).
 4. `tests/lint/semantic-actions.test.js` and
    `tests/lint/action-coverage.test.js` fail until steps 2 and 3 agree.

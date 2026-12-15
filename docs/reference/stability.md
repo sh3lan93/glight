@@ -1,6 +1,6 @@
 ---
 title: "Stability Promise"
-description: "What Greenlight 2.0 freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and which test enforces it."
+description: "What Greenlight freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and the two recorded exceptions."
 ---
 
 # Stability Promise
@@ -9,11 +9,13 @@ Greenlight follows [semantic versioning](https://semver.org/), and has since 1.0
 
 2.0 is the release that renamed the tool from `mobile-automator` to Greenlight. It changed names and nothing else: every verb, option, exit code and schema of 1.x is in 2.0. [The 1.x names were removed in 2.0](#the-1x-names-were-removed-in-20) says how that rename was made and what it means for this promise.
 
+3.0 removed the workspace mode: a workspace has one behaviour, and the surfaces that chose or recorded a mode are gone. [Workspace mode was removed in 3.0](#workspace-mode-was-removed-in-30) lists them and says why they went without a deprecation release.
+
 Before 1.0, any release could break any surface, and every release is marked as a GitHub prerelease.
 
-## What 2.0 freezes
+## What is frozen
 
-These surfaces only grow within a major version. Anything they accept or produce in 2.0 keeps working in every later 2.x release.
+These surfaces only grow within a major version. Anything they accept or produce in 3.0 keeps working in every later 3.x release.
 
 | Surface | What is frozen |
 |---|---|
@@ -29,7 +31,7 @@ These surfaces only grow within a major version. Anything they accept or produce
 
 ### `data` payloads
 
-The keys a verb documents in `data` on the [CLI Verbs](cli-verbs.md) page are additive only: a 2.x release may add a key, never remove or rename one. Only the keys of `glight run`'s and `glight suite`'s `data` are checked by a test. The other verbs keep this promise by review, `glight subscenario list`, `glight validate --expanded`, `glight migrate` and the `checks[]` of `glight doctor` among them.
+The keys a verb documents in `data` on the [CLI Verbs](cli-verbs.md) page are additive only: a release within a major may add a key, never remove or rename one. Only the keys of `glight run`'s and `glight suite`'s `data` are checked by a test. The other verbs keep this promise by review, `glight subscenario list`, `glight validate --expanded`, `glight migrate` and the `checks[]` of `glight doctor` among them.
 
 ## What counts as a breaking change
 
@@ -55,9 +57,9 @@ Scenario files, subscenario files and `config.json` are input, so a field may st
 
 ## Minor and patch releases
 
-A **minor** release (2.x.0) may add to any frozen surface: new verbs, options, error kinds, schema fields, enum values, `data` keys, workspace paths and config keys. It may also deprecate something (see [Deprecation](#deprecation)).
+A **minor** release (3.x.0) may add to any frozen surface: new verbs, options, error kinds, schema fields, enum values, `data` keys, workspace paths and config keys. It may also deprecate something (see [Deprecation](#deprecation)).
 
-A **patch** release (2.x.y) fixes bugs without adding to a frozen surface. A fix may change behaviour that contradicted the documentation, such as a verb that exited `0` where the docs say `6`.
+A **patch** release (3.x.y) fixes bugs without adding to a frozen surface. A fix may change behaviour that contradicted the documentation, such as a verb that exited `0` where the docs say `6`.
 
 ## What is not covered
 
@@ -79,7 +81,7 @@ Removing something frozen goes through a deprecation first:
 2. It keeps working for the rest of that major version.
 3. The next major release may remove it.
 
-This rule applies in full from 2.0. The one time it was not followed is described next.
+This rule applies in full from 2.0. It was set aside twice, knowingly and each time as a one-time exception: for the 1.x names in 2.0 and for the workspace mode in 3.0. Both are described next.
 
 ## The 1.x names were removed in 2.0
 
@@ -107,6 +109,30 @@ What 2.0 does about a 1.x project:
 
 [Upgrade to 2.0](../guides/upgrade-to-2.md) has the steps.
 
+## Workspace mode was removed in 3.0
+
+3.0 removed the workspace mode and the config keys only the platform-aware guides read, without the deprecation step above. No 2.x release deprecated them. It is a one-time exception, decided on 2026-12-15 for the same reason as the rename: the project had a single user and no external adopters, so a 2.x release that warned about the mode would have protected nobody.
+
+What was removed:
+
+| Surface | Removed in 3.0 |
+|---|---|
+| `config.json` key | `mode`, with its values `platform-aware` and `platform-agnostic` |
+| Command line | `glight setup --mode`. Passing it fails `error.kind: "invalid_input"` (exit `3`) with a hint that says to drop the flag |
+| `glight setup` `data` | `data.mode` and `data.mode_changed` |
+| `config.json` keys | `platform`, `build_command` and `automation_extras`, and the nested `knowledge.build_command` and `knowledge.automation_extras` |
+| Result schema | `executor.mode` |
+
+What still works:
+
+- A `config.json` that still has any of these keys validates, because the config schema accepts unknown keys, and the keys are ignored. `glight doctor` lists them in its `stale_config_keys` check (`status: "warn"`, the keys in `found`) and names `glight config unset <key>` for each; doctor stays `ok`.
+- A result file written by 2.x with `executor.mode` validates, because `executor` accepts extra keys, and the HTML report renders it without showing the mode.
+- Scenarios and subscenarios are unchanged: every 2.x scenario is valid in 3.0. The `.glight/` layout, the envelope, the error kinds and exit codes are as they were in 2.x.
+
+Every workspace gets the one behaviour the platform-agnostic mode had: gestures are recorded as the semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`), and `glight guide` emits one guide per topic.
+
+[Upgrade to 3.0](../guides/upgrade-to-3.md) has the steps.
+
 ## Releases
 
 - Before 1.0, every GitHub Release is a prerelease.
@@ -115,12 +141,12 @@ What 2.0 does about a 1.x project:
 
 ## How this is enforced
 
-Each promise has a test that fails the build when a change breaks it. The baselines under `tests/fixtures/` are copies of the surface at the release that froze it; a later release may add to them, never take from them. The schema baselines are the 1.x ones, carried into 2.0 unchanged. The command-line baseline was cut again for 2.0 as `cli_surface_v2.json`, and differs from the 1.x one in the program name alone.
+Each promise has a test that fails the build when a change breaks it. The baselines under `tests/fixtures/` are copies of the surface at the release that froze it. Within a major version a release may only add to them. A baseline is cut again only at a major version that removes something, through the deprecation path or a recorded exception. 3.0 cut three: `cli_surface_v3.json` (without `setup --mode`), `config_schema_v3.json` (without `mode`, `platform`, `build_command` and `automation_extras`) and `result_schema_v3.json` (without `executor.mode`). The earlier files stay on disk but no longer guard anything. The scenario and subscenario baselines are unchanged since they were frozen.
 
 | Surface | Guard |
 |---|---|
 | Installed commands | [`tests/unit/brand.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/unit/brand.test.js), which fails when `package.json` `bin` is not exactly the three commands |
-| Command line | [`tests/lint/cli-surface-additive.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/lint/cli-surface-additive.test.js) against `tests/fixtures/cli_surface_v2.json`, regenerated by [`scripts/cli-surface-baseline.js`](https://github.com/sh3lan93/glight/blob/main/scripts/cli-surface-baseline.js), which refuses to drop an entry |
+| Command line | [`tests/lint/cli-surface-additive.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/lint/cli-surface-additive.test.js) against `tests/fixtures/cli_surface_v3.json`, regenerated by [`scripts/cli-surface-baseline.js`](https://github.com/sh3lan93/glight/blob/main/scripts/cli-surface-baseline.js), which refuses to drop an entry |
 | Envelope shape | [`tests/unit/output/envelope.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/unit/output/envelope.test.js) |
 | Error kinds and exit codes | [`tests/unit/output/envelope.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/unit/output/envelope.test.js) (the frozen kind-to-code table) |
 | Scenario schema | [`tests/lint/schema-additive.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/lint/schema-additive.test.js) against `scenario_schema_v2.0.json`, `scenario_schema_v2.1.json` and `scenario_schema_v2.2.json` |
@@ -138,5 +164,6 @@ The schema guards (scenario and subscenario, result, config) share one walker, [
 
 - [CLI Verbs](cli-verbs.md): every verb, its options, and the error-kind table
 - [Upgrade to 2.0](../guides/upgrade-to-2.md): moving a 1.x project to the 2.0 names
+- [Upgrade to 3.0](../guides/upgrade-to-3.md): moving a 2.x project off the workspace mode
 - [Test Scenario Schema](schema.md), [Subscenarios](subscenarios.md) and [Test Result Schema](result-schema.md)
 - [Changelog](../changelog.md)

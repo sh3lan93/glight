@@ -156,7 +156,7 @@ On `glight result finalize`, the **memory subsystem** (`src/memory/`) auto-harve
 
 **Config**: stored in `.glight/config.json` during setup
 - Read by `glight` verbs and used to interpolate guide content at emit time
-- Includes project knowledge, platform, environments, and the selected `mode`
+- Includes project knowledge, framework, app identifiers and environments
 
 **Scenarios**: stored as JSON files in `.glight/scenarios/`
 - Assembled by the agent (validated with `glight validate`)
@@ -170,7 +170,7 @@ On `glight result finalize`, the **memory subsystem** (`src/memory/`) auto-harve
 
 ```
 .glight/                          # created in the user's project by glight setup
-├── config.json                            # project knowledge + mode
+├── config.json                            # project knowledge
 ├── scenarios/                             # test scenario JSON files
 │   ├── login_flow.json
 │   ├── checkout.json
@@ -191,8 +191,8 @@ Guide prose and schemas live in the installed package, not the workspace:
 ```
 src/
 ├── guide/content/
-│   ├── <topic>.aware.md                   # platform-aware guide prose
-│   └── <topic>.agnostic.md                # platform-agnostic guide prose
+│   ├── <topic>.md                         # guide prose, one file per topic
+│   └── <topic>.invariants.md              # skill invariants, for topics exposed as skills
 └── schemas/
     ├── scenario_schema.json               # v2.1
     └── result_schema.json
@@ -223,7 +223,7 @@ Reasoning is delivered via `glight guide <topic>` at explicit invocation, never 
 
 The test scenario schema provides rich, expressive capabilities:
 
-- **20 action types** — tap, swipe, scroll_to_element, wait_for_loading_complete, capture_value, and the semantic actions used by platform-agnostic mode
+- **20 action types** — tap, swipe, scroll_to_element, wait_for_loading_complete, capture_value, and the semantic actions that resolve per platform at replay time
 - **27 assertion types** — comprehensive coverage across text, visibility, collections, visual, navigation (18 are decided mechanically by `glight assert`, 1 is compared against a reference screenshot by `glight assert`, the rest are agent-judged; see the [assertions reference](../reference/assertions.md#mechanical-vs-agent-judged-assertions))
 - **Advanced control** — retry policies, conditions, sub-steps
 - **Better debugging** — capture values for later assertion, detailed step context
@@ -247,7 +247,7 @@ All tests live in the `.glight/` directory, completely separate from your source
 To extend the CLI:
 
 1. Register the verb handler in `src/cli.js`
-2. For a new guide topic, add `src/guide/content/<topic>.aware.md` and `<topic>.agnostic.md`
+2. For a new guide topic, add `src/guide/content/<topic>.md`
 3. Register the topic in `src/guide/emitter.js`, `src/mcp/prompts.js`, and `src/init/adapters.js`
 4. For a topic exposed as a skill, add `src/guide/content/<topic>.invariants.md` and register it in `src/init/skill-meta.js` + `src/init/skill-renderer.js`
 5. Extend the lint guards in `tests/lint/`
@@ -281,7 +281,6 @@ Here's exactly what happens when you generate and execute a login test:
 4. Scenario JSON Created:
    {
      "$schema_version": "2.1",
-     "mode": "platform-aware",
      "steps": [
        {
          "id": "tap_login",

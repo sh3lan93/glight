@@ -1,11 +1,11 @@
 ---
 title: "Setup Guide"
-description: "How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags."
+description: "How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json."
 ---
 
 # Setup Guide
 
-Setup has two halves. The `glight setup` verb is mechanical: it scaffolds the `.glight/` workspace and writes a starter `config.json`. The setup workflow (`glight guide setup`) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with `glight config set`. This page covers the verb's flags and behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see [Quick Start](../getting-started/quick-start.md).
+Setup has two halves. The `glight setup` verb is mechanical: it scaffolds the `.glight/` workspace and writes a starter `config.json`. The setup workflow (`glight guide setup`) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with `glight config set`. This page covers the verb's behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see [Quick Start](../getting-started/quick-start.md).
 
 ## At a glance
 
@@ -15,7 +15,7 @@ Run once per mobile project:
 npm i -g glight-cli
 cd /path/to/your/mobile-app
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup                    # add --mode agnostic for cross-platform apps
+glight setup
 glight devices                  # confirm a device is reachable
 ```
 
@@ -50,28 +50,18 @@ The starter `config.json` written on first run:
 
 ```json
 {
-  "mode": "platform-aware",
   "project_name": null,
   "environments": [],
-  "default_environment": null
+  "default_environment": null,
+  "telemetry": {
+    "enabled": false
+  }
 }
 ```
 
-### Choosing a mode
+`telemetry.enabled` is written as a visible `false`: telemetry stays off until you run `glight telemetry enable`. The verb takes no flags. Its envelope lists what it made in `data.created` and any `.gitignore` it brought up to date in `data.upgraded`, reports the telemetry decision in `data.telemetry`, and points to the next step in `data.next` (`glight guide setup`).
 
-The mode is selected with `--mode` and stored in `config.json`. It governs how OS gestures are expressed in scenarios:
-
-```bash
-glight setup --mode aware       # default for a new workspace — single-OS / OS-specific UI tests
-glight setup --mode agnostic    # cross-platform (Flutter / RN / KMP / CMP)
-```
-
-| Mode | Use for |
-|---|---|
-| `platform-aware` | Single-OS or OS-specific UI tests |
-| `platform-agnostic` | Cross-platform apps |
-
-Agnostic mode maps OS gestures to semantic actions — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — that resolve to per-platform mechanics at replay time. Re-running `glight setup` on an existing workspace preserves every field, `mode` included. Pass `--mode` only to switch: the envelope then reports `data.mode_changed: {from, to}` (it is `null` when the mode did not change).
+Upgrading from 2.x? See [Upgrade to 3.0](upgrade-to-3.md).
 
 ---
 
@@ -87,13 +77,15 @@ glight guide setup
 
 The agent works through the following analysis, persisting each result to `config.json`:
 
-### Platform detection
+### Framework detection
 
-The agent inspects project files (honoring `.gitignore`) to determine the platform — Flutter, React Native, Kotlin Multiplatform, Compose Multiplatform, Android Native, or iOS Native — and persists it:
+The agent inspects project files (honoring `.gitignore`) to determine the framework the app is built with — `flutter`, `react-native`, `compose-multiplatform`, `kotlin-multiplatform` or `native` — confirms it with you, and persists it:
 
 ```bash
-glight config set platform <platform>
+glight config set framework <framework>
 ```
+
+The value is a free string: a framework not on that list is stored as you name it.
 
 ### Environment discovery
 
@@ -153,7 +145,7 @@ With the key set, every `glight run` and `glight result finalize` keeps the newe
 
 ### Project knowledge
 
-The agent infers and persists the deeper context that makes generated tests project-aware:
+The agent infers and persists the deeper context that makes generated tests fit this project:
 
 | Key | What it captures |
 |---|---|
@@ -180,8 +172,8 @@ After analysis, `.glight/config.json` looks something like:
 
 ```json
 {
-  "mode": "platform-aware",
   "project_name": "MyShoppingApp",
+  "framework": "native",
   "android_package": "com.example.myapp",
   "environments": ["debug", "release", "staging"],
   "default_environment": "staging",
@@ -191,7 +183,8 @@ After analysis, `.glight/config.json` looks something like:
   "business_domain": "E-commerce mobile shopping app with checkout flow",
   "business_critical_paths": ["onboarding", "login", "checkout", "payment"],
   "loading_indicators": ["CircularProgressIndicator", "ShimmerEffect"],
-  "protected_directories": ["app/src/", "lib/"]
+  "protected_directories": ["app/src/", "lib/"],
+  "telemetry": { "enabled": false }
 }
 ```
 
@@ -202,17 +195,15 @@ glight config get project_name
 glight config set default_environment staging
 ```
 
-Configs that predate the `mode` field are treated as `platform-aware`.
-
 ---
 
 ## Troubleshooting
 
-### Platform detection inconclusive
+### Framework detection inconclusive
 
-**Problem:** The agent can't determine your project's platform.
+**Problem:** The agent can't determine your project's framework.
 
-**Solution:** Confirm you're in the project root and that platform-distinctive files exist (e.g. `pubspec.yaml` for Flutter, `build.gradle` for Android). Then set it explicitly: `glight config set platform <platform>`.
+**Solution:** Confirm you're in the project root and that framework-distinctive files exist (e.g. `pubspec.yaml` for Flutter, `build.gradle` for Android). Then set it explicitly: `glight config set framework <framework>`.
 
 ### Package ID not found
 
@@ -220,15 +211,9 @@ Configs that predate the `mode` field are treated as `platform-aware`.
 
 **Solution:** Set it manually — `glight config set android_package com.example.myapp` (Android, from `applicationId`) or `glight config set ios_bundle_id com.example.MyApp` (iOS, from `PRODUCT_BUNDLE_IDENTIFIER` / `CFBundleIdentifier`).
 
-### Wrong mode
-
-**Problem:** You scaffolded in the wrong mode.
-
-**Solution:** Re-run `glight setup --mode aware` or `glight setup --mode agnostic`. It only updates the stored `mode`, preserving every other field.
-
 ### Re-running setup
 
-`glight setup` is idempotent — re-run it any time. It never clobbers existing config fields, keeps the workspace's mode unless you pass `--mode`, and ensures the workspace directories exist.
+`glight setup` is idempotent — re-run it any time. It never rewrites an existing `config.json`, ensures the workspace directories exist, and upgrades a `.gitignore` you never edited.
 
 ---
 

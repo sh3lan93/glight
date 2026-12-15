@@ -76,11 +76,11 @@ Then, still in `showcase-app/`:
 
 ```bash
 glight init --agent claude      # or: cursor | gemini | copilot | agents
-glight setup --mode agnostic
+glight setup
 glight devices
 ```
 
-`glight init` installs the skills and commands your agent uses to record scenarios (step 6). `glight setup --mode agnostic` creates the workspace `showcase-app/.glight/`, which holds your config, recorded scenarios, results and screenshots. `showcase-app/.gitignore` keeps it out of git. `glight devices` lists the booted emulator and simulator with their ids; you pass an id to `--device` below.
+`glight init` installs the skills and commands your agent uses to record scenarios (step 6). `glight setup` creates the workspace `showcase-app/.glight/`, which holds your config, recorded scenarios, results and screenshots. `showcase-app/.gitignore` keeps it out of git. `glight devices` lists the booted emulator and simulator with their ids; you pass an id to `--device` below.
 
 The default device engine works for this app. Switch to the legacy engine only if `glight elements` on a screen shows a missing label or content from a screen that is not on display:
 
@@ -180,7 +180,7 @@ After a session on the default engine, the emulator's UI automation stays held b
 
 ## Scenarios
 
-Scenarios live in `scenarios/`. Each is platform-agnostic and runs unchanged on both platforms, because the Android application id and the iOS bundle id are the same string:
+Scenarios live in `scenarios/`. Each is cross-platform and runs unchanged on both platforms, because the Android application id and the iOS bundle id are the same string:
 
 | Scenario | Flow |
 |---|---|

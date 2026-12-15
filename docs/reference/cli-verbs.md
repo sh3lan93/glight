@@ -93,15 +93,15 @@ These verbs drive the screen. Each accepts `--device <id>` to target a specific 
 
     `glight terminate <appId>` stops the app on its own and returns `{"terminated": "<appId>"}`.
 
-### Semantic actions (platform-agnostic mode)
+### Semantic actions
 
-In platform-agnostic mode, `glight press` also resolves **semantic actions** to per-platform mechanics at replay time:
+`glight press` also resolves **semantic actions** to per-platform mechanics at replay time:
 
 - `press_back`
 - `dismiss_keyboard`
 - `grant_permission`
 - `deny_permission`
-- `clear_text` (new in 0.41.0; works in both modes)
+- `clear_text` (new in 0.41.0)
 
 An unresolvable semantic action fails honestly with a `device` error rather than a silent no-op. Hardware buttons (`BACK` / `HOME` / `ENTER`) keep their passthrough behavior.
 
@@ -333,12 +333,12 @@ Scaffold and configure the `.glight/` workspace.
 
 | Verb | Description |
 |------|-------------|
-| `glight setup [--mode aware\|agnostic]` | Scaffold `.glight/` (subdirs `scenarios/`, `screenshots/`, `results/`, `memory/`) and write `config.json` |
+| `glight setup` | Scaffold `.glight/` (subdirs `scenarios/`, `screenshots/`, `results/`, `memory/`, plus `.gitignore`) and write a starter `config.json`. Returns `{created, upgraded, telemetry, next}` |
 | `glight config get <key>` | Read a config value by dotted path |
 | `glight config set <key> <value>` | Write a config value by dotted path. `config set engine <mobilecli\|legacy>` also clears the pinned device when the engine changes, since device ids differ between engines |
 | `glight config unset <key>` | Remove a config value by dotted path; it then reads as its schema default, if any. `data` is `{key, removed, declared, default}`: `removed` is `false` (and the file is left as is) when the key was already absent, `declared` says whether `glight schema config` knows the key, and `default` is its schema default or `null`. `config unset engine` is a switch to the default engine, so like `config set engine` it clears the pinned device when the engine changes (adding `previous` and `device_selection_cleared` to `data`) |
 
-The mode is chosen at setup and stored as `mode` in `config.json`: `--mode aware` → `platform-aware` (single-OS / OS-specific UI tests); `--mode agnostic` → `platform-agnostic` (one scenario runs across platforms such as Flutter / RN / KMP / CMP). Configs predating the field are treated as `platform-aware`. A new workspace without `--mode` gets `platform-aware`; re-running `setup` on an existing workspace keeps its mode unless `--mode` is given, and `data.mode_changed` is `{from, to}` when that switches it (else `null`).
+`setup` takes no flags. Re-running it never rewrites an existing `config.json`: `data.created` lists what it made and `data.upgraded` a `.gitignore` it brought up to date.
 
 ### Migrating a 1.x workspace
 

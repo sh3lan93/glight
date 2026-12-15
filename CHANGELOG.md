@@ -7,7 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [3.1.0]
+
+### ✨ Added
+
+- **`glight init` detects your agent**
+  ([#569](https://github.com/sh3lan93/glight/issues/569)). `--agent` is now
+  optional. Without it, `init` installs for every agent the project uses,
+  found from its files (`CLAUDE.md` or `.claude/`, `.cursor/` or
+  `.cursorrules`, `GEMINI.md` or `.gemini/`,
+  `.github/copilot-instructions.md` or `.github/skills/`, `AGENTS.md` or
+  `.agents/`) and from the agent running the command (`CLAUDECODE=1`,
+  `GEMINI_CLI=1`, `CODEX_THREAD_ID`). `data.detected[]` says how each one
+  was found. When none is found, `init` fails `invalid_input` as before, and
+  the hint now names the `--agent` command to run. Every `--agent`
+  invocation is unchanged.
+
+### 🔄 Changed
+
+- **`glight migrate` treats a path under a file as absent**
+  ([#569](https://github.com/sh3lan93/glight/issues/569)). When a component
+  of the workspace path it checks is a file rather than a folder, `migrate`
+  now reads that as "no workspace there" instead of failing with `ENOTDIR`,
+  as `glight doctor` already did. It now shares one presence check with
+  `setup` and `init`.
+
+## [3.0.0]
+
+Greenlight 3.0 has one behaviour, the former platform-agnostic one, and no
+workspace mode to choose
+([#546](https://github.com/sh3lan93/glight/issues/546)). The removals below
+skip the 2.x deprecation release the stability promise asks for, as a
+recorded one-time exception: the project had a single user
+([stability](docs/reference/stability.md)).
+
+### ⬆️ Upgrading from 2.x
+
+Removed without a deprecation release: the config key `mode` and its values
+`platform-aware` and `platform-agnostic`; `glight setup --mode`; setup's
+`data.mode` and `data.mode_changed`; the config keys `platform`,
+`build_command` and `automation_extras` (and `knowledge.build_command`,
+`knowledge.automation_extras`); and the result field `executor.mode`.
+Scenarios, results and the `.glight/` layout need no change. To upgrade
+([#554](https://github.com/sh3lan93/glight/issues/554)):
+
+1. Drop `--mode` from scripts and CI: `glight setup --mode` now fails
+   `invalid_input` (exit 3).
+2. Run `glight doctor`, and for each key its `stale_config_keys` check lists,
+   run `glight config unset <key>`. Until then the keys are ignored.
+3. Re-run `glight init`. The skills, rules and commands it installed for your
+   agent are stale until you do: the execute invariants changed.
+
+The steps are also in
+[Upgrade to 3.0](docs/guides/upgrade-to-3.md).
 
 ### 💥 Removed
 
@@ -49,23 +101,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### ✨ Added
 
-- **`glight init` detects your agent**
-  ([#569](https://github.com/sh3lan93/glight/issues/569)). `--agent` is now
-  optional. Without it, `init` installs for every agent the project uses,
-  found from its files (`CLAUDE.md` or `.claude/`, `.cursor/` or
-  `.cursorrules`, `GEMINI.md` or `.gemini/`,
-  `.github/copilot-instructions.md` or `.github/skills/`, `AGENTS.md` or
-  `.agents/`) and from the agent running the command (`CLAUDECODE=1`,
-  `GEMINI_CLI=1`, `CODEX_THREAD_ID`). `data.detected[]` says how each one
-  was found. When none is found, `init` fails `invalid_input` as before, and
-  the hint now names the `--agent` command to run. Every `--agent`
-  invocation is unchanged.
-- **`glight migrate` treats a path under a file as absent**
-  ([#569](https://github.com/sh3lan93/glight/issues/569)). When a component
-  of the workspace path it checks is a file rather than a folder, `migrate`
-  now reads that as "no workspace there" instead of failing with `ENOTDIR`,
-  as `glight doctor` already did. It now shares one presence check with
-  `setup` and `init`.
 - **`glight doctor` reports stale config keys**
   ([#552](https://github.com/sh3lan93/glight/issues/552)). A new
   `stale_config_keys` check in `data.checks[]` warns when `config.json`
