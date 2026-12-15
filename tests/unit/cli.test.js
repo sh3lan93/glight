@@ -3725,6 +3725,178 @@ describe('cli handlers', () => {
     });
   });
 
+  // --- #569: `glight init` without --agent detects the agents in use ------
+  describe('handleInit — no --agent detects the agents in use', () => {
+    const { HOSTS } = require('../../src/init/host-plan');
+    function detectTmpRoot() {
+      return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-clidetect-'));
+    }
+    // Fake adapters, one per host, recording which ones init applied.
+    function fakeAdapters(applied, { throwFor = [] } = {}) {
+      return Object.fromEntries(HOSTS.map((agent) => [agent, {
+        apply() {
+          applied.push(agent);
+          if (throwFor.includes(agent)) {
+            throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+          }
+          return { changes: [{ path: `/p/${agent}`, status: 'created' }] };
+        },
+      }]));
+    }
+    const noInspect = () => [];
+
+    test('nothing detected: invalid_input naming every host plus all, and nothing installed', () => {
+      const applied = [];
+      const r = handleInit(
+        { projectRoot: detectTmpRoot(), adapters: fakeAdapters(applied), inspect: noInspect, env: {} },
+        undefined
+      );
+      expect(r.exitKind).toBe('invalid_input');
+      expect(r.envelope.ok).toBe(false);
+      expect(r.envelope.error.kind).toBe('invalid_input');
+      expect(r.envelope.error.message).toBe('no agent detected');
+      expect(r.envelope.hint).toBe(
+        `No agent detected. Run: glight init --agent <${[...HOSTS, 'all'].join('|')}>`
+      );
+      expect(applied).toEqual([]);
+    });
+
+    test('installs for exactly the detected agents, in HOSTS order', () => {
+      const projectRoot = detectTmpRoot();
+      fs.writeFileSync(path.join(projectRoot, 'AGENTS.md'), '');
+      const applied = [];
+      const r = handleInit(
+        { projectRoot, adapters: fakeAdapters(applied), inspect: noInspect, env: { CLAUDECODE: '1' } },
+        undefined
+      );
+      expect(r.exitKind).toBe('ok');
+      expect(applied).toEqual(['claude', 'agents']);
+      expect(r.envelope.data.agents.map((a) => [a.agent, a.ok])).toEqual([['claude', true], ['agents', true]]);
+      expect(r.envelope.data.detected).toEqual([
+        { agent: 'claude', by: 'env', marker: 'CLAUDECODE' },
+        { agent: 'agents', by: 'file', marker: 'AGENTS.md' },
+      ]);
+      expect(r.envelope.hint).toMatch(/claude/);
+      expect(r.envelope.hint).toMatch(/agents/);
+      expect(r.envelope.hint).not.toMatch(/cursor|gemini|copilot/);
+    });
+
+    test('the detector and the env are injectable', () => {
+      const applied = [];
+      const seen = [];
+      const detect = (root, env) => {
+        seen.push([root, env]);
+        return [{ agent: 'gemini', by: 'env', marker: 'GEMINI_CLI' }];
+      };
+      const env = { X: '1' };
+      const projectRoot = detectTmpRoot();
+      const r = handleInit({ projectRoot, adapters: fakeAdapters(applied), inspect: noInspect, env, detect }, undefined);
+      expect(seen).toEqual([[projectRoot, env]]);
+      expect(applied).toEqual(['gemini']);
+      expect(r.exitKind).toBe('ok');
+    });
+
+    test('the refresh hint is appended for a previously installed detected host', () => {
+      const applied = [];
+      const r = handleInit({
+        projectRoot: detectTmpRoot(),
+        adapters: fakeAdapters(applied),
+        inspect: () => [{ agent: 'gemini', installed: true }],
+        env: { GEMINI_CLI: '1' },
+      }, undefined);
+      expect(r.envelope.hint).toMatch(/gemini/);
+      expect(r.envelope.hint).toMatch(/refreshed 1 stale file\(s\) for gemini$/);
+    });
+
+    test('one detected agent failing: the same partial_failure envelope as --agent all, with detected', () => {
+      const applied = [];
+      const r = handleInit({
+        projectRoot: detectTmpRoot(),
+        adapters: fakeAdapters(applied, { throwFor: ['gemini'] }),
+        inspect: noInspect,
+        env: { CLAUDECODE: '1', GEMINI_CLI: '1' },
+      }, undefined);
+      expect(applied).toEqual(['claude', 'gemini']);
+      expect(r.exitKind).toBe('partial');
+      expect(r.envelope.error.kind).toBe('partial_failure');
+      expect(r.envelope.error.message).toBe('1/2 agents failed to initialize');
+      expect(r.envelope.hint).toMatch(/data\.agents\[\]\.error/);
+      const byAgent = Object.fromEntries(r.envelope.data.agents.map((a) => [a.agent, a]));
+      expect(byAgent.claude.ok).toBe(true);
+      expect(byAgent.gemini.error).toBe('EACCES');
+      expect(r.envelope.data.detected.map((d) => d.agent)).toEqual(['claude', 'gemini']);
+    });
+
+    test('--agent all ignores detection and keeps its envelope (no detected field)', () => {
+      const applied = [];
+      const detect = () => { throw new Error('detect must not run'); };
+      const r = handleInit(
+        { projectRoot: detectTmpRoot(), adapters: fakeAdapters(applied), inspect: noInspect, env: {}, detect },
+        'all'
+      );
+      expect(applied).toEqual(HOSTS);
+      expect(Object.keys(r.envelope.data)).toEqual(['agents']);
+    });
+
+    test('--agent <name> ignores detection and keeps its envelope', () => {
+      const applied = [];
+      const detect = () => { throw new Error('detect must not run'); };
+      const r = handleInit(
+        { projectRoot: detectTmpRoot(), adapters: fakeAdapters(applied), inspect: noInspect, env: { CLAUDECODE: '1' }, detect },
+        'cursor'
+      );
+      expect(applied).toEqual(['cursor']);
+      expect(Object.keys(r.envelope.data).sort()).toEqual(['agent', 'changes']);
+    });
+
+    test('real adapters: a CLAUDE.md project gets the claude skills and nothing else', () => {
+      const projectRoot = detectTmpRoot();
+      fs.writeFileSync(path.join(projectRoot, 'CLAUDE.md'), '');
+      const r = handleInit({ projectRoot, env: {} }, undefined);
+      expect(r.exitKind).toBe('ok');
+      expect(fs.existsSync(path.join(projectRoot, '.claude', 'skills', 'glight-execute', 'SKILL.md'))).toBe(true);
+      expect(fs.existsSync(path.join(projectRoot, '.cursor'))).toBe(false);
+      expect(fs.existsSync(path.join(projectRoot, '.agents'))).toBe(false);
+    });
+
+    // The CLI wiring: commander no longer requires --agent, and the action
+    // reaches the detect path with the real environment.
+    describe('buildProgram: `glight init` with no --agent', () => {
+      const VARS = ['CLAUDECODE', 'GEMINI_CLI', 'CODEX_THREAD_ID'];
+      let saved;
+      beforeEach(() => {
+        saved = Object.fromEntries(VARS.map((v) => [v, process.env[v]]));
+        for (const v of VARS) delete process.env[v];
+      });
+      afterEach(() => {
+        for (const v of VARS) {
+          if (saved[v] === undefined) delete process.env[v];
+          else process.env[v] = saved[v];
+        }
+      });
+
+      test('an empty project: the no-agent-detected envelope, not a missing-option error', async () => {
+        const emitted = [];
+        await buildProgram({ projectRoot: detectTmpRoot(), emit: (r) => emitted.push(r) })
+          .parseAsync(['node', 'glight', 'init']);
+        expect(emitted).toHaveLength(1);
+        expect(emitted[0].exitKind).toBe('invalid_input');
+        expect(emitted[0].envelope.error.message).toBe('no agent detected');
+      });
+
+      test('the real env reaches detection', async () => {
+        process.env.GEMINI_CLI = '1';
+        const projectRoot = detectTmpRoot();
+        const emitted = [];
+        await buildProgram({ projectRoot, emit: (r) => emitted.push(r) })
+          .parseAsync(['node', 'glight', 'init']);
+        expect(emitted[0].exitKind).toBe('ok');
+        expect(emitted[0].envelope.data.detected).toEqual([{ agent: 'gemini', by: 'env', marker: 'GEMINI_CLI' }]);
+        expect(fs.existsSync(path.join(projectRoot, '.gemini', 'skills'))).toBe(true);
+      });
+    });
+  });
+
   // --- Fix-wave FIX 1: argv -> action body -> handler -> store wiring ------
   //
   // The unit tests above call the HANDLERS directly, which proves the handler
