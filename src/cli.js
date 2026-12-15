@@ -130,14 +130,20 @@ const KNOWN_ASSERTION_TYPES = new Set([
 const SWIPE_DIRECTIONS = new Set(['up', 'down', 'left', 'right']);
 const ORIENTATIONS = new Set(['portrait', 'landscape']);
 
-// Build a human-readable usage line for a commander command, e.g.
-// "Usage: glight result add-step [options]". Walks the parent chain so a
-// subcommand's hint names the full invocation path.
-function usageLine(cmd) {
+// A commander command's names from the program down, e.g.
+// ['glight', 'result', 'add-step'].
+function commandPath(cmd) {
   const names = [];
   for (let c = cmd; c; c = c.parent) names.unshift(c.name());
+  return names;
+}
+
+// Build a human-readable usage line for a commander command, e.g.
+// "Usage: glight result add-step [options]", so a subcommand's hint names the
+// full invocation path.
+function usageLine(cmd) {
   const usage = (cmd.usage && cmd.usage()) || '';
-  return `Usage: ${names.join(' ')} ${usage}`.trim();
+  return `Usage: ${commandPath(cmd).join(' ')} ${usage}`.trim();
 }
 
 // A Command that remembers what its parse left over as unknown. Commander merges
@@ -201,9 +207,8 @@ const REMOVED_OPTIONS = {
 // The sentence for the first removed flag among the leftovers, or null. A
 // flag passed as `--flag=value` counts.
 function removedOptionHint(cmd) {
-  const names = [];
-  for (let c = cmd; c && c.parent; c = c.parent) names.unshift(c.name());
-  const removed = ownValue(REMOVED_OPTIONS, names.join(' '));
+  // Keyed without the program name: `setup`, `config get`.
+  const removed = ownValue(REMOVED_OPTIONS, commandPath(cmd).slice(1).join(' '));
   if (!removed) return null;
   for (const token of flagLeftovers(cmd)) {
     const sentence = ownValue(removed, token.split(/[=\s]/)[0]);
