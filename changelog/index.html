@@ -93,8 +93,8 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Changelog & Release Notes","description":"Release history for Greenlight: new features, breaking changes, and migration notes for every version.","url":"https://sh3lan93.github.io/glight/changelog/","mainEntityOfPage":"https://sh3lan93.github.io/glight/changelog/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-13"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Changelog & Release Notes","description":"Release history for Greenlight: new features, breaking changes, and migration notes for every version.","url":"https://sh3lan93.github.io/glight/changelog/","mainEntityOfPage":"https://sh3lan93.github.io/glight/changelog/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-13"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://sh3lan93.github.io/glight/changelog/"}]}</script>
 </head>
   
@@ -11545,6 +11545,14 @@ behind the package.</p>
   <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code> and
   <code>clear_text</code> for every project. Installed host files keep the old line
   until you re-run <code>glight init</code>.</li>
+<li><strong>Docs pages fit in search results</strong>
+  (<a href="https://github.com/sh3lan93/glight/issues/566">#566</a>). Every page's
+  <code>&lt;title&gt;</code> is now 60 characters or less and every meta description 160 or
+  less, so search results no longer cut them off; the page headings are
+  unchanged. The structured-data author on every page is now
+  "Greenlight contributors". A new guard,
+  <code>tests/lint/docs-seo-limits.test.js</code>, computes each page's title and
+  description the way the site build does and fails when one goes over.</li>
 </ul>
 <hr />
 <h2 id="230">[2.3.0]<a class="headerlink" href="#230" title="Permanent link">&para;</a></h2>

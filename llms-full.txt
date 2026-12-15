@@ -531,7 +531,7 @@ Architecture for the full contract and data flow.
     
       
     
-    December 8, 2026
+    December 15, 2026
 
 ---
 
@@ -703,7 +703,7 @@ Telemetry and privacy for what glight does and does not send.
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -1238,7 +1238,7 @@ GitHub Actions recipe for agent-free replay in CI.
     
       
     
-    December 8, 2026
+    December 15, 2026
 
 ---
 
@@ -1421,7 +1421,7 @@ GitHub Actions recipe for a full CI workflow.
     
       
     
-    December 6, 2026
+    December 15, 2026
 
 ---
 
@@ -1612,7 +1612,7 @@ Stability promise for what version pinning guarantees.
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -1789,7 +1789,7 @@ Assertion types for the 18/1/8 split.
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -2014,7 +2014,7 @@ GitHub Actions recipe for a copy-paste CI job.
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -2367,7 +2367,7 @@ gh workflow run case-study-notesnook.yml
     
       
     
-    December 8, 2026
+    December 15, 2026
 
 ---
 
@@ -6875,7 +6875,7 @@ has the full setup.
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -8722,7 +8722,7 @@ include the status bar and system navigation, not a cropped marketing image.
     
       
     
-    December 6, 2026
+    December 15, 2026
 
 ---
 
@@ -8821,7 +8821,7 @@ iOS Examples — iOS-specific scenario patterns
     
       
     
-    December 8, 2026
+    December 15, 2026
 
 ---
 
@@ -10780,7 +10780,7 @@ Changelog
     
       
     
-    December 6, 2026
+    December 15, 2026
 
 ---
 
@@ -12331,4 +12331,4 @@ MCP tool reference for the engine's tools.
     
       
     
-    December 12, 2026
+    December 15, 2026
