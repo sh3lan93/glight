@@ -7359,11 +7359,11 @@ There is no template-interpolation-at-setup step that writes skill bodies, and n
 Guide content lives in the package
 The reasoning prose lives in the installed package under src/guide/content/:
 src/guide/content/
-├── generate.aware.md      ├── generate.agnostic.md
+├── generate.md
 ├── execute.aware.md       ├── execute.agnostic.md
 └── setup.md
 
-A topic is either one <topic>.md, emitted in every mode (setup), or an .aware.md (platform-aware) and .agnostic.md (platform-agnostic) pair. A topic exposed as a skill also has a placeholder-free, OS-free <topic>.invariants.md.
+A topic is either one <topic>.md, emitted in every mode (generate, setup), or an .aware.md (platform-aware) and .agnostic.md (platform-agnostic) pair (execute). A topic exposed as a skill also has a placeholder-free, OS-free <topic>.invariants.md.
 Customization via Placeholders
 Guide content carries {{placeholder}} tokens. These are filled at emit time — when the agent runs glight guide <topic>, src/guide/placeholders.js interpolates the tokens from .glight/config.json. A fallback guarantees no {{ survives in emitted output, and lint guards enforce that no mobile_* tool names leak and that agnostic content names no OS.
 Example: Generate guide content

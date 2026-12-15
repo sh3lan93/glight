@@ -93,7 +93,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.2","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.3","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Changelog & Release Notes","description":"Release history for Greenlight: new features, breaking changes, and migration notes for every version.","url":"https://sh3lan93.github.io/glight/changelog/","mainEntityOfPage":"https://sh3lan93.github.io/glight/changelog/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-13"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://sh3lan93.github.io/glight/changelog/"}]}</script>
 </head>
@@ -11446,6 +11446,24 @@ behind the package.</p>
   optional config key <code>framework</code> is a free string (the guide suggests
   <code>flutter</code>, <code>react-native</code>, <code>compose-multiplatform</code>, <code>kotlin-multiplatform</code>
   and <code>native</code>), and guides can read it as <code>{{framework}}</code>.</li>
+<li><strong>One generate guide</strong>
+  (<a href="https://github.com/sh3lan93/glight/issues/548">#548</a>, part of
+  <a href="https://github.com/sh3lan93/glight/issues/546">#546</a>).
+  <code>glight guide generate</code> now emits the same guide in both modes, from
+  <code>src/guide/content/generate.md</code>; <code>generate.aware.md</code> and
+  <code>generate.agnostic.md</code> are gone. It starts from the agnostic guide and
+  adds what only the aware guide had, rewritten to name no OS: a Project
+  Context block (framework, app package, architecture, platform details,
+  build system, environments), the metadata rule, assertions by step name,
+  and the Implementation Logic section (the main generation flow and the
+  seven patterns: dynamic waits, optional steps, conditionals, retries, data
+  capture, <code>target_pattern</code> and nested sub-flows). Back, keyboard, permission
+  and clear-field steps always map to the semantic actions, never to
+  <code>press_button</code>. The guide tells the agent to set the scenario's <code>platform</code>
+  to the one platform the app ships on or <code>cross-platform</code>, and its
+  conditional example uses <code>orientation</code>, which <code>glight run</code> decides. The
+  scenario example no longer carries a root <code>mode</code> key, and the guide never
+  builds the app.</li>
 </ul>
 <hr />
 <h2 id="230">[2.3.0]<a class="headerlink" href="#230" title="Permanent link">&para;</a></h2>
