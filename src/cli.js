@@ -159,17 +159,21 @@ class LeftoverCommand extends Command {
   }
 }
 
+// The tokens commander left over that can be flags: those before a `--`.
+// Text after `--` is never a flag (#401).
+function flagLeftovers(cmd) {
+  const leftovers = cmd.unknownLeftovers || [];
+  const separator = leftovers.indexOf('--');
+  return separator === -1 ? leftovers : leftovers.slice(0, separator);
+}
+
 // A sentence for the first registered flag that arrived in one argument with
 // the text after it (`"--device Pixel_9_Pro"`), or null (#390). Commander leaves
 // such a token over and reports it as unknown, or reports the required option it
 // should have been as missing. Other leftovers, such as an unrelated unknown
-// flag, can come before it (#400). Text after `--` is never a flag (#401).
+// flag, can come before it (#400).
 function joinedFlagHint(cmd) {
-  const leftovers = cmd.unknownLeftovers || [];
-  const separator = leftovers.indexOf('--');
-  const flags = separator === -1 ? leftovers : leftovers.slice(0, separator);
-
-  for (const token of flags) {
+  for (const token of flagLeftovers(cmd)) {
     const [, flag] = token.match(/^(-\S*)\s/) || [];
     if (!flag) continue;
 
@@ -195,16 +199,13 @@ const REMOVED_OPTIONS = {
 };
 
 // The sentence for the first removed flag among the leftovers, or null. A
-// flag passed as `--flag=value` counts. Text after `--` is never a flag.
+// flag passed as `--flag=value` counts.
 function removedOptionHint(cmd) {
   const names = [];
   for (let c = cmd; c && c.parent; c = c.parent) names.unshift(c.name());
   const removed = ownValue(REMOVED_OPTIONS, names.join(' '));
   if (!removed) return null;
-  const leftovers = cmd.unknownLeftovers || [];
-  const separator = leftovers.indexOf('--');
-  const flags = separator === -1 ? leftovers : leftovers.slice(0, separator);
-  for (const token of flags) {
+  for (const token of flagLeftovers(cmd)) {
     const sentence = ownValue(removed, token.split(/[=\s]/)[0]);
     if (sentence) return sentence;
   }
