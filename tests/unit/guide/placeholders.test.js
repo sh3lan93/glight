@@ -61,6 +61,17 @@ describe('guide/placeholders', () => {
       .toBe('com.x.ios');
   });
 
+  // #547: setup discovery persists the detected framework; guides read it back.
+  it('framework renders the configured value, or names its key when unset', () => {
+    const root = tmpProject({ framework: 'compose-multiplatform' });
+    expect(interpolate('{{framework}}', { projectRoot: root, mode: 'platform-agnostic' }))
+      .toBe('compose-multiplatform');
+
+    const unset = tmpProject({});
+    expect(interpolate('{{framework}}', { projectRoot: unset, mode: 'platform-agnostic' }))
+      .toBe('not configured — glight config set framework');
+  });
+
   it('reads nested app.* / knowledge.* config shape (setup.toml shape)', () => {
     const root = tmpProject({
       mode: 'platform-aware',
