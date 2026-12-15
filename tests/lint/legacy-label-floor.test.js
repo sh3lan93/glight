@@ -11,6 +11,10 @@
 const fs = require('fs');
 const path = require('path');
 const { REPO_ROOT, shippingDocs } = require('./docs-corpus');
+const { guideSources } = require('../helpers/guide-sources');
+
+// A guide content file, whatever shape the execute guide has (#555).
+const guideFile = path.relative(REPO_ROOT, guideSources('execute')[0].file);
 
 // Pre-measurement phrasings. Each one claims (or implies) that the floor
 // between API 33 and API 36 is unknown.
@@ -25,7 +29,7 @@ describe('legacy label floor (#373)', () => {
   const docs = shippingDocs();
 
   test('the corpus includes the guide content and the sample-app README', () => {
-    expect(docs).toEqual(expect.arrayContaining(['src/guide/content/execute.aware.md', 'sample-app/README.md']));
+    expect(docs).toEqual(expect.arrayContaining([guideFile, 'sample-app/README.md']));
   });
 
   test.each(docs)('%s states the measured floor, not the pre-measurement wording', (rel) => {

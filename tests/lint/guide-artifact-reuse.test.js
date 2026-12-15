@@ -1,9 +1,8 @@
 'use strict';
 
-const { emitGuide } = require('../../src/guide/emitter');
+const { guideSources } = require('../helpers/guide-sources');
 
 const TOPICS = ['execute', 'generate'];
-const MODES = ['platform-aware', 'platform-agnostic'];
 
 // #137: the pre-flight used to say "Build and install the app using
 // {{build_command}}" with no alternative, steering the agent past `glight
@@ -33,25 +32,25 @@ function preflightSection(out) {
 
 describe('guide emitter — pre-flight reuses a prebuilt artifact', () => {
   for (const topic of TOPICS) {
-    for (const mode of MODES) {
-      it(`${topic} (${mode}) offers the install branch in pre-flight`, () => {
-        const preflight = preflightSection(emitGuide(topic, { mode }));
+    for (const { name, variant, emit } of guideSources(topic)) {
+      it(`${name} offers the install branch in pre-flight`, () => {
+        const preflight = preflightSection(emit());
         expect(preflight).toContain('**App under test.**');
         expect(preflight).toContain('glight install');
         expect(preflight).toContain('glight uninstall');
       });
 
-      if (mode === 'platform-aware') {
-        it(`${topic} (${mode}) keeps the build fallback when no artifact is named`, () => {
-          const preflight = preflightSection(emitGuide(topic, { mode }));
+      if (variant === 'aware') {
+        it(`${name} keeps the build fallback when no artifact is named`, () => {
+          const preflight = preflightSection(emit());
           expect(preflight).toContain('build and install with');
           expect(preflight).toContain('ask whether to rebuild');
         });
       }
 
-      if (mode === 'platform-agnostic') {
-        it(`${topic} (${mode}) never builds`, () => {
-          const preflight = preflightSection(emitGuide(topic, { mode }));
+      if (variant !== 'aware') {
+        it(`${name} never builds`, () => {
+          const preflight = preflightSection(emit());
           expect(preflight).toContain('never builds');
         });
       }
@@ -59,8 +58,8 @@ describe('guide emitter — pre-flight reuses a prebuilt artifact', () => {
       if (topic === 'execute') {
         // A broken scenario must stop the run before the device is touched, so
         // validate has to come first: install/uninstall wipe app data.
-        it(`${topic} (${mode}) validates before any device verb`, () => {
-          const preflight = preflightSection(emitGuide(topic, { mode }));
+        it(`${name} validates before any device verb`, () => {
+          const preflight = preflightSection(emit());
           const validateAt = preflight.indexOf('glight validate');
           expect(validateAt).toBeGreaterThan(-1);
           for (const verb of ['glight devices', 'glight install', 'glight uninstall']) {
@@ -74,16 +73,16 @@ describe('guide emitter — pre-flight reuses a prebuilt artifact', () => {
       if (topic === 'execute') {
         // The refusal must leave a record: the stop path names the exact
         // finalize command, not just "finalize with --status error".
-        it(`${topic} (${mode}) stop path spells out the finalize command`, () => {
-          const preflight = preflightSection(emitGuide(topic, { mode }));
+        it(`${name} stop path spells out the finalize command`, () => {
+          const preflight = preflightSection(emit());
           expect(preflight).toContain('--status error');
           expect(preflight).toContain('--scenario-id');
           expect(preflight).toContain('--summary');
         });
       }
 
-      it(`${topic} (${mode}) does not instruct an unconditional build`, () => {
-        const out = emitGuide(topic, { mode });
+      it(`${name} does not instruct an unconditional build`, () => {
+        const out = emit();
         expect(out).not.toContain('Build and install the app using');
       });
     }

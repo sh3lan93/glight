@@ -20,6 +20,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   showing it. The result additive guard now compares against
   `tests/fixtures/result_schema_v3.json`.
 
+### 🔄 Changed
+
+- **Groundwork for one guide file per topic**
+  ([#555](https://github.com/sh3lan93/glight/issues/555), part of
+  [#546](https://github.com/sh3lan93/glight/issues/546)). Maintainer-facing;
+  no guide text changes. The guide emitter now emits `<topic>.md` in every
+  mode when that file exists, and otherwise the mode's
+  `<topic>.aware.md` / `<topic>.agnostic.md` as before. Tests read a topic's
+  guide files through one shared helper (`tests/helpers/guide-sources.js`),
+  built on the emitter's own resolver, so replacing a topic's two files with
+  one needs no edit to the shared guide tests. The guard that keeps OS names
+  out of the agnostic guides now bans only OS words (Android, iOS, adb,
+  xcrun, simulator, emulator, resource-id) and allows framework names such as
+  Flutter, React Native, Kotlin, Compose and Xcode.
+
 ---
 
 ## [2.3.0]

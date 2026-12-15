@@ -3,6 +3,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const { guideSources } = require('../helpers/guide-sources');
+
 const CONTENT_DIR = path.resolve(__dirname, '../../src/guide/content');
 const TOPICS = ['generate', 'execute', 'setup'];
 
@@ -34,13 +36,14 @@ describe('skill invariants snippets', () => {
       expect(body).not.toMatch(OS_WORDS);
     });
 
-    it(`${topic}.invariants.md anchor also appears in both guide variants`, () => {
+    it(`${topic}.invariants.md anchor also appears in every guide source`, () => {
       const snippet = fs.readFileSync(file, 'utf8');
       const anchor = ANCHORS[topic];
       expect(snippet).toContain(anchor);
-      for (const variant of ['aware', 'agnostic']) {
-        const guide = fs.readFileSync(path.join(CONTENT_DIR, `${topic}.${variant}.md`), 'utf8');
-        expect(guide).toContain(anchor);
+      const sources = guideSources(topic);
+      expect(sources.length).toBeGreaterThan(0);
+      for (const { name, text } of sources) {
+        expect({ name, has: text.includes(anchor) }).toEqual({ name, has: true });
       }
     });
   }

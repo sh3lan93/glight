@@ -13,14 +13,12 @@ const { LIST_KEY_PATHS, subschemaAt, declaredTypesAt, validateAt } = require('..
 const { normalizeConfig } = require('../../src/config/coerce');
 const { PLACEHOLDER_KEYS } = require('../../src/guide/placeholders');
 const { scaffold } = require('../../src/setup/scaffold');
+const { guideSources } = require('../helpers/guide-sources');
 
 const REPO = path.join(__dirname, '..', '..');
 const schema = require('../../src/schemas/config_schema.json');
 
-const guideFiles = ['setup.aware.md', 'setup.agnostic.md'].map((f) => ({
-  name: f,
-  text: fs.readFileSync(path.join(REPO, 'src', 'guide', 'content', f), 'utf8'),
-}));
+const guideFiles = guideSources('setup');
 
 describe('config schema — structural agreement', () => {
   test('every join:true placeholder key resolves to an array-typed schema path', () => {

@@ -21,12 +21,14 @@ const { emitBootstrap } = require('../../src/guide/emitter');
 const { CODES } = require('../../src/scenario/replayability');
 const { REFERENCE_CODES } = require('../../src/scenario/references');
 const { shippingDocs } = require('./docs-corpus');
+const { guideSources } = require('../helpers/guide-sources');
 
 const REPO = path.join(__dirname, '..', '..');
 const schema = require('../../src/schemas/scenario_schema.json');
 const bridgeSource = fs.readFileSync(path.join(REPO, 'src', 'device', 'bridge.js'), 'utf8');
-const guideAware = fs.readFileSync(path.join(REPO, 'src', 'guide', 'content', 'execute.aware.md'), 'utf8');
-const guideAgnostic = fs.readFileSync(path.join(REPO, 'src', 'guide', 'content', 'execute.agnostic.md'), 'utf8');
+// Every file the execute guide is emitted from (the aware/agnostic pair, or
+// the single file that replaces it, #555).
+const executeGuides = guideSources('execute');
 
 // Both places the schema enumerates actions.
 const stepActions = schema.definitions.step.properties.action.enum;
@@ -104,8 +106,8 @@ describe('action coverage — schema ↔ catalog ↔ verbs ↔ guide', () => {
       const cmd = program.commands.find((c) => c.name() === verb);
       expect(cmd).toBeDefined();
       expect(cmd.options.map((o) => o.long)).toContain(flag);
-      // ...both execute guides teach the mapping...
-      for (const guide of [guideAware, guideAgnostic]) {
+      // ...every execute guide source teaches the mapping...
+      for (const { text: guide } of executeGuides) {
         expect(guide).toContain(flag);
         expect(guide).toContain(`"${field}": ${JSON.stringify(value)}`);
       }
@@ -179,7 +181,7 @@ describe('action coverage — schema ↔ catalog ↔ verbs ↔ guide', () => {
     });
 
     test.each(unsupported)('%s is never mapped to a `glight` verb in the execute guide', (action) => {
-      for (const guide of [guideAware, guideAgnostic]) {
+      for (const { text: guide } of executeGuides) {
         const offending = guide
           .split('\n')
           .filter((line) => line.includes(action) && /`glight\s+[a-z-]+/.test(line));
@@ -201,18 +203,24 @@ describe('action coverage — schema ↔ catalog ↔ verbs ↔ guide', () => {
     });
   });
 
-  // The two guide modes must stay at parity for executable preconditions: a
-  // supported precondition device_action documented in one mode but not the
-  // other leaves agnostic-mode agents (the cross-platform default) blind.
-  describe('precondition device_actions are documented in BOTH guide modes', () => {
+  // Every execute guide source must document each executable precondition: a
+  // supported precondition device_action documented in one variant but not the
+  // other leaves agnostic-mode agents (the cross-platform default) blind. With
+  // a single execute.md (#555) this is simply "the guide documents it".
+  describe('precondition device_actions are documented in every execute guide source', () => {
     const supportedPreconditions = deviceActions.filter(
       (a) => ACTION_CATALOG[a] && ACTION_CATALOG[a].resolution === 'verb'
     );
 
-    test.each(supportedPreconditions)('%s maps to its verb in aware AND agnostic guides', (action) => {
+    test('the execute guide has a source', () => {
+      expect(executeGuides.length).toBeGreaterThan(0);
+    });
+
+    test.each(supportedPreconditions)('%s maps to its verb in every execute guide source', (action) => {
       const verb = ACTION_CATALOG[action].verb;
-      expect(guideAware).toContain(`\`glight ${verb}`);
-      expect(guideAgnostic).toContain(`\`glight ${verb}`);
+      for (const { name, text } of executeGuides) {
+        expect({ name, has: text.includes(`\`glight ${verb}`) }).toEqual({ name, has: true });
+      }
     });
   });
 });
