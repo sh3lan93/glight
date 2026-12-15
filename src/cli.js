@@ -3004,7 +3004,7 @@ function buildProgram(deps = {}) {
   program
     .command('init')
     .description('Install native Agent Skills (+ slash commands/rules + MCP entry) for an agent')
-    .option('--agent <name>', 'claude | cursor | gemini | copilot | agents | all (omit to detect the agents in use)')
+    .option('--agent <name>', `${INIT_AGENT_CHOICES.join(' | ')} (omit to detect the agents in use)`)
     .action(withEnvelope((opts) => {
       // cwd, as before discovery existed: init writes host files where the
       // user invoked it.
