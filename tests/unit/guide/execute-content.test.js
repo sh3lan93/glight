@@ -158,13 +158,17 @@ describe('guide emitter — real execute content', () => {
     expect(raw).not.toMatch(/uninstall[^\n]*\{\{app_package\}\}/i);
   });
 
-  it('compares the recorded environment with the current one, as an observation', () => {
+  // Review round 2 on #561: pre-flight runs before any step exists, and
+  // `glight result add-step` needs a real step id and status, so the
+  // differences are carried into the summary, never recorded as a step.
+  it('compares the recorded environment with the current one, and reports it in the summary', () => {
     const preflight = requireSection(out, '### 1. Pre-flight', 'execute');
     const item = preflight.split('\n').find((l) => l.includes('**Compare the environment.**'));
     expect(item).toBeDefined();
     expect(item).toContain('`metadata`');
     expect(item).toMatch(/OS version/);
-    expect(item).toContain('`state_context`');
+    expect(item).toContain('"State context"');
+    expect(item).not.toMatch(/add-step|--observation/);
   });
 
   it('verifies state preconditions before replay', () => {
