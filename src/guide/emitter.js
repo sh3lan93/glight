@@ -24,11 +24,32 @@ const { ownValue } = require('../util/own-key');
 
 // Topics with REAL ported prose live as markdown content files (carrying
 // `{{placeholder}}` tokens lifted from the Gemini SKILLs). They are emitted by
-// loading the mode-appropriate file and running it through interpolate(...),
+// loading the topic's source file and running it through interpolate(...),
 // which fills tokens from the workspace config and applies a fallback so no
 // `{{` survives. Topics absent from this map fall through to the stub emitter.
+//
+// A topic's source is one `<topic>.md`, emitted in every mode, when that file
+// exists; otherwise it is the pair `<topic>.aware.md` / `<topic>.agnostic.md`,
+// one per mode (#555: platform-aware mode is being removed, PRD #546, and each
+// topic moves to a single file). guideSourceFiles() is the one place that rule
+// lives; tests reach the sources through it (tests/helpers/guide-sources.js).
 const CONTENT_DIR = path.resolve(__dirname, 'content');
 const PORTED_TOPICS = new Set(['generate', 'execute', 'setup']);
+
+// The content files a ported topic is emitted from, as `{ variant, file }`
+// with an absolute `file`: `[{ variant: 'single' }]` when `<topic>.md` exists,
+// else the `aware` and `agnostic` variants. `contentDir` is internal (tests
+// point it at a temp dir); the CLI never sets it.
+function guideSourceFiles(topic, { contentDir = CONTENT_DIR } = {}) {
+  const single = path.join(contentDir, `${topic}.md`);
+  if (fs.existsSync(single)) {
+    return [{ variant: 'single', file: single }];
+  }
+  return ['aware', 'agnostic'].map((variant) => ({
+    variant,
+    file: path.join(contentDir, `${topic}.${variant}.md`),
+  }));
+}
 
 const SCENARIO_SCHEMA = path.resolve(__dirname, '../schemas/scenario_schema.json');
 const RESULT_SCHEMA = path.resolve(__dirname, '../schemas/result_schema.json');
@@ -44,15 +65,16 @@ const TOPICS = {
     'Initialise the workspace. `glight setup` scaffolds the .glight/ workspace and a config; `glight config get/set` reads and updates it.',
 };
 
-function emitGuide(topic, { mode = 'platform-aware', projectRoot } = {}) {
+function emitGuide(topic, { mode = 'platform-aware', projectRoot, contentDir } = {}) {
   const summary = ownValue(TOPICS, topic);
   if (!summary) {
     throw new Error(`unknown guide topic: ${topic}`);
   }
 
   if (PORTED_TOPICS.has(topic)) {
+    const sources = guideSourceFiles(topic, { contentDir });
     const variant = mode === 'platform-agnostic' ? 'agnostic' : 'aware';
-    const file = path.join(CONTENT_DIR, `${topic}.${variant}.md`);
+    const { file } = sources.length === 1 ? sources[0] : sources.find((s) => s.variant === variant);
     const template = fs.readFileSync(file, 'utf8');
     return interpolate(template, { projectRoot, mode });
   }
@@ -143,4 +165,4 @@ function emitBootstrap() {
   return lines.join('\n');
 }
 
-module.exports = { emitGuide, emitSchema, emitBootstrap, TOPICS, SEMANTIC_ACTIONS, SCHEMA_NAMES };
+module.exports = { emitGuide, guideSourceFiles, emitSchema, emitBootstrap, TOPICS, SEMANTIC_ACTIONS, SCHEMA_NAMES };

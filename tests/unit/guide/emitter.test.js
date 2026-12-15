@@ -1,6 +1,10 @@
 'use strict';
 
-const { emitGuide, emitSchema, emitBootstrap } = require('../../../src/guide/emitter');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const { emitGuide, emitSchema, emitBootstrap, guideSourceFiles } = require('../../../src/guide/emitter');
 const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
 const { EXIT } = require('../../../src/output/envelope');
 
@@ -48,6 +52,55 @@ describe('guide/emitter', () => {
           expect(out).toContain(act);
         }
       }
+    });
+
+    // #555: a topic moves from `<topic>.aware.md` + `<topic>.agnostic.md` to one
+    // `<topic>.md`. While both shapes can exist, the single file wins in every
+    // mode. Fixtures live in a temp dir, never in src/.
+    describe('single guide file (#555)', () => {
+      const MARK = { single: 'SINGLE-FIXTURE', aware: 'AWARE-FIXTURE', agnostic: 'AGNOSTIC-FIXTURE' };
+      let dir;
+
+      beforeEach(() => {
+        dir = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-guide-'));
+        fs.writeFileSync(path.join(dir, 'execute.aware.md'), `${MARK.aware} glight execute\n`);
+        fs.writeFileSync(path.join(dir, 'execute.agnostic.md'), `${MARK.agnostic} glight execute\n`);
+      });
+
+      afterEach(() => {
+        fs.rmSync(dir, { recursive: true, force: true });
+      });
+
+      it('without <topic>.md, each mode emits its own variant', () => {
+        expect(emitGuide('execute', { mode: 'platform-aware', contentDir: dir })).toContain(MARK.aware);
+        expect(emitGuide('execute', { mode: 'platform-agnostic', contentDir: dir })).toContain(MARK.agnostic);
+        expect(guideSourceFiles('execute', { contentDir: dir })).toEqual([
+          { variant: 'aware', file: path.join(dir, 'execute.aware.md') },
+          { variant: 'agnostic', file: path.join(dir, 'execute.agnostic.md') },
+        ]);
+      });
+
+      it('with <topic>.md, both modes emit it', () => {
+        fs.writeFileSync(path.join(dir, 'execute.md'), `${MARK.single} glight execute\n`);
+        for (const mode of MODES) {
+          const out = emitGuide('execute', { mode, contentDir: dir });
+          expect(out).toContain(MARK.single);
+          expect(out).not.toContain(MARK.aware);
+          expect(out).not.toContain(MARK.agnostic);
+        }
+        expect(guideSourceFiles('execute', { contentDir: dir })).toEqual([
+          { variant: 'single', file: path.join(dir, 'execute.md') },
+        ]);
+      });
+
+      it('defaults to the shipped content directory', () => {
+        const files = guideSourceFiles('execute');
+        expect(files.length).toBeGreaterThan(0);
+        for (const { file } of files) {
+          expect(path.dirname(file)).toBe(path.resolve(__dirname, '../../../src/guide/content'));
+          expect(fs.existsSync(file)).toBe(true);
+        }
+      });
     });
 
     it.each(['nope', 'constructor', '__proto__', 'toString'])('throws on an unknown topic %j', (topic) => {
