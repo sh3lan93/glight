@@ -37,17 +37,32 @@ function setPath(obj, key, value) {
   cur[parts[parts.length - 1]] = value;
 }
 
-// Remove `key`, reached through own properties only (the parent is found by
-// getPath, so the walk is the same one a read takes). Returns whether a key
-// was removed: an absent key, an inherited name or a missing / non-object
-// intermediate removes nothing -> false. A parent left empty stays in place.
-function deletePath(obj, key) {
+// The object holding `key`'s last segment, and that segment, when `key` is
+// present as an own property (whatever its value, `undefined` included).
+// The parent is found by getPath, so the walk is the same one a read takes.
+// An absent key, an inherited name or a missing / non-object intermediate
+// -> null.
+function ownSlot(obj, key) {
   const parts = pathSegments(key);
   const last = parts[parts.length - 1];
   const parent = parts.length === 1 ? obj : getPath(obj, parts.slice(0, -1).join('.'));
-  if (parent == null || typeof parent !== 'object' || !Object.hasOwn(parent, last)) return false;
-  delete parent[last];
+  if (parent == null || typeof parent !== 'object' || !Object.hasOwn(parent, last)) return null;
+  return { parent, last };
+}
+
+// Whether `key` is present as an own property, whatever its value.
+function hasPath(obj, key) {
+  return ownSlot(obj, key) !== null;
+}
+
+// Remove `key`, reached through own properties only. Returns whether a key
+// was removed: what hasPath would call absent removes nothing -> false. A
+// parent left empty stays in place.
+function deletePath(obj, key) {
+  const slot = ownSlot(obj, key);
+  if (!slot) return false;
+  delete slot.parent[slot.last];
   return true;
 }
 
-module.exports = { getPath, setPath, deletePath };
+module.exports = { getPath, setPath, deletePath, hasPath };
