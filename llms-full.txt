@@ -339,8 +339,7 @@ A passing run returns:
       "engine": "mobilecli",
       "platform": "android",
       "device_id": "emulator-5554",
-      "scenario_path": ".glight/scenarios/search_no_results.json",
-      "mode": "platform-aware"
+      "scenario_path": ".glight/scenarios/search_no_results.json"
     }
   },
   "schema_version": "2.1"
@@ -416,7 +415,7 @@ GitHub Actions recipe to replay the same scenario in CI.
     
       
     
-    December 10, 2026
+    December 15, 2026
 
 ---
 
@@ -4946,11 +4945,7 @@ array
 No
 Each subscenario the scenario reaches, once, in the order it is first called: { "subscenario_id": "login", "sha256": "…" }, sha256 being the subscenario's own hash as loaded. Absent when the scenario calls none
 
-mode
-string | null
-No
-Workspace mode: platform-aware or platform-agnostic
-
+Greenlight 3.0 no longer writes executor.mode. Results written by 2.x may still carry it; they still validate, and the HTML report does not show it.
 result finalize --scenario <path> checks the result against that file before writing anything: the recorded scenario_id (when there is one) must match, and every recorded step id (including nested sub_steps) and assertion id must exist in the scenario. If the run already recorded a scenario_sha256, the file (with every subscenario it reaches) must hash to the same value; when it does not, the message and data.changed name what changed: each subscenario whose hash changed, that was added or removed since the run (compared with the recorded subscenarios), or, when none did, the scenario file itself (data.changed.scenario_file: true). When a subscenario differs, scenario_file is null: the combined hash cannot tell whether the file changed as well. Any mismatch fails with invalid_input and leaves the result file unchanged. The reverse is checked too: a run whose recorded entries would derive passed but that has no record of a step or assertion the scenario declares finalizes incomplete (exit 7), listing what is missing in data.unrecorded and in the hint: steps holds the step ids, assertions one {assertion_id, step_id, type} object per assertion, step_id being the step it follows. A step is covered by its own record, its parent's or one of its sub-steps'; a step that did not apply is recorded skipped. An explicit --status passed over such a run is refused with invalid_input. A failed or error run is unaffected: the steps after a failure legitimately never ran.
 metadata Object
 Contains contextual information about the execution environment:
@@ -5541,7 +5536,7 @@ MCP Tools Reference — Mobile automation primitives available to test steps
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -11735,7 +11730,7 @@ Subscenario schema
 tests/lint/schema-additive.test.js against subscenario_schema_v1.json
 
 Result schema
-tests/lint/result-schema-additive.test.js against result_schema_v2.0.json and result_schema_v1.json
+tests/lint/result-schema-additive.test.js against result_schema_v3.json (3.0 removed executor.mode; the v2.0 and v1 files stay on disk)
 
 config.json keys
 tests/lint/config-schema-additive.test.js against config_schema_v1.json
@@ -11772,7 +11767,7 @@ Changelog
     
       
     
-    December 6, 2026
+    December 15, 2026
 
 ---
 
