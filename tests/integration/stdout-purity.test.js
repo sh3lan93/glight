@@ -35,7 +35,7 @@ function runCli(args, env = {}) {
 // temp dir runCli() would have made, so cwd for the real invocation matches.
 function runCliWithWorkspace(args, env = {}) {
   const ws = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-purity-'));
-  const setup = spawnSync(process.execPath, [CLI, 'setup', '--mode', 'aware'], { cwd: ws, encoding: 'utf8' });
+  const setup = spawnSync(process.execPath, [CLI, 'setup'], { cwd: ws, encoding: 'utf8' });
   if (setup.status !== 0) throw new Error(`workspace setup failed: ${setup.stdout}${setup.stderr}`);
   const res = spawnSync(process.execPath, [CLI, ...args], {
     cwd: ws,
@@ -50,7 +50,7 @@ const LEVELS = ['silent', 'error', 'warn', 'info', 'debug'];
 describe('stdout purity (integration)', () => {
   describe.each(LEVELS)('at GLIGHT_LOG_LEVEL=%s', (level) => {
     it('an envelope verb emits exactly one JSON object on stdout', () => {
-      const { stdout } = runCliWithWorkspace(['config', 'get', 'mode'], { GLIGHT_LOG_LEVEL: level });
+      const { stdout } = runCliWithWorkspace(['config', 'get', 'telemetry.enabled'], { GLIGHT_LOG_LEVEL: level });
       const lines = stdout.trim().split('\n').filter(Boolean);
       expect(lines).toHaveLength(1);
       expect(() => JSON.parse(lines[0])).not.toThrow();
@@ -59,7 +59,7 @@ describe('stdout purity (integration)', () => {
       // A loose "one JSON object" check alone would also pass for the
       // requireWorkspace failure envelope (#188) — exercise the actual
       // success path this test means to cover, not just its shape.
-      expect(envelope).toMatchObject({ ok: true, data: { key: 'mode', value: 'platform-aware' } });
+      expect(envelope).toMatchObject({ ok: true, data: { key: 'telemetry.enabled', value: false } });
     });
 
     // #144: doctor needs no workspace, so it runs in a bare temp dir.

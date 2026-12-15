@@ -60,7 +60,7 @@ describe('workspace discovery (integration, #188)', () => {
     let nested;
 
     beforeEach(() => {
-      const setup = runCli(['setup', '--mode', 'platform-aware'], root);
+      const setup = runCli(['setup'], root);
       expect(setup.status).toBe(0);
       nested = path.join(root, 'src', 'deep', 'nested');
       fs.mkdirSync(nested, { recursive: true });
@@ -77,9 +77,9 @@ describe('workspace discovery (integration, #188)', () => {
     });
 
     test('config get from a subdirectory returns the root workspace value', () => {
-      const r = runCli(['config', 'get', 'mode'], nested);
+      const r = runCli(['config', 'get', 'telemetry.enabled'], nested);
       expect(r.status).toBe(0);
-      expect(envelopeOf(r)).toMatchObject({ ok: true, data: { key: 'mode', value: 'platform-aware' } });
+      expect(envelopeOf(r)).toMatchObject({ ok: true, data: { key: 'telemetry.enabled', value: false } });
     });
 
     test('config set from a subdirectory writes the root config, not a new one in cwd', () => {
@@ -104,8 +104,8 @@ describe('workspace discovery (integration, #188)', () => {
     test('works from inside .glight/scenarios/', () => {
       const scenarios = path.join(root, '.glight', 'scenarios');
       fs.mkdirSync(scenarios, { recursive: true });
-      const r = runCli(['config', 'get', 'mode'], scenarios);
-      expect(envelopeOf(r).data.value).toBe('platform-aware');
+      const r = runCli(['config', 'get', 'telemetry.enabled'], scenarios);
+      expect(envelopeOf(r).data.value).toBe(false);
       expect(fs.existsSync(path.join(scenarios, '.glight'))).toBe(false);
     });
 
@@ -342,7 +342,7 @@ describe('workspace discovery (integration, #188)', () => {
 
     test('setup refuses instead of creating an empty .glight/ beside it', () => {
       makePrevious(root);
-      const r = runCli(['setup', '--mode', 'agnostic'], root);
+      const r = runCli(['setup'], root);
       expect(r.status).toBe(5);
       expect(envelopeOf(r).hint).toContain('glight migrate');
       expect(fs.existsSync(path.join(root, '.glight'))).toBe(false);

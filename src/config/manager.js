@@ -3,12 +3,12 @@
 // Workspace config manager for the `glight` CLI.
 //
 // Reads/writes .glight/config.json under a project root.
-// A config without an explicit `mode` is treated as `platform-aware`.
+// A `mode` an older config still carries is ignored: 3.0 has no workspace
+// mode (#552), and `glight doctor` reports the key (src/config/stale-keys.js).
 
 const path = require('path');
 const { normalizeConfig } = require('./coerce');
 const { getPath, setPath, deletePath } = require('./dotted-path');
-const { defaultAt } = require('./schema');
 const { workspaceDir } = require('../workspace/layout');
 const { readWorkspaceFile } = require('../workspace/safe-fs');
 const { atomicWorkspaceWrite } = require('../util/atomic');
@@ -28,15 +28,13 @@ function load(projectRoot) {
   return normalizeConfig(JSON.parse(raw));
 }
 
-// The mode of a workspace that never chose one: what `glight setup` writes into
-// a NEW config when no --mode is given, and what a config predating the field
-// is read as. Read from the schema's `default` for `mode` (#426), so the
-// scaffold, the read side and `glight config unset mode` share one source.
-const DEFAULT_MODE = defaultAt('mode');
-
-// Default to platform-aware for null/empty/legacy configs.
-function resolveMode(cfg) {
-  return cfg && cfg.mode ? cfg.mode : DEFAULT_MODE;
+// Throws what load() throws, and returns nothing: UnsafePathError for a
+// config.json that is a symlink or sits under one (#345, #347), SyntaxError for
+// one that is not JSON. For a caller that must refuse such a config without
+// using its values (setup on an existing workspace, src/setup/scaffold.js). An
+// absent config passes.
+function assertReadable(projectRoot) {
+  load(projectRoot);
 }
 
 // Dotted-path lookup. Missing path -> undefined.
@@ -67,4 +65,4 @@ function unset(projectRoot, key) {
   return true;
 }
 
-module.exports = { load, resolveMode, get, set, unset, configPath, DEFAULT_MODE };
+module.exports = { load, assertReadable, get, set, unset, configPath };

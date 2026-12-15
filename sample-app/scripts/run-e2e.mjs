@@ -287,7 +287,7 @@ function nextRunId() {
 
 async function main() {
   log(`scratch project: ${projectDir}`);
-  await glight.run(['setup', '--mode', 'agnostic']);
+  await glight.run(['setup']);
   // Before any device verb, so no session ever starts on the other engine.
   await glight.run(['config', 'set', 'engine', engine]);
   assertSessionEngine(await glight.run(['session', 'status']), engine);

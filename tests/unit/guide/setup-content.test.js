@@ -1,12 +1,12 @@
 'use strict';
 
-// #547: setup is one guide, `setup.md`, emitted in every mode. It keeps the
+// #547: setup is one guide, `setup.md` (3.0 removed modes, #552). It keeps the
 // agnostic guide's portable sections and ports the project discovery the aware
 // guide had (framework, environments, app identifiers, platform details, build
 // system, architecture) without naming an OS.
 
 const { emitGuide } = require('../../../src/guide/emitter');
-const { guideSources } = require('../../helpers/guide-sources');
+const { guideSource } = require('../../helpers/guide-sources');
 const { headings, requireSection } = require('../../lint/markdown');
 
 const MCP_TOOL = /\bmobile_[a-z_]+/;
@@ -18,22 +18,16 @@ function section(out, title) {
   return requireSection(out, found ? `## ${found.text}` : `## ${title}`, 'setup.md');
 }
 
-describe('setup guide — one source for every mode (#547)', () => {
+describe('setup guide — one source (#547)', () => {
   it('is a single setup.md', () => {
-    const sources = guideSources('setup');
-    expect(sources.map((s) => [s.name, s.variant])).toEqual([['setup.md', 'single']]);
-  });
-
-  it('emits byte-identical text in aware and agnostic mode', () => {
-    expect(emitGuide('setup', { mode: 'platform-aware' }))
-      .toBe(emitGuide('setup', { mode: 'platform-agnostic' }));
+    expect(guideSource('setup').name).toBe('setup.md');
   });
 });
 
 describe('setup guide — content', () => {
   let out;
   beforeAll(() => {
-    out = emitGuide('setup', { mode: 'platform-agnostic' });
+    out = emitGuide('setup');
   });
 
   it('frames the guide as project analysis that completes the already-scaffolded workspace', () => {
@@ -153,7 +147,7 @@ describe('setup guide — content', () => {
 
 describe('setup guide — prebuilt app only (#424)', () => {
   it('covers a project with only a built app', () => {
-    const out = emitGuide('setup', { mode: 'platform-agnostic' });
+    const out = emitGuide('setup');
     const body = requireSection(out, '## Prebuilt app only (no source)', 'setup.md');
     expect(body).toContain('glight install <path>');
     expect(body).toContain('glight launch <appId>');

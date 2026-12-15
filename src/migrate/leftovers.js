@@ -18,15 +18,15 @@
 //     still read                            telemetry.js (killSwitchName)
 //   - what to say about a 1.x workspace     discover.js (previousWorkspaceFailure)
 //
-// Every check is `{ name, status, message, found, fix }`: `status` is `pass`
-// or `warn`, `found` lists what was found (empty on `pass`), and `fix` is what
-// the user does about it (null on `pass`). A check never fails the verb.
+// Every check is built by `pass` or `warn` from src/init/checks.js, which
+// holds the check shape. A check never fails the verb.
 
 const realFs = require('fs');
 const path = require('path');
 
 const { CLI_NAME, PREVIOUS } = require('../brand');
 const { HOSTS, PREVIOUS_MCP_SERVER, inspectMcp, previousHostFiles, previousHostPlan } = require('../init/host-plan');
+const { pass, warn } = require('../init/checks');
 const { initCommands } = require('../init/stale-notice');
 const { previousWorkspaceFailure } = require('../workspace/discover');
 const { WORKSPACE_DIRNAME, PREVIOUS_WORKSPACE_DIRNAME } = require('../workspace/layout');
@@ -35,14 +35,6 @@ const { lexists } = require('./host-files');
 const { previousGitignoreLines } = require('./migrate');
 
 const MIGRATE = `\`${CLI_NAME} migrate\``;
-
-function pass(name, message) {
-  return { name, status: 'pass', message, found: [], fix: null };
-}
-
-function warn(name, message, found, fix) {
-  return { name, status: 'warn', message, found, fix };
-}
 
 // Discovery stopped at a 1.x workspace. The words are the ones every verb
 // that needs a workspace fails with there.

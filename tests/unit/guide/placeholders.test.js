@@ -28,64 +28,61 @@ describe('guide/placeholders', () => {
 
   it('fills tokens from config (flat agnostic shape)', () => {
     const root = tmpProject({
-      mode: 'platform-agnostic',
       project_name: 'Acme',
       business_domain: 'banking',
       business_critical_paths: ['login', 'transfer'],
       loading_indicators: 'a spinner',
       protected_directories: ['app/src'],
     });
-    const out = interpolate('{{project_name}} / {{business_domain}}', { projectRoot: root, mode: 'platform-agnostic' });
+    const out = interpolate('{{project_name}} / {{business_domain}}', { projectRoot: root });
     expect(out).toBe('Acme / banking');
   });
 
   it('joins array-valued config into a comma list', () => {
     const root = tmpProject({
-      mode: 'platform-agnostic',
       business_critical_paths: ['login', 'transfer', 'logout'],
       protected_directories: ['a', 'b'],
     });
-    expect(interpolate('{{business_critical_paths}}', { projectRoot: root, mode: 'platform-agnostic' }))
+    expect(interpolate('{{business_critical_paths}}', { projectRoot: root }))
       .toBe('login, transfer, logout');
-    expect(interpolate('{{protected_directories}}', { projectRoot: root, mode: 'platform-agnostic' }))
+    expect(interpolate('{{protected_directories}}', { projectRoot: root }))
       .toBe('a, b');
   });
 
   it('app_package resolves from android_package or ios_bundle_id', () => {
-    const androidRoot = tmpProject({ mode: 'platform-aware', android_package: 'com.x.android' });
-    expect(interpolate('{{app_package}}', { projectRoot: androidRoot, mode: 'platform-aware' }))
+    const androidRoot = tmpProject({ android_package: 'com.x.android' });
+    expect(interpolate('{{app_package}}', { projectRoot: androidRoot }))
       .toBe('com.x.android');
 
-    const iosRoot = tmpProject({ mode: 'platform-aware', ios_bundle_id: 'com.x.ios' });
-    expect(interpolate('{{app_package}}', { projectRoot: iosRoot, mode: 'platform-aware' }))
+    const iosRoot = tmpProject({ ios_bundle_id: 'com.x.ios' });
+    expect(interpolate('{{app_package}}', { projectRoot: iosRoot }))
       .toBe('com.x.ios');
   });
 
   // #547: setup discovery persists the detected framework; guides read it back.
   it('framework renders the configured value, or names its key when unset', () => {
     const root = tmpProject({ framework: 'compose-multiplatform' });
-    expect(interpolate('{{framework}}', { projectRoot: root, mode: 'platform-agnostic' }))
+    expect(interpolate('{{framework}}', { projectRoot: root }))
       .toBe('compose-multiplatform');
 
     const unset = tmpProject({});
-    expect(interpolate('{{framework}}', { projectRoot: unset, mode: 'platform-agnostic' }))
+    expect(interpolate('{{framework}}', { projectRoot: unset }))
       .toBe('not configured — glight config set framework');
   });
 
   it('reads nested app.* / knowledge.* config shape (setup.toml shape)', () => {
     const root = tmpProject({
-      mode: 'platform-aware',
       app: { android_package: 'com.nested.app' },
       knowledge: { project_name: 'NestedName' },
     });
-    expect(interpolate('{{project_name}}', { projectRoot: root, mode: 'platform-aware' })).toBe('NestedName');
-    expect(interpolate('{{app_package}}', { projectRoot: root, mode: 'platform-aware' })).toBe('com.nested.app');
+    expect(interpolate('{{project_name}}', { projectRoot: root })).toBe('NestedName');
+    expect(interpolate('{{app_package}}', { projectRoot: root })).toBe('com.nested.app');
   });
 
   it('uses the fallback for missing keys and leaves no {{ token behind', () => {
     const root = tmpProject(null); // no config at all
     const tpl = '{{project_name}} {{architecture}} {{build_command}} {{app_package}} {{additional_resources}}';
-    const out = interpolate(tpl, { projectRoot: root, mode: 'platform-aware' });
+    const out = interpolate(tpl, { projectRoot: root });
     expect(out).not.toContain('{{');
     expect(out).toContain(FALLBACK);
   });
@@ -97,7 +94,6 @@ describe('guide/placeholders', () => {
     const root = tmpProject({});
     const out = interpolate('the app package ({{app_package}})', {
       projectRoot: root,
-      mode: 'platform-aware',
     });
     expect(out).not.toContain('((');
     expect(out).toBe('the app package (not configured — glight config set android_package)');
@@ -107,7 +103,7 @@ describe('guide/placeholders', () => {
   // so it never named the key that was actually missing.
   it('names the config key to set rather than a literal <key>', () => {
     const root = tmpProject({});
-    const out = interpolate('{{build_command}}', { projectRoot: root, mode: 'platform-aware' });
+    const out = interpolate('{{build_command}}', { projectRoot: root });
     expect(out).toBe('not configured — glight config set build_command');
     expect(out).not.toContain('<key>');
   });
@@ -117,14 +113,14 @@ describe('guide/placeholders', () => {
   // (`the \`glight\` CLI(not configured …).`).
   it('renders optional tails and sections as empty when unset', () => {
     const root = tmpProject({});
-    const opts = { projectRoot: root, mode: 'platform-aware' };
+    const opts = { projectRoot: root };
     expect(interpolate('the `glight` CLI{{automation_extras}}.', opts)).toBe('the `glight` CLI.');
     expect(interpolate('{{additional_resources}}', opts)).toBe('');
   });
 
   it('still applies an optional value (with its prefix) when one IS configured', () => {
     const root = tmpProject({ automation_extras: ', plus adb', additional_resources: '- extra doc' });
-    const opts = { projectRoot: root, mode: 'platform-aware' };
+    const opts = { projectRoot: root };
     expect(interpolate('the `glight` CLI{{automation_extras}}.', opts)).toBe('the `glight` CLI, plus adb.');
     expect(interpolate('{{additional_resources}}', opts)).toBe('\n- extra doc');
   });
@@ -132,7 +128,7 @@ describe('guide/placeholders', () => {
   it('never leaves a {{ token for any known placeholder, even with empty config', () => {
     const root = tmpProject({});
     const tpl = Object.keys(PLACEHOLDER_KEYS).map((k) => `{{${k}}}`).join(' ');
-    const out = interpolate(tpl, { projectRoot: root, mode: 'platform-aware' });
+    const out = interpolate(tpl, { projectRoot: root });
     expect(out).not.toContain('{{');
   });
 
@@ -213,7 +209,7 @@ describe('guide/placeholders', () => {
 
   it('replaces unknown {{tokens}} too so no token can survive', () => {
     const root = tmpProject({});
-    const out = interpolate('{{totally_unknown_token}}', { projectRoot: root, mode: 'platform-aware' });
+    const out = interpolate('{{totally_unknown_token}}', { projectRoot: root });
     expect(out).not.toContain('{{');
   });
 });

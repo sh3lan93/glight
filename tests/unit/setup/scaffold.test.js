@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 
 const { scaffold, GITIGNORE_BODIES } = require('../../../src/setup/scaffold');
-const { load, DEFAULT_MODE } = require('../../../src/config/manager');
+const { load } = require('../../../src/config/manager');
 
 function tmpRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
@@ -16,19 +16,19 @@ function tmpRoot() {
 describe('setup/scaffold', () => {
   it('creates scenarios, screenshots and results directories', () => {
     const root = tmpRoot();
-    scaffold(root, { mode: 'platform-aware' });
+    scaffold(root);
     for (const d of ['scenarios', 'screenshots', 'results']) {
       expect(fs.existsSync(path.join(root, '.glight', d))).toBe(true);
     }
   });
 
-  it('writes a skeleton config with the requested mode when absent', () => {
+  // #552: a workspace has no mode in 3.0.
+  it('writes a skeleton config, without mode, when absent', () => {
     const root = tmpRoot();
-    const r = scaffold(root, { mode: 'platform-agnostic' });
+    const r = scaffold(root);
     expect(r.configWritten).toBe(true);
     const cfg = load(root);
     expect(cfg).toEqual({
-      mode: 'platform-agnostic',
       project_name: null,
       environments: [],
       default_environment: null,
@@ -36,102 +36,41 @@ describe('setup/scaffold', () => {
     });
   });
 
-  it('returns created paths and mode', () => {
+  it('returns created paths and no mode', () => {
     const root = tmpRoot();
-    const r = scaffold(root, { mode: 'platform-aware' });
-    expect(r.mode).toBe('platform-aware');
+    const r = scaffold(root);
+    expect(Object.keys(r).sort()).toEqual(['configWritten', 'created', 'upgraded']);
     expect(Array.isArray(r.created)).toBe(true);
     expect(r.created.length).toBeGreaterThan(0);
   });
 
-  it('does not clobber an existing config but sets the mode', () => {
+  it('does not touch an existing config, a stale mode included', () => {
     const root = tmpRoot();
     fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
-    fs.writeFileSync(
-      path.join(root, '.glight', 'config.json'),
-      JSON.stringify({ mode: 'platform-aware', project_name: 'Existing', app_package: 'com.x' })
-    );
-    const r = scaffold(root, { mode: 'platform-agnostic' });
+    const p = path.join(root, '.glight', 'config.json');
+    fs.writeFileSync(p, JSON.stringify({ mode: 'platform-aware', project_name: 'Existing', app_package: 'com.x' }));
+    const before = fs.readFileSync(p, 'utf8');
+    const r = scaffold(root);
     expect(r.configWritten).toBe(false);
-    expect(r.modeChanged).toStrictEqual({ from: 'platform-aware', to: 'platform-agnostic' });
-    const cfg = load(root);
-    expect(cfg.project_name).toBe('Existing');
-    expect(cfg.app_package).toBe('com.x');
-    expect(cfg.mode).toBe('platform-agnostic');
+    expect(fs.readFileSync(p, 'utf8')).toBe(before);
+  });
+
+  it('an existing config.json that is not JSON fails setup, as before 3.0', () => {
+    const root = tmpRoot();
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
+    fs.writeFileSync(path.join(root, '.glight', 'config.json'), '{ not json');
+    expect(() => scaffold(root)).toThrow(SyntaxError);
   });
 
   it('is idempotent (re-run is safe and preserves config)', () => {
     const root = tmpRoot();
-    scaffold(root, { mode: 'platform-agnostic' });
+    scaffold(root);
     set_app_package(root);
-    const r2 = scaffold(root, { mode: 'platform-agnostic' });
+    const r2 = scaffold(root);
     expect(r2.configWritten).toBe(false);
     const cfg = load(root);
     expect(cfg.app_package).toBe('com.example');
-    expect(cfg.mode).toBe('platform-agnostic');
-  });
-});
-
-// #333: the platform-aware default is for a NEW workspace only. Re-running
-// setup without a mode (the documented .gitignore migration path, #328) must
-// not reset an existing workspace's mode.
-describe('setup/scaffold mode on an existing workspace (#333)', () => {
-  function existingConfig(cfg) {
-    const root = tmpRoot();
-    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
-    const p = path.join(root, '.glight', 'config.json');
-    fs.writeFileSync(p, JSON.stringify(cfg, null, 2) + '\n');
-    return { root, p };
-  }
-
-  it('a new workspace with no mode gets DEFAULT_MODE', () => {
-    const root = tmpRoot();
-    const r = scaffold(root, {});
-    expect(r.mode).toBe(DEFAULT_MODE);
-    expect(r.modeChanged).toBeNull();
-    expect(load(root).mode).toBe(DEFAULT_MODE);
-  });
-
-  it('no mode keeps an existing agnostic workspace agnostic and does not rewrite config.json', () => {
-    const { root, p } = existingConfig({ mode: 'platform-agnostic', app_package: 'com.x' });
-    const before = fs.readFileSync(p, 'utf8');
-    const r = scaffold(root, {});
-    expect(r.mode).toBe('platform-agnostic');
-    expect(r.modeChanged).toBeNull();
-    expect(fs.readFileSync(p, 'utf8')).toBe(before);
-  });
-
-  it('no mode on a config predating the mode field reports the resolved default and writes nothing', () => {
-    const { root, p } = existingConfig({ app_package: 'com.x' });
-    const before = fs.readFileSync(p, 'utf8');
-    const r = scaffold(root, {});
-    expect(r.mode).toBe(DEFAULT_MODE);
-    expect(r.modeChanged).toBeNull();
-    expect(fs.readFileSync(p, 'utf8')).toBe(before);
-  });
-
-  it('an explicit mode equal to the current one reports no change', () => {
-    const { root } = existingConfig({ mode: 'platform-agnostic' });
-    const r = scaffold(root, { mode: 'platform-agnostic' });
-    expect(r.mode).toBe('platform-agnostic');
-    expect(r.modeChanged).toBeNull();
-  });
-
-  it('an explicit mode on a config predating the field is stored but is not a change', () => {
-    const { root } = existingConfig({ app_package: 'com.x' });
-    const r = scaffold(root, { mode: DEFAULT_MODE });
-    expect(r.modeChanged).toBeNull();
-    expect(load(root).mode).toBe(DEFAULT_MODE);
-  });
-
-  it('an explicit different mode is written and reported as a change', () => {
-    const { root } = existingConfig({ mode: 'platform-agnostic', app_package: 'com.x' });
-    const r = scaffold(root, { mode: 'platform-aware' });
-    expect(r.mode).toBe('platform-aware');
-    expect(r.modeChanged).toStrictEqual({ from: 'platform-agnostic', to: 'platform-aware' });
-    const cfg = load(root);
-    expect(cfg.mode).toBe('platform-aware');
-    expect(cfg.app_package).toBe('com.x');
+    expect(cfg).not.toHaveProperty('mode');
   });
 });
 
@@ -143,7 +82,7 @@ function set_app_package(root) {
 describe('workspace .gitignore', () => {
   it('writes .glight/.gitignore covering the runtime dirs', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
-    scaffold(root, { mode: 'platform-aware' });
+    scaffold(root);
 
     const gi = path.join(root, '.glight', '.gitignore');
     const body = fs.readFileSync(gi, 'utf8');
@@ -187,14 +126,14 @@ describe('workspace .gitignore', () => {
 
   it('reports upgraded as an empty array on a fresh scaffold', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
-    const { upgraded } = scaffold(root, { mode: 'platform-aware' });
+    const { upgraded } = scaffold(root);
     expect(upgraded).toEqual([]);
   });
 
   it('keeps reference baselines tracked while ignoring run artifacts (real git)', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-git-'));
     execFileSync('git', ['init', '-q'], { cwd: root });
-    scaffold(root, { mode: 'platform-aware' });
+    scaffold(root);
 
     const ws = path.join(root, '.glight');
     const files = {
@@ -246,7 +185,7 @@ describe('workspace .gitignore', () => {
       const gi = path.join(root, '.glight', '.gitignore');
       fs.writeFileSync(gi, shipped);
 
-      const { created, upgraded } = scaffold(root, { mode: 'platform-aware' });
+      const { created, upgraded } = scaffold(root);
 
       expect(fs.readFileSync(gi, 'utf8')).toBe(GITIGNORE_BODIES[GITIGNORE_BODIES.length - 1]);
       expect(upgraded).toEqual([gi]);
@@ -261,7 +200,7 @@ describe('workspace .gitignore', () => {
     const current = GITIGNORE_BODIES[GITIGNORE_BODIES.length - 1];
     fs.writeFileSync(gi, current);
 
-    const { created, upgraded } = scaffold(root, { mode: 'platform-aware' });
+    const { created, upgraded } = scaffold(root);
 
     expect(fs.readFileSync(gi, 'utf8')).toBe(current);
     expect(upgraded).not.toContain(gi);
@@ -275,7 +214,7 @@ describe('workspace .gitignore', () => {
     const edited = '# mine\n.session/\nscreenshots/\n*.tmp\n';
     fs.writeFileSync(gi, edited);
 
-    const { upgraded } = scaffold(root, { mode: 'platform-aware' });
+    const { upgraded } = scaffold(root);
 
     expect(fs.readFileSync(gi, 'utf8')).toBe(edited);
     expect(upgraded).toEqual([]);
@@ -283,7 +222,7 @@ describe('workspace .gitignore', () => {
 
   it('reports the .gitignore in created[] on first write', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
-    const { created } = scaffold(root, { mode: 'platform-aware' });
+    const { created } = scaffold(root);
     expect(created.some((p) => p.endsWith(path.join('.glight', '.gitignore')))).toBe(true);
   });
 
@@ -293,7 +232,7 @@ describe('workspace .gitignore', () => {
     const gi = path.join(root, '.glight', '.gitignore');
     fs.writeFileSync(gi, '# mine\n');
 
-    scaffold(root, { mode: 'platform-aware' });
+    scaffold(root);
 
     expect(fs.readFileSync(gi, 'utf8')).toBe('# mine\n');
   });
@@ -302,7 +241,7 @@ describe('workspace .gitignore', () => {
 describe('telemetry default', () => {
   it('writes a visible false rather than relying on an absent key', () => {
     const root = tmpRoot();
-    scaffold(root, { mode: 'platform-aware' });
+    scaffold(root);
     const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
     expect(cfg.telemetry).toEqual({ enabled: false });
   });
@@ -312,13 +251,12 @@ describe('telemetry default', () => {
     fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
     fs.writeFileSync(
       path.join(root, '.glight', 'config.json'),
-      JSON.stringify({ mode: 'platform-aware', telemetry: { enabled: true } }, null, 2)
+      JSON.stringify({ telemetry: { enabled: true } }, null, 2)
     );
-    scaffold(root, { mode: 'platform-agnostic' });
+    scaffold(root);
     const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
     // Re-running setup must not silently revoke — or silently grant — consent.
     expect(cfg.telemetry.enabled).toBe(true);
-    expect(cfg.mode).toBe('platform-agnostic');
   });
 });
 
@@ -340,7 +278,7 @@ describe('scaffold refuses a symlinked workspace path (#347)', () => {
 
   function scaffoldError(root) {
     try {
-      scaffold(root, { mode: 'platform-aware' });
+      scaffold(root);
     } catch (err) {
       return err;
     }
@@ -404,10 +342,26 @@ describe('scaffold refuses a symlinked workspace path (#347)', () => {
     expect(fs.readdirSync(outside)).toEqual([]);
   });
 
+  it('a config.json symlinked to a valid outside config is refused and the target is unchanged', () => {
+    const { root, ws, outside } = project();
+    const target = path.join(outside, 'config.json');
+    fs.writeFileSync(target, JSON.stringify({ project_name: CANARY }));
+    fs.mkdirSync(ws);
+    fs.symlinkSync(target, path.join(ws, 'config.json'));
+    const before = snapshot(outside);
+
+    const err = scaffoldError(root);
+
+    expect(err).toBeInstanceOf(UnsafePathError);
+    expect(err.reason).toBe('symlink');
+    expect(err.path).toBe(path.join(ws, 'config.json'));
+    expect(snapshot(outside)).toEqual(before);
+  });
+
   it('a fresh scaffold still reports the same created list', () => {
     const { root, ws } = project();
 
-    const { created } = scaffold(root, { mode: 'platform-aware' });
+    const { created } = scaffold(root);
 
     expect(created).toEqual([
       ws,
@@ -419,6 +373,6 @@ describe('scaffold refuses a symlinked workspace path (#347)', () => {
       path.join(ws, 'config.json'),
     ]);
     // A rerun creates nothing.
-    expect(scaffold(root, { mode: 'platform-aware' }).created).toEqual([]);
+    expect(scaffold(root).created).toEqual([]);
   });
 });

@@ -7,12 +7,12 @@ const path = require('path');
 const { buildPromptHandlers, PROMPT_TOPICS } = require('../../../src/mcp/prompts');
 
 // A fake emitGuide records the (topic, opts) it was called with and returns a
-// deterministic, topic+mode-stamped string so tests can assert the guide
-// content is what flows into the prompt message.
+// deterministic, topic-stamped string so tests can assert the guide content is
+// what flows into the prompt message.
 function fakeEmitGuide(calls) {
   return (topic, opts = {}) => {
     calls.push({ topic, opts });
-    return `GUIDE<${topic}|${opts.mode}>`;
+    return `GUIDE<${topic}>`;
   };
 }
 
@@ -58,32 +58,34 @@ describe('buildPromptHandlers', () => {
       expect(res.messages).toHaveLength(1);
       expect(res.messages[0].role).toBe('user');
       expect(res.messages[0].content.type).toBe('text');
-      expect(res.messages[0].content.text).toBe('GUIDE<generate|platform-aware>');
+      expect(res.messages[0].content.text).toBe('GUIDE<generate>');
       expect(calls[0].topic).toBe('generate');
     });
 
-    test('resolves mode from the workspace config', () => {
+    // #552: a workspace has no mode in 3.0. A config that still has one emits
+    // the same single guide, and emitGuide is passed no mode.
+    test('passes no mode to emitGuide, whatever the workspace config says', () => {
       const calls = [];
       const projectRoot = tmpRoot();
       fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
       fs.writeFileSync(
         path.join(projectRoot, '.glight', 'config.json'),
-        JSON.stringify({ mode: 'platform-agnostic' })
+        JSON.stringify({ mode: 'platform-aware' })
       );
       const { getPrompt } = buildPromptHandlers({ projectRoot, emitGuide: fakeEmitGuide(calls) });
       const res = getPrompt('execute');
-      expect(calls[0].opts.mode).toBe('platform-agnostic');
-      expect(res.messages[0].content.text).toBe('GUIDE<execute|platform-agnostic>');
+      expect(calls[0].opts).toEqual({ projectRoot });
+      expect(res.messages[0].content.text).toBe('GUIDE<execute>');
     });
 
-    test('defaults to platform-aware when no config exists', () => {
+    test('with no config it still emits the guide', () => {
       const calls = [];
       const { getPrompt } = buildPromptHandlers({
         projectRoot: tmpRoot(),
         emitGuide: fakeEmitGuide(calls),
       });
       getPrompt('setup');
-      expect(calls[0].opts.mode).toBe('platform-aware');
+      expect(calls[0].opts).not.toHaveProperty('mode');
     });
 
     test('passes projectRoot through to emitGuide', () => {
@@ -103,10 +105,13 @@ describe('buildPromptHandlers', () => {
     });
   });
 
-  test('defaults emitGuide to the real emitter when not injected', () => {
-    const { getPrompt } = buildPromptHandlers({ projectRoot: tmpRoot() });
+  test('defaults emitGuide to the real emitter when not injected: the single guide', () => {
+    const { emitGuide } = require('../../../src/guide/emitter');
+    const projectRoot = tmpRoot();
+    const { getPrompt } = buildPromptHandlers({ projectRoot });
     const res = getPrompt('execute');
     // Real guide content mentions the glight CLI.
     expect(res.messages[0].content.text).toContain('glight');
+    expect(res.messages[0].content.text).toBe(emitGuide('execute', { projectRoot }));
   });
 });

@@ -13,12 +13,12 @@ const { LIST_KEY_PATHS, subschemaAt, declaredTypesAt, validateAt } = require('..
 const { normalizeConfig } = require('../../src/config/coerce');
 const { PLACEHOLDER_KEYS } = require('../../src/guide/placeholders');
 const { scaffold } = require('../../src/setup/scaffold');
-const { guideSources } = require('../helpers/guide-sources');
+const { guideSource } = require('../helpers/guide-sources');
 
 const REPO = path.join(__dirname, '..', '..');
 const schema = require('../../src/schemas/config_schema.json');
 
-const guideFiles = guideSources('setup');
+const guideFile = guideSource('setup');
 
 describe('config schema — structural agreement', () => {
   test('every join:true placeholder key resolves to an array-typed schema path', () => {
@@ -74,18 +74,16 @@ describe('config schema — structural agreement', () => {
     expect(LIST_KEY_PATHS).toEqual(expect.arrayContaining(['environments']));
   });
 
-  describe.each(['platform-aware', 'platform-agnostic'])('mode: %s', (mode) => {
-    test('the fresh scaffold skeleton conforms to the schema', () => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-lint-'));
-      scaffold(root, { mode });
-      const cfg = JSON.parse(
-        fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8')
-      );
-      for (const key of Object.keys(cfg)) {
-        const { valid, errors } = validateAt(key, cfg[key]);
-        expect({ key, valid, errors }).toEqual({ key, valid: true, errors: [] });
-      }
-    });
+  test('the fresh scaffold skeleton conforms to the schema', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-lint-'));
+    scaffold(root);
+    const cfg = JSON.parse(
+      fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8')
+    );
+    for (const key of Object.keys(cfg)) {
+      const { valid, errors } = validateAt(key, cfg[key]);
+      expect({ key, valid, errors }).toEqual({ key, valid: true, errors: [] });
+    }
   });
 
   test('the optional `run` block (glight run timings) validates, is not written by the scaffold, and rejects bad values', () => {
@@ -99,7 +97,7 @@ describe('config schema — structural agreement', () => {
     }
     // Optional: a fresh scaffold must not carry it, so old workspaces are untouched.
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-lint-run-'));
-    scaffold(root, { mode: 'platform-agnostic' });
+    scaffold(root);
     const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
     expect(cfg).not.toHaveProperty('run');
   });
@@ -116,7 +114,7 @@ describe('config schema — structural agreement', () => {
       expect({ bad, valid: validateAt('retention.runs_per_scenario', bad).valid }).toEqual({ bad, valid: false });
     }
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-lint-retention-'));
-    scaffold(root, { mode: 'platform-aware' });
+    scaffold(root);
     const cfg = JSON.parse(fs.readFileSync(path.join(root, '.glight', 'config.json'), 'utf8'));
     expect(cfg).not.toHaveProperty('retention');
   });
@@ -138,7 +136,9 @@ describe('config schema — structural agreement', () => {
     }
   });
 
-  describe.each(guideFiles)('$name', ({ text }) => {
+  describe(guideFile.name, () => {
+    const { text } = guideFile;
+
     test('every literal `glight config set <key>` names a schema-declared key', () => {
       // Matches `glight config set some_key` but skips the generic
       // `glight config set <key> <value>` template form.

@@ -373,3 +373,39 @@ describe('a flag and its value in one argument -> hint names the cause (#390)', 
     expect(exitCodes).toEqual([3]);
   });
 });
+
+// #552: `setup --mode` was removed in 3.0. Commander reports it as an unknown
+// option; the hint says why, before the usage line.
+describe('a removed flag -> the hint says it was removed (#552)', () => {
+  const SETUP_USAGE = 'Usage: glight setup [options]';
+  const REMOVED = '`--mode` was removed in 3.0: a workspace has one behaviour, so drop the flag.';
+
+  test.each([
+    [['setup', '--mode', 'aware'], "error: unknown option '--mode'"],
+    [['setup', '--mode=agnostic'], "error: unknown option '--mode=agnostic'"],
+  ])('%j -> invalid_input, exit 3, hint names 3.0', async (argv, message) => {
+    const { writes, exitCodes } = await runCli(argv);
+    const env = envelopeLine(writes);
+    expect(env.ok).toBe(false);
+    expect(env.error.kind).toBe('invalid_input');
+    expect(env.error.message).toBe(message);
+    expect(env.hint).toBe(`${REMOVED} ${SETUP_USAGE}`);
+    expect(exitCodes).toEqual([3]);
+  });
+
+  test('another unknown flag on setup gets only the usage line', async () => {
+    const env = envelopeLine((await runCli(['setup', '--bogus'])).writes);
+    expect(env.hint).toBe(SETUP_USAGE);
+  });
+
+  test('`--mode` on a command that never had it gets only the usage line', async () => {
+    const env = envelopeLine((await runCli(['elements', '--mode', 'aware'])).writes);
+    expect(env.error.message).toBe("error: unknown option '--mode'");
+    expect(env.hint).toMatch(/^Usage: glight elements/);
+  });
+
+  test('`--mode` after `--` is not a flag', async () => {
+    const env = envelopeLine((await runCli(['setup', '--bogus', '--', '--mode'])).writes);
+    expect(env.hint).toBe(SETUP_USAGE);
+  });
+});

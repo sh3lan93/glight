@@ -30,7 +30,7 @@ describe('memory/paths', () => {
 
   test('scaffold creates .glight/memory/', () => {
     const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-scaffold-'));
-    scaffold(tmpRoot, { mode: 'platform-aware' });
+    scaffold(tmpRoot);
     expect(fs.existsSync(path.join(tmpRoot, '.glight', 'memory'))).toBe(true);
   });
 });

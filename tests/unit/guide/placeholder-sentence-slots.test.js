@@ -8,7 +8,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { guideSources } = require('../../helpers/guide-sources');
+const { guideSource } = require('../../helpers/guide-sources');
 const { requireSection } = require('../../lint/markdown');
 
 const CONTENT = path.join(__dirname, '../../../src/guide/content');
@@ -35,13 +35,12 @@ describe('sentence-valued placeholders never sit mid-sentence (#424)', () => {
 
 describe('the DON\'T line about app source reads the same in every guide (#424)', () => {
   for (const topic of ['generate', 'execute']) {
-    for (const { name, emit } of guideSources(topic)) {
-      it(name, () => {
-        const out = emit();
-        const dont = requireSection(out, '### DON\'T', name);
-        const line = dont.split('\n').find((l) => /Modify app source code/.test(l));
-        expect(line).toBe(DONT_LINE);
-      });
-    }
+    const { name, emit } = guideSource(topic);
+    it(name, () => {
+      const out = emit();
+      const dont = requireSection(out, '### DON\'T', name);
+      const line = dont.split('\n').find((l) => /Modify app source code/.test(l));
+      expect(line).toBe(DONT_LINE);
+    });
   }
 });

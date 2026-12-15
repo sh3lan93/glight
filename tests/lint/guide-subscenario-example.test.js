@@ -19,7 +19,9 @@ const { fencedBlocks } = require('./markdown');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const CLI = path.join(REPO_ROOT, 'bin', 'glight.js');
-const MODES = ['platform-aware', 'platform-agnostic'];
+// The config fixtures the examples are validated under: one guide, checked
+// in a workspace set up with each.
+const CONFIGS = ['platform-aware', 'platform-agnostic'];
 
 // The scenario example reads its password from LOGIN_PASSWORD (#535); the
 // CLI runs without it, so validate lists it in env_missing.
@@ -32,8 +34,8 @@ function runCli(args, cwd) {
 
 // The guide's JSON examples, sorted into the subscenario file and the
 // scenario that calls it. Exactly one of each.
-function examples(mode) {
-  const docs = fencedBlocks(emitGuide('generate', { mode }))
+function examples() {
+  const docs = fencedBlocks(emitGuide('generate'))
     .filter((b) => b.lang === 'json')
     .map((b) => JSON.parse(b.lines.join('\n')));
   const subs = docs.filter((d) => 'subscenario_id' in d);
@@ -68,21 +70,21 @@ describe.each(SUBSCENARIO_DOCS)('%s: example assertions', (rel) => {
   });
 });
 
-describe.each(MODES)('generate guide (%s): the subscenario examples validate', (mode) => {
+describe.each(CONFIGS)('generate guide (config.%s.json): the subscenario examples validate', (config) => {
   let dir;
   beforeEach(() => {
     dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-guide-sub-')));
     const ws = path.join(dir, '.glight');
     fs.mkdirSync(path.join(ws, 'subscenarios'), { recursive: true });
     fs.mkdirSync(path.join(ws, 'scenarios'), { recursive: true });
-    fs.copyFileSync(path.join(REPO_ROOT, 'tests', 'fixtures', `config.${mode}.json`), path.join(ws, 'config.json'));
+    fs.copyFileSync(path.join(REPO_ROOT, 'tests', 'fixtures', `config.${config}.json`), path.join(ws, 'config.json'));
   });
   afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
   test('the scenario calls the subscenario the guide shows', () => {
-    const { sub, scenario } = examples(mode);
+    const { sub, scenario } = examples();
     const calls = scenario.steps.filter((s) => s.action === 'run_scenario');
     expect(calls.map((s) => s.subscenario)).toEqual([sub.subscenario_id]);
   });
@@ -90,17 +92,17 @@ describe.each(MODES)('generate guide (%s): the subscenario examples validate', (
   // #548: the scenario schema has no `mode` field, yet the example once
   // carried a root `"mode": "platform-agnostic"` an agent would copy.
   test('the scenario example has no `mode` key', () => {
-    const { scenario } = examples(mode);
+    const { scenario } = examples();
     expect(Object.hasOwn(scenario, 'mode')).toBe(false);
   });
 
   test('no assertion in the examples names its element with `target`', () => {
-    const { sub, scenario } = examples(mode);
+    const { sub, scenario } = examples();
     expect(assertionsWithTarget([sub, scenario])).toEqual([]);
   });
 
   test('the subscenario passes validate and the scenario passes validate --strict, with no findings', () => {
-    const { sub, scenario } = examples(mode);
+    const { sub, scenario } = examples();
     const subFile = path.join(dir, '.glight', 'subscenarios', `${sub.subscenario_id}.json`);
     const scenarioFile = path.join(dir, '.glight', 'scenarios', `${scenario.scenario_id}.json`);
     fs.writeFileSync(subFile, JSON.stringify(sub, null, 2));

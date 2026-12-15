@@ -1,19 +1,15 @@
 'use strict';
 
 // The semantic actions are declared once, in src/device/semantic-press
-// (ACTION_METHOD); the catalog, the guide emitter and the agnostic guides must
-// name the same set (#378).
+// (ACTION_METHOD); the catalog and the execute and generate guides must name
+// the same set (#378).
 
 const { ACTION_METHOD, SEMANTIC_ACTIONS } = require('../../src/device/semantic-press');
 const { actionsByResolution } = require('../../src/device/action-catalog');
-const emitter = require('../../src/guide/emitter');
-const { guideSources } = require('../helpers/guide-sources');
+const { guideSource } = require('../helpers/guide-sources');
 
-// Every source an agnostic agent can be handed: the agnostic variant, or the
-// single file that replaces the pair (#555).
-const guides = ['execute', 'generate'].flatMap((topic) =>
-  guideSources(topic).filter((s) => s.variant !== 'aware')
-);
+// Every guide source an agent can be handed: one file per topic (#555, #552).
+const guides = ['execute', 'generate'].map(guideSource);
 const sorted = (actions) => [...actions].sort();
 
 describe('semantic actions agree', () => {
@@ -25,11 +21,7 @@ describe('semantic actions agree', () => {
     expect(sorted(Object.keys(ACTION_METHOD))).toEqual(sorted(actionsByResolution('semantic')));
   });
 
-  test('the guide emitter lists the same set', () => {
-    expect(sorted(emitter.SEMANTIC_ACTIONS)).toEqual(sorted(actionsByResolution('semantic')));
-  });
-
-  test('both execute and generate have a non-aware source', () => {
+  test('both execute and generate have a source', () => {
     expect(guides).toHaveLength(2);
   });
 

@@ -4,7 +4,8 @@ const os = require('os');
 const fs = require('fs');
 const path = require('path');
 
-const { load, resolveMode, get, set, unset } = require('../../../src/config/manager');
+const manager = require('../../../src/config/manager');
+const { load, assertReadable, get, set, unset } = manager;
 
 function tmpRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-'));
@@ -49,27 +50,11 @@ describe('config/manager', () => {
     });
   });
 
-  // One source for the default mode: the schema's `default` (#426), which is
-  // also what `glight config unset mode` reports.
-  it('DEFAULT_MODE is the schema default for mode', () => {
-    const { DEFAULT_MODE } = require('../../../src/config/manager');
-    const { CONFIG_SCHEMA_PATH } = require('../../../src/config/schema');
-    const schema = JSON.parse(fs.readFileSync(CONFIG_SCHEMA_PATH, 'utf8'));
-    expect(schema.properties.mode.default).toBe('platform-aware');
-    expect(DEFAULT_MODE).toBe(schema.properties.mode.default);
-  });
-
-  describe('resolveMode', () => {
-    it('defaults to platform-aware for null/empty config', () => {
-      expect(resolveMode(null)).toBe('platform-aware');
-      expect(resolveMode({})).toBe('platform-aware');
-      expect(resolveMode(undefined)).toBe('platform-aware');
-    });
-
-    it('returns the explicit mode when set', () => {
-      expect(resolveMode({ mode: 'platform-agnostic' })).toBe('platform-agnostic');
-      expect(resolveMode({ mode: 'platform-aware' })).toBe('platform-aware');
-    });
+  // #552: 3.0 has no workspace mode; the resolver and its default are gone,
+  // and a stale `mode` in an old config is just a key load() returns.
+  it('exports no mode resolver or default mode', () => {
+    expect(manager).not.toHaveProperty('resolveMode');
+    expect(manager).not.toHaveProperty('DEFAULT_MODE');
   });
 
   describe('get', () => {
@@ -202,6 +187,11 @@ describe('config/manager refuses a symlinked config.json (#345)', () => {
     expect(() => load(root)).toThrow(UnsafePathError);
   });
 
+  it('assertReadable throws UnsafePathError too', () => {
+    const { root } = planted();
+    expect(() => assertReadable(root)).toThrow(UnsafePathError);
+  });
+
   it('set throws and leaves the outside file byte-identical', () => {
     const { root, outside } = planted();
     const before = fs.readFileSync(outside, 'utf8');
@@ -243,5 +233,24 @@ describe('config/manager refuses a symlinked config.json (#345)', () => {
       set(root, 'mode', 'platform-aware');
       expect(() => get(root, '__proto__')).toThrow(ForbiddenSegmentError);
     });
+  });
+});
+
+describe('config/manager assertReadable', () => {
+  it('passes, returning nothing, for an absent config', () => {
+    expect(assertReadable(tmpRoot())).toBeUndefined();
+  });
+
+  it('passes, returning nothing, for a readable config', () => {
+    const root = tmpRoot();
+    set(root, 'project_name', 'App');
+    expect(assertReadable(root)).toBeUndefined();
+  });
+
+  it('throws SyntaxError for a config.json that is not JSON', () => {
+    const root = tmpRoot();
+    fs.mkdirSync(path.join(root, '.glight'));
+    fs.writeFileSync(configPath(root), '{ not json');
+    expect(() => assertReadable(root)).toThrow(SyntaxError);
   });
 });

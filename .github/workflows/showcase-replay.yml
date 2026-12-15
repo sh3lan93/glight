@@ -144,7 +144,7 @@ jobs:
       # generic. The showcase's .glight/ workspace is git-ignored, so
       # CI creates it. If you commit your workspace, drop this step.
       - name: Create the glight workspace (generic)
-        run: glight setup --mode agnostic
+        run: glight setup
 
       # generic: put the subscenarios where glight reads them. If you commit
       # your workspace with its subscenarios/, drop this step.
@@ -250,7 +250,7 @@ jobs:
       # generic. The showcase's .glight/ workspace is git-ignored, so
       # CI creates it. If you commit your workspace, drop this step.
       - name: Create the glight workspace (generic)
-        run: glight setup --mode agnostic
+        run: glight setup
 
       # generic: put the subscenarios where glight reads them. If you commit
       # your workspace with its subscenarios/, drop this step.

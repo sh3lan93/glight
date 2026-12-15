@@ -65,7 +65,7 @@ describe('config/schema', () => {
 
     it('contains no scalar paths', () => {
       expect(LIST_KEY_PATHS).not.toContain('project_name');
-      expect(LIST_KEY_PATHS).not.toContain('mode');
+      expect(LIST_KEY_PATHS).not.toContain('engine');
     });
   });
 
@@ -87,8 +87,7 @@ describe('config/schema', () => {
     const raw = () => JSON.parse(fs.readFileSync(CONFIG_SCHEMA_PATH, 'utf8'));
 
     it('returns the declared default of a top-level or nested key', () => {
-      expect(defaultAt('mode')).toBe(raw().properties.mode.default);
-      expect(defaultAt('mode')).toBe('platform-aware');
+      expect(defaultAt('engine')).toBe(raw().properties.engine.default);
       expect(defaultAt('engine')).toBe('mobilecli');
       expect(defaultAt('run.poll_ms')).toBe(raw().properties.run.properties.poll_ms.default);
     });
@@ -97,6 +96,8 @@ describe('config/schema', () => {
       expect(defaultAt('project_name')).toBeNull();
       expect(defaultAt('telemetry.enabled')).toBeNull();
       expect(defaultAt('nope')).toBeNull();
+      // #552: 3.0 removed `mode`, so it has no default any more.
+      expect(defaultAt('mode')).toBeNull();
       expect(defaultAt('run.nope')).toBeNull();
     });
   });
@@ -105,7 +106,7 @@ describe('config/schema', () => {
     it('accepts a conforming value', () => {
       expect(validateAt('environments', ['a', 'b'])).toEqual({ valid: true, errors: [] });
       expect(validateAt('project_name', null)).toEqual({ valid: true, errors: [] });
-      expect(validateAt('mode', 'platform-agnostic')).toEqual({ valid: true, errors: [] });
+      expect(validateAt('engine', 'legacy')).toEqual({ valid: true, errors: [] });
     });
 
     it('rejects a non-conforming value with a readable message', () => {
@@ -115,13 +116,13 @@ describe('config/schema', () => {
     });
 
     it('rejects a value outside an enum', () => {
-      const r = validateAt('mode', 'windows');
+      const r = validateAt('engine', 'windows');
       expect(r.valid).toBe(false);
-      expect(r.errors.join(' ')).toMatch(/platform-aware/);
+      expect(r.errors.join(' ')).toMatch(/mobilecli/);
     });
 
     it('does not prefix a root-level error with the redundant "(root)" — the CLI message already names the key', () => {
-      const r = validateAt('mode', 'windows');
+      const r = validateAt('engine', 'windows');
       expect(r.errors.join(' ')).not.toMatch(/\(root\)/);
     });
 

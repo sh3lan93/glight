@@ -6,12 +6,15 @@
 // subscenario the same way. Guide content has no include mechanism, so each
 // source file carries the text; this holds every one to it.
 
-const { guideSources } = require('../helpers/guide-sources');
+const { guideSource } = require('../helpers/guide-sources');
 
-const sourcesOf = (topic) => guideSources(topic).map((s) => [s.name, s.emit()]);
+const executeSource = guideSource('execute');
+const generateSource = guideSource('generate');
+const execute = executeSource.emit();
+const generate = generateSource.emit();
 
 describe('guides replay the expanded scenario (#452)', () => {
-  describe.each(sourcesOf('execute'))('%s', (_name, execute) => {
+  describe(executeSource.name, () => {
     it('execute loads the scenario with validate --expanded and runs data.scenario', () => {
       expect(execute).toContain('`glight validate <path> --expanded`');
       expect(execute).toContain('Execute from `data.scenario`, not from the raw file');
@@ -41,7 +44,7 @@ describe('guides replay the expanded scenario (#452)', () => {
     });
   });
 
-  describe.each(sourcesOf('generate'))('%s', (_name, generate) => {
+  describe(generateSource.name, () => {
     it('generate reads a subscenario through validate --expanded, not its raw file', () => {
       expect(generate).toContain('`glight validate <its file> --expanded` (`data.subscenario`');
       expect(generate).not.toContain("read the subscenario's `steps` from its `file`");

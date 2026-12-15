@@ -13,7 +13,6 @@
 // two surfaces stay one-to-one and self-documenting.
 
 const guideEmitter = require('../guide/emitter');
-const configManager = require('../config/manager');
 
 const PROMPT_TOPICS = ['generate', 'execute', 'setup'];
 
@@ -23,9 +22,10 @@ const DESCRIPTIONS = {
   setup: 'Initialise the .glight/ workspace and config.',
 };
 
-// Build the { listPrompts, getPrompt } pair. emitGuide + config are injectable
-// so the handlers can be unit-tested without touching the real guide files.
-function buildPromptHandlers({ projectRoot, emitGuide, config = configManager } = {}) {
+// Build the { listPrompts, getPrompt } pair. emitGuide is injectable so the
+// handlers can be unit-tested without touching the real guide files. Every
+// workspace gets the same guide since 3.0 (#552): no mode is read.
+function buildPromptHandlers({ projectRoot, emitGuide } = {}) {
   const emit = emitGuide || guideEmitter.emitGuide;
 
   function listPrompts() {
@@ -40,9 +40,7 @@ function buildPromptHandlers({ projectRoot, emitGuide, config = configManager } 
     if (!PROMPT_TOPICS.includes(name)) {
       throw new Error(`unknown prompt: ${name}`);
     }
-    const cfg = config.load(projectRoot);
-    const mode = config.resolveMode(cfg);
-    const text = emit(name, { mode, projectRoot });
+    const text = emit(name, { projectRoot });
     return {
       description: DESCRIPTIONS[name],
       messages: [{ role: 'user', content: { type: 'text', text } }],

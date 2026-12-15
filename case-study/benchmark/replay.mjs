@@ -32,8 +32,9 @@
 // recorded the same version; Maestro with harness.installMaestro and
 // maestroEnv); harness.resetDevice ends any glight session, kills the
 // mobilecli daemon and clears the app; a fresh temp project is prepared (not
-// timed; glight: `glight init --agent claude`, `glight setup --mode agnostic`
-// and `glight devices use`; maestro: nothing); the saved test is copied to
+// timed; glight: `glight init --agent claude`, `glight setup` (with
+// `--mode agnostic` for a recorded version below 3.0.0, which removed the
+// flag) and `glight devices use`; maestro: nothing); the saved test is copied to
 // its project path (.glight/scenarios/<scenario id>.json,
 // .maestro/<scenario id>.yaml); then `glight run` (`maestro test`) on it is
 // the timed part (wall seconds, 0.1 s). The session is ended and the temp
@@ -175,8 +176,8 @@ function installPinnedMaestro() {
 const REPLAY_ARMS = {
   glight: {
     install: installGlight,
-    prepare(ctx, opts, rep) {
-      const { failed } = prepareProject({ ...ctx, glightDevice: opts.glightDevice });
+    prepare(ctx, opts, rep, install) {
+      const { failed } = prepareProject({ ...ctx, glightDevice: opts.glightDevice, glightVersion: install.glightVersion });
       if (failed) throw new Precondition(`rep ${rep}: glight ${failed.args.join(' ')} exited ${failed.status}: ${failed.output.trim().slice(-500)}`);
     },
     command: (ctx, opts, target) => sh('glight', ['run', target, '--device', opts.glightDevice], ctx),
@@ -215,7 +216,7 @@ function replayRep(opts, device, arm, install, { rep, savedFile }, prev) {
   const project = path.join(root, 'project');
   fs.mkdirSync(project);
   const ctx = { cwd: project, env: install.env };
-  arm.prepare(ctx, opts, rep);
+  arm.prepare(ctx, opts, rep, install);
   const target = lib.SAVED_TESTS[opts.arm].projectPath(opts.flow);
   fs.mkdirSync(path.join(project, path.dirname(target)), { recursive: true });
   fs.copyFileSync(savedFile, path.join(project, target));

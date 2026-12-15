@@ -20,7 +20,7 @@ const { captureProcessIO } = require('../helpers/cli-harness');
 // eslint-disable-next-line no-control-regex -- matching control chars is the point
 const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/;
 
-function makeRoot(config = { mode: 'platform-aware' }) {
+function makeRoot(config = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-s7-')));
   fs.mkdirSync(path.join(root, '.glight', 'memory'), { recursive: true });
   fs.writeFileSync(path.join(root, '.glight', 'config.json'), JSON.stringify(config) + '\n');
@@ -103,7 +103,7 @@ describe('raw output neutralises control characters (#353)', () => {
   });
 
   test('guide execute: a control char in a config-filled placeholder is escaped', async () => {
-    const root = makeRoot({ mode: 'platform-aware', project_name: 'Shop\x1b[2J' });
+    const root = makeRoot({ project_name: 'Shop\x1b[2J' });
 
     const { stdout, exitCodes } = await runCli(root, ['guide', 'execute']);
 
@@ -113,7 +113,7 @@ describe('raw output neutralises control characters (#353)', () => {
   });
 
   test('guide execute on a clean config is byte-identical to the handler output', async () => {
-    const root = makeRoot({ mode: 'platform-aware', project_name: 'Shop' });
+    const root = makeRoot({ project_name: 'Shop' });
     const { raw } = cli.handleGuide({ projectRoot: root }, 'execute');
 
     const { stdout } = await runCli(root, ['guide', 'execute']);
