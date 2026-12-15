@@ -40,12 +40,12 @@ const { execFileSync } = require('child_process');
 
 const { stripComments } = require('./js-source');
 const { ENV_PREFIX, CLI_NAME, DAEMON_NAME, PREVIOUS } = require('../../src/brand');
-const { guideSources } = require('../helpers/guide-sources');
+const { guideSource } = require('../helpers/guide-sources');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const BRAND_FILE = 'src/brand.js';
 // A guide content file, whatever shape the execute guide has (#555).
-const GUIDE_FILE = path.relative(REPO_ROOT, guideSources('execute')[0].file);
+const GUIDE_FILE = path.relative(REPO_ROOT, guideSource('execute').file);
 
 const CURRENT_NAME = new RegExp(`${ENV_PREFIX}[A-Z]`);
 

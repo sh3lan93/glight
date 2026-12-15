@@ -6,10 +6,10 @@
 
 const { ACTION_METHOD, SEMANTIC_ACTIONS } = require('../../src/device/semantic-press');
 const { actionsByResolution } = require('../../src/device/action-catalog');
-const { guideSources } = require('../helpers/guide-sources');
+const { guideSource } = require('../helpers/guide-sources');
 
 // Every guide source an agent can be handed: one file per topic (#555, #552).
-const guides = ['execute', 'generate'].flatMap((topic) => guideSources(topic));
+const guides = ['execute', 'generate'].map(guideSource);
 const sorted = (actions) => [...actions].sort();
 
 describe('semantic actions agree', () => {

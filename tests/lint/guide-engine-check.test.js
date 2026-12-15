@@ -5,10 +5,10 @@
 // guide now (#547); this holds its engine section to the check: look at the
 // element list before the only switch command, and look again after it.
 
-const { guideSources } = require('../helpers/guide-sources');
+const { guideSource } = require('../helpers/guide-sources');
 const { headings, requireSection } = require('./markdown');
 
-const SOURCES = guideSources('setup');
+const SOURCE = guideSource('setup');
 const HEADING = 'Device engine (check once a device is connected)';
 const SWITCH = 'glight config set engine legacy';
 const SWITCH_BLOCK = `\`\`\`\n${SWITCH}\n\`\`\``;
@@ -36,25 +36,23 @@ const recheckText = (section) => section.split(SWITCH_BLOCK)[1].trim().split('. 
 
 describe('setup guide — check the element list before switching the engine', () => {
   it('is checked on the single setup guide', () => {
-    expect(SOURCES.map((s) => s.name)).toEqual(['setup.md']);
+    expect(SOURCE.name).toBe('setup.md');
   });
 
-  for (const source of SOURCES) {
-    it(`${source.name} keeps the default and runs the check before the only switch command`, () => {
-      const check = checkText(engineSection(source));
-      expect(check).toMatch(/^Leave `engine` at its default unless/);
-      expect(check).toContain('`glight elements`');
-    });
+  it(`${SOURCE.name} keeps the default and runs the check before the only switch command`, () => {
+    const check = checkText(engineSection(SOURCE));
+    expect(check).toMatch(/^Leave `engine` at its default unless/);
+    expect(check).toContain('`glight elements`');
+  });
 
-    it(`${source.name} re-runs the check after switching, and switches back when nothing improved`, () => {
-      const recheck = recheckText(engineSection(source));
-      expect(recheck).toContain('then run `glight elements` again');
-      expect(recheck).toMatch(/If nothing improved, switch back with `glight config set engine mobilecli`/);
-    });
+  it(`${SOURCE.name} re-runs the check after switching, and switches back when nothing improved`, () => {
+    const recheck = recheckText(engineSection(SOURCE));
+    expect(recheck).toContain('then run `glight elements` again');
+    expect(recheck).toMatch(/If nothing improved, switch back with `glight config set engine mobilecli`/);
+  });
 
-    it(`${source.name} has nothing but the check before the switch command`, () => {
-      const section = engineSection(source);
-      expect(beforeSwitch(section)).toBe(checkText(section));
-    });
-  }
+  it(`${SOURCE.name} has nothing but the check before the switch command`, () => {
+    const section = engineSection(SOURCE);
+    expect(beforeSwitch(section)).toBe(checkText(section));
+  });
 });

@@ -1,6 +1,6 @@
 'use strict';
 
-const { guideSources } = require('../helpers/guide-sources');
+const { guideSource } = require('../helpers/guide-sources');
 const { allHostsStaleNotice } = require('./stale-notice-fixture');
 
 const TOPICS = ['generate', 'execute', 'setup'];
@@ -35,17 +35,15 @@ describe('the OS-word matcher', () => {
 
 describe('guide emitter — guide sources name no OS', () => {
   for (const topic of TOPICS) {
-    const sources = guideSources(topic);
+    const { name, emit } = guideSource(topic);
 
-    it(`${topic} has one source`, () => {
-      expect(sources).toHaveLength(1);
+    it(`${topic} has one source, ${topic}.md`, () => {
+      expect(name).toBe(`${topic}.md`);
     });
 
-    for (const { name, emit } of sources) {
-      it(`${name} contains no OS words`, () => {
-        expect(violations(emit())).toEqual([]);
-      });
-    }
+    it(`${name} contains no OS words`, () => {
+      expect(violations(emit())).toEqual([]);
+    });
   }
 });
 

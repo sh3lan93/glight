@@ -7,22 +7,21 @@ const path = require('path');
 const { emitGuide, emitSchema, emitBootstrap, guideSourceFile } = require('../../../src/guide/emitter');
 const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
 const { EXIT } = require('../../../src/output/envelope');
-const { guideSources } = require('../../helpers/guide-sources');
+const { guideSource } = require('../../helpers/guide-sources');
 
 const TOPICS = ['generate', 'execute', 'setup'];
 
 describe('guide/emitter', () => {
   describe('emitGuide', () => {
     for (const topic of TOPICS) {
-      for (const { name, emit } of guideSources(topic)) {
-        it(`returns non-empty markdown for ${topic} (${name})`, () => {
-          const out = emit();
-          expect(typeof out).toBe('string');
-          expect(out.trim().length).toBeGreaterThan(0);
-          expect(out).toContain('glight');
-          expect(out).toContain(topic);
-        });
-      }
+      const { name, emit } = guideSource(topic);
+      it(`returns non-empty markdown for ${topic} (${name})`, () => {
+        const out = emit();
+        expect(typeof out).toBe('string');
+        expect(out.trim().length).toBeGreaterThan(0);
+        expect(out).toContain('glight');
+        expect(out).toContain(topic);
+      });
     }
 
     it('needs no options', () => {
@@ -31,29 +30,25 @@ describe('guide/emitter', () => {
 
     it('contains no placeholder tokens', () => {
       for (const topic of TOPICS) {
-        for (const { emit } of guideSources(topic)) {
-          expect(emit()).not.toContain('{{');
-        }
+        const { emit } = guideSource(topic);
+        expect(emit()).not.toContain('{{');
       }
     });
 
     it('every topic is now fully ported — no "later slice" stub remains', () => {
       for (const topic of TOPICS) {
-        for (const { emit } of guideSources(topic)) {
-          expect(emit().toLowerCase()).not.toContain('later slice');
-        }
+        const { emit } = guideSource(topic);
+        expect(emit().toLowerCase()).not.toContain('later slice');
       }
     });
 
     it('every guide source mentions every semantic action', () => {
       for (const topic of TOPICS) {
-        const sources = guideSources(topic);
-        expect(sources).toHaveLength(1);
-        for (const { emit } of sources) {
-          const out = emit();
-          for (const act of SEMANTIC_ACTIONS) {
-            expect(out).toContain(act);
-          }
+        const { name, emit } = guideSource(topic);
+        expect(name).toBe(`${topic}.md`);
+        const out = emit();
+        for (const act of SEMANTIC_ACTIONS) {
+          expect(out).toContain(act);
         }
       }
     });

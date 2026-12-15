@@ -13,12 +13,12 @@ const { LIST_KEY_PATHS, subschemaAt, declaredTypesAt, validateAt } = require('..
 const { normalizeConfig } = require('../../src/config/coerce');
 const { PLACEHOLDER_KEYS } = require('../../src/guide/placeholders');
 const { scaffold } = require('../../src/setup/scaffold');
-const { guideSources } = require('../helpers/guide-sources');
+const { guideSource } = require('../helpers/guide-sources');
 
 const REPO = path.join(__dirname, '..', '..');
 const schema = require('../../src/schemas/config_schema.json');
 
-const guideFiles = guideSources('setup');
+const guideFile = guideSource('setup');
 
 describe('config schema — structural agreement', () => {
   test('every join:true placeholder key resolves to an array-typed schema path', () => {
@@ -136,7 +136,9 @@ describe('config schema — structural agreement', () => {
     }
   });
 
-  describe.each(guideFiles)('$name', ({ text }) => {
+  describe(guideFile.name, () => {
+    const { text } = guideFile;
+
     test('every literal `glight config set <key>` names a schema-declared key', () => {
       // Matches `glight config set some_key` but skips the generic
       // `glight config set <key> <value>` template form.

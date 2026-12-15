@@ -11,10 +11,10 @@
 const fs = require('fs');
 const path = require('path');
 const { REPO_ROOT, shippingDocs } = require('./docs-corpus');
-const { guideSources } = require('../helpers/guide-sources');
+const { guideSource } = require('../helpers/guide-sources');
 
 // A guide content file, whatever shape the execute guide has (#555).
-const guideFile = path.relative(REPO_ROOT, guideSources('execute')[0].file);
+const guideFile = path.relative(REPO_ROOT, guideSource('execute').file);
 
 // Pre-measurement phrasings. Each one claims (or implies) that the floor
 // between API 33 and API 36 is unknown.

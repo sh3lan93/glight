@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { CODES } = require('../../src/scenario/replayability');
 const { SUBSCENARIO_CODES } = require('../../src/scenario/subscenario-checks');
-const { guideSources } = require('../helpers/guide-sources');
+const { guideSource } = require('../helpers/guide-sources');
 
 const SRC = path.join(__dirname, '..', '..', 'src');
 const cliSrc = fs.readFileSync(path.join(SRC, 'cli.js'), 'utf8');
@@ -33,11 +33,11 @@ describe('replay warnings boundary', () => {
 const lineNaming = (text, code) => text.split('\n').filter((l) => l.includes(code));
 
 describe('replay warnings in guides', () => {
-  const executeGuides = guideSources('execute');
-  const allGuides = [...executeGuides, ...guideSources('generate')];
+  const execute = guideSource('execute');
+  const allGuides = [execute, guideSource('generate')];
 
-  test.each(executeGuides)('$name replays an implicit-launch warning literally', ({ text }) => {
-    const lines = lineNaming(text, 'launch_cold_implicit');
+  test(`${execute.name} replays an implicit-launch warning literally`, () => {
+    const lines = lineNaming(execute.text, 'launch_cold_implicit');
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) {
       expect(line).toContain('state_context');

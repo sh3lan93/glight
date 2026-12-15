@@ -23,14 +23,13 @@ function tmpProject(config) {
 const MCP_TOOL = /\bmobile_[a-z_]+/;
 
 const SOURCE = path.resolve(__dirname, '../../../src/guide/content/execute.md');
-const { guideSources } = require('../../helpers/guide-sources');
+const { guideSource } = require('../../helpers/guide-sources');
 
 // #549: one execute guide. It starts from the former agnostic guide and takes
 // in the aware-only pre-checks, OS-free. 3.0 removed modes (#552).
 describe('execute guide — one source', () => {
   it('is a single file, and the variant files are gone', () => {
-    const sources = guideSources('execute');
-    expect(sources.map((s) => s.name)).toEqual(['execute.md']);
+    expect(guideSource('execute').name).toBe('execute.md');
     const dir = path.dirname(SOURCE);
     expect(fs.existsSync(path.join(dir, 'execute.aware.md'))).toBe(false);
     expect(fs.existsSync(path.join(dir, 'execute.agnostic.md'))).toBe(false);

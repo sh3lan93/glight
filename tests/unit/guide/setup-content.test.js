@@ -6,7 +6,7 @@
 // system, architecture) without naming an OS.
 
 const { emitGuide } = require('../../../src/guide/emitter');
-const { guideSources } = require('../../helpers/guide-sources');
+const { guideSource } = require('../../helpers/guide-sources');
 const { headings, requireSection } = require('../../lint/markdown');
 
 const MCP_TOOL = /\bmobile_[a-z_]+/;
@@ -20,8 +20,7 @@ function section(out, title) {
 
 describe('setup guide — one source (#547)', () => {
   it('is a single setup.md', () => {
-    const sources = guideSources('setup');
-    expect(sources.map((s) => s.name)).toEqual(['setup.md']);
+    expect(guideSource('setup').name).toBe('setup.md');
   });
 });
 
