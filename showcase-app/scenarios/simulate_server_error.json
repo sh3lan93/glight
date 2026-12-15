@@ -5,7 +5,6 @@
   "description": "Resets app data through the reset_app_data subscenario, turns Simulate server error on, reloads the popular films list and checks the Something went wrong screen with its Retry button, then turns the switch off and checks that Retry loads the list again. Starts by resetting app data and leaves the switch off. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the film-count checks fail.",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
-  "mode": "platform-agnostic",
   "metadata": {
     "app_version": "debug",
     "environment": "local"

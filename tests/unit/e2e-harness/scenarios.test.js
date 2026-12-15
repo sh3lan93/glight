@@ -103,10 +103,9 @@ describe.each(scenarioFiles)('%s', (file) => {
   // 2.2 (the first version with run_scenario); every other one stays 2.1, so
   // the E2E keeps proving that 2.1 files replay unchanged (backwards
   // compatibility is a locked invariant).
-  test('is a valid platform-agnostic scenario, 2.2 exactly when it calls a subscenario', () => {
+  test('is a valid scenario, 2.2 exactly when it calls a subscenario', () => {
     expect(loadStrict(file).warnings).toEqual([]);
     expect(sc.$schema_version).toBe(calls().length > 0 ? '2.2' : '2.1');
-    expect(sc.mode).toBe('platform-agnostic');
   });
 
   test('uses only actions `glight run` executes, inside its calls too', () => {

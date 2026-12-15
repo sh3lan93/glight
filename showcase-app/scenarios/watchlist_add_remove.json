@@ -5,7 +5,6 @@
   "description": "Resets app data through the reset_app_data subscenario and checks the watchlist is empty. Then it searches for The Shawshank Redemption, adds it to the watchlist from its details screen and checks the details screen says so. It restarts the app, checks the film is still listed on the Watchlist screen (the list is stored on the device), removes the film from its details screen, and checks the watchlist is empty again. Starts by resetting app data and leaves the watchlist empty. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the search never runs.",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
-  "mode": "platform-agnostic",
   "metadata": {
     "app_version": "debug",
     "environment": "local"

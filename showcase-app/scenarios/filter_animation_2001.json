@@ -5,7 +5,6 @@
   "description": "Resets app data through the reset_app_data subscenario, then opens Filters and picks Highest rated, the year 2001 and the Animation genre. Checks the active-filters line above the list, the film count and that Spirited Away is listed. It checks facts that do not change (the filters line, the title), not the order of the list. Leaves the filters set; the next scenario that needs a clean state resets app data. Needs a configured TMDB key (showcase-app/tmdb.properties).",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
-  "mode": "platform-agnostic",
   "metadata": { "app_version": "debug", "environment": "local" },
   "tags": ["showcase", "filters", "subscenarios"],
   "steps": [

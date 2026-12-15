@@ -5,7 +5,6 @@
   "description": "Launches Reel Tracker, opens Search, types a film title and waits for The Shawshank Redemption in the results with a film-count line, opens it to check the details screen's title and release year, then goes back to the same results. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the search never runs.",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
-  "mode": "platform-agnostic",
   "metadata": {
     "app_version": "debug",
     "environment": "local"

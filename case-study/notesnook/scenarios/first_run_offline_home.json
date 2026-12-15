@@ -5,7 +5,6 @@
   "description": "Launches Notesnook. On a fresh install it walks the welcome and account screens, chooses offline use and accepts the warning; on an app that is already set up the onboarding steps are skipped. Either way it ends on the notes home with the not-logged-in banner.",
   "platform": "cross-platform",
   "app_package": "com.streetwriters.notesnook",
-  "mode": "platform-agnostic",
   "metadata": {
     "app_version": "3.4.18",
     "environment": "production"
