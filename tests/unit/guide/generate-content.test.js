@@ -186,6 +186,21 @@ describe('generate guide — project context', () => {
   });
 });
 
+describe('generate guide — pre-flight uninstall names the app identifier per device', () => {
+  // A cross-platform app has one identifier per platform; the uninstall line
+  // must not bake in whichever one {{app_package}} resolves first.
+  it('points at both config keys and not at one resolved id', () => {
+    const root = tmpProject({ android_package: 'com.acme.droid', ios_bundle_id: 'com.acme.apple' });
+    for (const mode of MODES) {
+      const preflight = section(emitGuide('generate', { mode, projectRoot: root }), '### 1. Pre-flight');
+      const line = preflight.split('\n').find((l) => l.includes('glight uninstall'));
+      expect(line).toContain('`android_package` / `ios_bundle_id`');
+      expect(line).not.toContain('com.acme.droid');
+      expect(line).not.toContain('com.acme.apple');
+    }
+  });
+});
+
 describe('generate guide — hidden workspace', () => {
   for (const mode of MODES) {
     it(`${mode} names .glight/ and never the bare name`, () => {
