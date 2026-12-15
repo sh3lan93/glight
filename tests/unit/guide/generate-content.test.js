@@ -10,7 +10,7 @@ const path = require('path');
 
 const { emitGuide, guideSourceFiles } = require('../../../src/guide/emitter');
 const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
-const { fencedBlocks } = require('../../lint/markdown');
+const { fencedBlocks, requireSection } = require('../../lint/markdown');
 
 function tmpProject(config) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-gen-'));
@@ -25,16 +25,7 @@ function tmpProject(config) {
 const MCP_TOOL = /\bmobile_[a-z_]+/;
 const MODES = ['platform-aware', 'platform-agnostic'];
 
-// The text of a `## ` or `### ` section, up to the next heading of the same
-// or a higher level.
-function section(out, heading) {
-  const start = out.indexOf(`\n${heading}\n`);
-  if (start === -1) throw new Error(`guide has no "${heading}" section`);
-  const level = heading.match(/^#+/)[0].length;
-  const rest = out.slice(start + heading.length + 2);
-  const next = rest.search(new RegExp(`\\n#{1,${level}} `));
-  return next === -1 ? rest : rest.slice(0, next);
-}
+const section = (out, heading) => requireSection(out, heading, 'generate.md');
 
 describe('generate guide — one file', () => {
   it('is emitted from generate.md alone', () => {
