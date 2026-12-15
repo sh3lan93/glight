@@ -5,7 +5,6 @@
   "description": "Creates a note titled \"CS Edit Before\", opens it from the list, replaces the title with \"CS Edit After\" and checks the list shows only the new title. Moves the note to trash at the end.",
   "platform": "cross-platform",
   "app_package": "com.streetwriters.notesnook",
-  "mode": "platform-agnostic",
   "metadata": {
     "app_version": "3.4.18",
     "environment": "production"

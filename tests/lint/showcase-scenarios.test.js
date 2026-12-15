@@ -11,8 +11,9 @@
 //   1. at least one scenario exists, so the per-file rules are not vacuous;
 //   2. every scenario passes `glight validate --strict`, through the same
 //      loader (`src/scenario/load.js`) the CLI and `glight run` use;
-//   3. every scenario is schema 2.1 or 2.2, platform-agnostic and cross-platform,
-//      uses only mechanical assertion types, and names no OS element id;
+//   3. every scenario is schema 2.1 or 2.2 and cross-platform, uses only
+//      mechanical assertion types, and names no OS element id (no root `mode`
+//      key: scenario-no-mode.test.js);
 //   4. every scenario launches the id both platforms build, and the Android
 //      applicationId and iOS bundle id are the same string;
 //   5. no scenario target or expected value is a Compose testTag literal;
@@ -132,12 +133,11 @@ for (const file of scenarioFiles) describe(file, () => {
   });
 
   // 2.2 is the version that can call a subscenario; nothing else differs.
-  test('is schema 2.1 or 2.2, platform-agnostic and cross-platform', () => {
+  test('is schema 2.1 or 2.2 and cross-platform', () => {
     expect({
       $schema_version: ['2.1', '2.2'].includes(scenario.$schema_version),
-      mode: scenario.mode,
       platform: scenario.platform,
-    }).toEqual({ $schema_version: true, mode: 'platform-agnostic', platform: 'cross-platform' });
+    }).toEqual({ $schema_version: true, platform: 'cross-platform' });
   });
 
   test('uses only mechanical assertion types', () => {

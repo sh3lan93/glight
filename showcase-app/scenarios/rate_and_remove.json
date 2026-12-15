@@ -5,7 +5,6 @@
   "description": "Resets app data through the reset_app_data subscenario, searches for The Shawshank Redemption, rates it 8 out of 10 on its details screen, checks the rating there and on the My ratings screen (read back from TMDB), then removes the rating from the details screen and checks that My ratings is empty again. Starts by resetting app data, which starts a new TMDB guest session with no ratings, and removes the rating it adds. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the search never runs.",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
-  "mode": "platform-agnostic",
   "metadata": {
     "app_version": "debug",
     "environment": "local"

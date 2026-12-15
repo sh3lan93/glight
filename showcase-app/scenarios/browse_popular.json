@@ -5,7 +5,6 @@
   "description": "Launches Reel Tracker, waits for the popular films list and checks its film count, opens About to check the TMDB attribution notice and logo, then goes back to the list. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the film-count check fails.",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
-  "mode": "platform-agnostic",
   "metadata": {
     "app_version": "debug",
     "environment": "local"

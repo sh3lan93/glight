@@ -5,7 +5,6 @@
   "description": "Launches Reel Tracker, resets app data through the reset_app_data subscenario, opens Filters and picks Highest rated, 8+, 1994 and Drama, then checks the list shows those filters as text, a film count, and The Shawshank Redemption, a 1994 drama rated far above 8 for decades. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and no filter call runs.",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
-  "mode": "platform-agnostic",
   "metadata": {
     "app_version": "debug",
     "environment": "local"

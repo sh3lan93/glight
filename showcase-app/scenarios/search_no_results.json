@@ -5,7 +5,6 @@
   "description": "Launches Reel Tracker, opens Search, types a title no film has and checks the no-match message replaces the idle prompt. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and the search never runs.",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
-  "mode": "platform-agnostic",
   "metadata": {
     "app_version": "debug",
     "environment": "local"
