@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### 💥 Removed
+
+- **`executor.mode` in results**
+  ([#550](https://github.com/sh3lan93/glight/issues/550), part of
+  [#546](https://github.com/sh3lan93/glight/issues/546)). New results no
+  longer record the workspace mode, and the field leaves the result schema.
+  Result files written by 2.x that still carry it keep validating, since
+  `executor` accepts extra keys, and the HTML report renders them without
+  showing it. The result additive guard now compares against
+  `tests/fixtures/result_schema_v3.json`.
+
+---
+
 ## [2.3.0]
 
 ### ✨ Added

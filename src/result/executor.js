@@ -1,13 +1,13 @@
 'use strict';
 
 // Who produced a result and from what (#275): the `executor` block a finalize
-// records. Pure apart from reading the workspace config (for `engine` and
-// `mode`) and package.json; shared by `result finalize` and `glight run`.
+// records. Pure apart from reading the workspace config (for `engine`) and
+// package.json; shared by `result finalize` and `glight run`. Since 3.0 it
+// records no `mode` (#550); results written by 2.x may still carry one.
 
 const path = require('path');
 
 const { version: CLI_VERSION } = require('../../package.json');
-const manager = require('../config/manager');
 const { readEngine } = require('../device/engine');
 const resultSchema = require('../schemas/result_schema.json');
 const { subscenariosUsed } = require('../scenario/expand');
@@ -31,9 +31,8 @@ function recordedScenarioPath(projectRoot, absolute) {
 }
 
 // The `executor` block a finalize records. `engine` resolves as the device
-// layer resolves it (an exported MOBILEMCP_LEGACY_ROBOT wins over config), and
-// `mode` as the guides resolve it (unset is platform-aware). The device fields
-// are whatever the caller connected to — null when it connected to none.
+// layer resolves it (an exported MOBILEMCP_LEGACY_ROBOT wins over config). The
+// device fields are whatever the caller connected to — null when it connected to none.
 // `scenarioPath` is absolute (or null); it is recorded per
 // recordedScenarioPath, so `glight run` and `result finalize --scenario` record
 // the same value for the same file. `scenario` is the loaded (expanded)
@@ -57,7 +56,6 @@ function buildExecutor({
     device_id: deviceId,
     scenario_path: recordedPath,
     scenario_sha256: scenarioSha256,
-    mode: manager.resolveMode(manager.load(projectRoot)),
   };
   if (subscenarios.length > 0) executor.subscenarios = subscenarios;
   return executor;

@@ -239,8 +239,7 @@ A passing run returns:
       "engine": "mobilecli",
       "platform": "android",
       "device_id": "emulator-5554",
-      "scenario_path": ".glight/scenarios/search_no_results.json",
-      "mode": "platform-aware"
+      "scenario_path": ".glight/scenarios/search_no_results.json"
     }
   },
   "schema_version": "2.1"

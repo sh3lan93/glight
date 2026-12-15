@@ -61,6 +61,8 @@ function fullResult() {
       device_id: 'emulator-5554',
       scenario_path: 'scenarios/login.json',
       scenario_sha256: 'a'.repeat(64),
+      // A 2.x field: 3.0 no longer writes it (#550), but a 2.x result that
+      // carries it must keep validating.
       mode: 'platform-agnostic',
     },
   };
@@ -83,8 +85,17 @@ describe('result schema provenance additions (#275)', () => {
     expect(ok).toBe(true);
   });
 
+  test('a 3.0 executor, which records no mode, validates (#550)', () => {
+    const doc = fullResult();
+    delete doc.executor.mode;
+    const ok = validate(doc);
+    expect(validate.errors).toBeNull();
+    expect(ok).toBe(true);
+  });
+
   test('an executor with null optional fields validates', () => {
     const doc = fullResult();
+    // `mode` is a 2.x field (#550); null is the shape a 2.x agent run wrote.
     doc.executor = {
       kind: 'agent', mauto_version: '0.40.0', engine: null, platform: null,
       device_id: null, scenario_path: null, scenario_sha256: null, mode: null,
