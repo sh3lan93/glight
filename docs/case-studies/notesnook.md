@@ -56,7 +56,7 @@ view ids. Everything is in
 
 ## The suite
 
-Eleven platform-agnostic scenarios (schema 2.1), each self-contained: it
+Eleven cross-platform scenarios (schema 2.1), each self-contained: it
 creates what it needs and removes it again, so they run one after another on
 one install.
 

@@ -13,7 +13,7 @@ React Native test automation usually splits into three layers. Jest tests exerci
 
 Notesnook 3.4.18 is a published Android release APK, SHA-256 pinned. Nothing in the app was modified, rebuilt, or instrumented. Scenarios use only on-screen text and accessibility labels, never Android view IDs.
 
-The suite has 11 platform-agnostic scenarios and 55 assertions:
+The suite has 11 cross-platform scenarios and 55 assertions:
 
 | Scenario | What it checks |
 |---|---|
@@ -51,11 +51,11 @@ From the React Native project root:
 ```bash
 npm i -g glight-cli
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup --mode agnostic
+glight setup
 glight devices
 ```
 
-Use `--mode agnostic` when one scenario should run on both Android and iOS. The mode maps OS gestures such as back and keyboard dismissal to semantic actions. Notesnook is Android-only in the case study, but its scenarios are cross-platform and use those actions.
+One scenario can run on both Android and iOS: OS gestures such as back and keyboard dismissal are recorded as semantic actions and resolve per platform at replay time. Notesnook is Android-only in the case study, but its scenarios are cross-platform and use those actions.
 
 Then ask the agent to author a flow:
 
@@ -135,7 +135,7 @@ Its median time on the default engine was 20.7 seconds. Exit `0` means passed, `
 
 - **Text and labels are usually present.** React Native maps `Text`, `TextInput`, and accessibility props into the platform tree. A target like "Search in Notes" resolves without a test ID.
 - **The release build is the test target.** There is no test build to produce and no instrumentation to keep in sync.
-- **One scenario covers both platforms.** In agnostic mode, the same JSON launches the Android package and the iOS bundle when both use the same application identifier.
+- **One scenario covers both platforms.** The same JSON launches the Android package and the iOS bundle when both use the same application identifier.
 - **Errors are visible.** A red screen or an error boundary is on screen, so a screenshot shows it without a bridge hook.
 
 ## What is hard, and how the case study handled it

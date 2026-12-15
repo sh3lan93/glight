@@ -49,9 +49,8 @@ jobs:
         run: mkdir -p reports
 
       # Remove this step if .glight/ is committed.
-      # Use the mode the scenarios were authored for.
       - name: Create the glight workspace
-        run: glight setup --mode agnostic
+        run: glight setup
 
       - name: Enable KVM
         run: |
@@ -172,7 +171,7 @@ xcodebuild -project ios/MyApp.xcodeproj -scheme MyApp -configuration Debug \
 xcrun simctl boot "iPhone 16" || true
 xcrun simctl install booted "build/ios/Build/Products/Debug-iphonesimulator/MyApp.app"
 mkdir -p reports
-glight setup --mode agnostic
+glight setup
 glight suite .glight/scenarios --junit reports/suite.xml --html reports/suite.html
 ```
 

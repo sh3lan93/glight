@@ -58,7 +58,7 @@ That structure is harder to read than a short YAML flow. It pays off when a flow
 
 ### Semantic actions across Android and iOS
 
-In `glight`'s platform-agnostic mode, OS-shaped gestures become semantic actions: `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text`. One scenario file can run on both platforms, with each action resolved to the right native mechanism at replay time. The Reel Tracker showcase app in this repository replays the same JSON on an Android emulator and an iOS simulator.
+In `glight`, OS-shaped gestures become semantic actions: `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text`. One scenario file can run on both platforms, with each action resolved to the right native mechanism at replay time. The Reel Tracker showcase app in this repository replays the same JSON on an Android emulator and an iOS simulator.
 
 Maestro also targets multiple platforms. The `glight` difference is the explicit semantic layer: the scenario says "go back", not "tap the Android back button" or "swipe from the left edge", and the CLI reports what it resolved, for example `{"platform": "android", "mechanism": "button:BACK"}`.
 
@@ -102,7 +102,7 @@ What this evidence supports: `glight run` can replay a nontrivial suite on a rea
 | Primary authoring | Hand-written YAML flows | JSON scenarios, usually authored by an AI agent |
 | Readability of a simple test | Strong | Weaker; JSON is verbose |
 | Structured control flow | Available through the tool and helper code | Built into the schema: retries, conditions, sub-steps, variables |
-| Cross-platform gestures | Platform-specific steps | Semantic actions resolved at replay time in agnostic mode |
+| Cross-platform gestures | Platform-specific steps | Semantic actions resolved at replay time |
 | Agent integration | Its own MCP server, `maestro mcp`; the agent runs inline YAML | Native skills and an MCP prompts server |
 | Replay without an agent | Standard | Standard for mechanical assertions; explicit exit `7` when judgment is pending |
 | Reporting | Built-in ecosystem | JUnit and self-contained HTML, with per-step and per-assertion test cases |

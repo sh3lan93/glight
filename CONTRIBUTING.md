@@ -203,8 +203,7 @@ Tests are outside the typed block on purpose. Fakes, stubs and `expect(...).reje
 src/
 ├── cli.js                       # verb registration + handlers
 ├── guide/content/               # workflow prose pulled by `glight guide <topic>`
-│   ├── <topic>.aware.md         #   platform-aware variant
-│   ├── <topic>.agnostic.md      #   platform-agnostic variant
+│   ├── <topic>.md               #   the guide for the topic, one file each
 │   └── <topic>.invariants.md    #   placeholder-free, OS-free skill core
 ├── schemas/                     # scenario_schema.json (v2.1), result_schema.json
 ├── device/                      # mobile-mcp wrapper (one persistent session daemon)
@@ -215,11 +214,11 @@ README.md                        # user-facing documentation
 
 ### Guide Content Standards (`src/guide/content/**/*.md`)
 
-- **Each guide topic has two mode variants** — `<topic>.aware.md` and `<topic>.agnostic.md`
+- **Each guide topic is one file** — `<topic>.md`
 - **Use `{{placeholder}}` tokens** for config-derived values; they are filled by
   `src/guide/placeholders.js` at emit time
 - **Never name raw `mobile_*` tools** — the agent drives the device only through `glight` verbs
-- **Agnostic variants name no OS** — map gestures to the semantic actions instead
+- **Guides name no OS** — map gestures to the semantic actions instead
 - Lint guards in `tests/lint/guide-*.test.js` enforce all three rules
 
 **Example:**

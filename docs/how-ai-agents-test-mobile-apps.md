@@ -52,7 +52,7 @@ An agent may also read `glight memory show` for app knowledge and prior runs, an
 The CLI owns determinism:
 
 - **Target resolution.** A target is visible text or an accessibility label, never a resource ID. The runner uses the first matching element whose bounds intersect the screen. An element listed off-screen is not a candidate.
-- **Device actions.** Tap, long-press, double-tap, type, swipe, scroll, press, launch, terminate, install, uninstall, open a URL, set orientation. In platform-agnostic mode, semantic actions such as `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text` resolve to the right native mechanics.
+- **Device actions.** Tap, long-press, double-tap, type, swipe, scroll, press, launch, terminate, install, uninstall, open a URL, set orientation. Semantic actions such as `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text` resolve to the right native mechanics.
 - **Waits and control flow.** `wait_for_element`, `wait_for_element_gone`, `wait_for_loading_complete`, retry policies, conditions, variables captured from the screen, and nested sub-steps.
 - **Eighteen mechanical assertions.** Element existence, visibility, exact text, substrings, regex patterns, counts, list state, screen titles, accessibility labels, permission dialogs, and variable comparisons. The CLI reads the element list and returns pass or fail.
 - **One pixel assertion.** `screenshot_match` captures a stable screenshot and compares it with a stored baseline. It is a pixel diff, not a judgment. Masks exclude regions that legitimately change.

@@ -1,11 +1,11 @@
 ---
 title: "Showcase App: Reel Tracker"
-description: "Reel Tracker, a Compose Multiplatform movie app in the repo: 16 platform-agnostic scenarios, some built from shared subscenarios, replayed on Android and iOS, plus a clone-to-recording walkthrough."
+description: "Reel Tracker, a Compose Multiplatform movie app in the repo: 16 cross-platform scenarios, some built from shared subscenarios, replayed on Android and iOS, plus a clone-to-recording walkthrough."
 ---
 
 # Showcase App: Reel Tracker
 
-Reel Tracker is a small Compose Multiplatform movie tracker for Android and iOS, built on live data from [TMDB](https://www.themoviedb.org). It lives in `showcase-app/` in the repository. It has no UI test code — no Espresso, XCUITest, or Compose UI tests — because every on-device check is a platform-agnostic JSON scenario, and one file runs unchanged on both platforms.
+Reel Tracker is a small Compose Multiplatform movie tracker for Android and iOS, built on live data from [TMDB](https://www.themoviedb.org). It lives in `showcase-app/` in the repository. It has no UI test code — no Espresso, XCUITest, or Compose UI tests — because every on-device check is a cross-platform JSON scenario, and one file runs unchanged on both platforms.
 
 ## What the scenarios cover
 
@@ -40,7 +40,7 @@ The replay workflow does the same in its "Install the subscenarios" step.
 
 ## Replay a shipped scenario
 
-The app needs your own free TMDB key, and the walkthrough in `showcase-app/README.md` covers cloning, adding the key, and building for an emulator and simulator. Once the app is installed and `glight setup --mode agnostic` has created the workspace:
+The app needs your own free TMDB key, and the walkthrough in `showcase-app/README.md` covers cloning, adding the key, and building for an emulator and simulator. Once the app is installed and `glight setup` has created the workspace:
 
 ```bash
 cd showcase-app

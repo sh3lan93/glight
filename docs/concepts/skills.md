@@ -30,16 +30,16 @@ The reasoning prose lives in the installed package under `src/guide/content/`:
 
 ```
 src/guide/content/
-├── generate.md
-├── execute.aware.md       ├── execute.agnostic.md
-└── setup.md
+├── generate.md            ├── generate.invariants.md
+├── execute.md             ├── execute.invariants.md
+└── setup.md               └── setup.invariants.md
 ```
 
-A topic is either one `<topic>.md`, emitted in every mode (generate, setup), or an `.aware.md` (platform-aware) and `.agnostic.md` (platform-agnostic) pair (execute). A topic exposed as a skill also has a placeholder-free, OS-free `<topic>.invariants.md`.
+Each topic is one `<topic>.md`, emitted the same way for every workspace. A topic exposed as a skill also has a placeholder-free, OS-free `<topic>.invariants.md`.
 
 ## Customization via Placeholders
 
-Guide content carries `{{placeholder}}` tokens. These are **filled at emit time** — when the agent runs `glight guide <topic>`, `src/guide/placeholders.js` interpolates the tokens from `.glight/config.json`. A fallback guarantees no `{{` survives in emitted output, and lint guards enforce that no `mobile_*` tool names leak and that agnostic content names no OS.
+Guide content carries `{{placeholder}}` tokens. These are **filled at emit time** — when the agent runs `glight guide <topic>`, `src/guide/placeholders.js` interpolates the tokens from `.glight/config.json`. A fallback guarantees no `{{` survives in emitted output, and lint guards enforce that no `mobile_*` tool names leak and that guide content names no OS.
 
 ### Example: Generate guide content
 
@@ -115,7 +115,6 @@ See [Cross-Session Memory](memory.md) for how these reads and writes persist acr
   "description": "Log in with a valid email and password and land on the home screen",
   "platform": "android",
   "app_package": "com.example.app",
-  "mode": "platform-aware",
   "tags": ["authentication", "critical"],
   "metadata": {
     "app_version": "2.4.1",
@@ -275,11 +274,11 @@ Skill ready: it knows when to pull a guide
 ### 2. Setup (`glight setup`)
 
 ```
-User runs glight setup [--mode agnostic]
+User runs glight setup
     ↓
-Project knowledge recorded into .glight/config.json
+.glight/ workspace and a skeleton config.json scaffolded
     ↓
-Mode stored (platform-aware default, or platform-agnostic)
+Project knowledge recorded into .glight/config.json (glight guide setup)
 ```
 
 ### 3. Usage (generate / execute)
@@ -313,9 +312,9 @@ The full project configuration lives in `.glight/config.json`:
 ```json
 {
   "project_name": "My Shopping App",
-  "mode": "platform-aware",
+  "framework": "flutter",
   "environments": ["production", "staging", "development"],
-  "app_package": "com.example.shopping",
+  "android_package": "com.example.shopping",
   "architecture": "MVVM with Clean Architecture",
   "business_domain": "E-commerce platform for fashion retail",
   "business_critical_paths": ["onboarding", "login", "checkout", "payment"],
@@ -328,19 +327,15 @@ The full project configuration lives in `.glight/config.json`:
 
 These values are interpolated into guide content at emit time, so the agent's reasoning adapts to your platform, environments, and architecture.
 
-## Modes
+## Semantic actions
 
-The `mode` field in `config.json` selects how gestures are handled. It is set at `glight setup`:
+OS-shaped gestures are recorded as semantic actions, and each one resolves to the right mechanics for the device's platform at replay time. The same step works on Android and iOS, so one scenario can cover both (Flutter, React Native, Kotlin Multiplatform, Compose Multiplatform):
 
-- **platform-aware** (default) — single-OS or OS-specific UI tests
-- **platform-agnostic** (`glight setup --mode agnostic`) — cross-platform tests (Flutter/RN/KMP/CMP) that map OS gestures to semantic actions resolved per platform at replay time:
-  - `press_back`
-  - `dismiss_keyboard`
-  - `grant_permission`
-  - `deny_permission`
-  - `clear_text`
-
-Each guide topic has both an `.aware.md` and an `.agnostic.md` variant in `src/guide/content/`; the mode decides which one is emitted.
+- `press_back`
+- `dismiss_keyboard`
+- `grant_permission`
+- `deny_permission`
+- `clear_text`
 
 ## Why Pulled Guides Instead of Code?
 

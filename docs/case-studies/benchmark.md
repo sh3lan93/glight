@@ -56,7 +56,8 @@ Claude Code reports them.
 - **Greenlight.** The documented path from the
   [Quick Start](../getting-started/quick-start.md): `npm i -g glight-cli`
   (into an empty npm prefix with an empty npm cache), `glight init --agent
-  claude`, `glight setup --mode agnostic`, `glight devices use <id>`, then
+  claude`, `glight setup` (on 2.0.1, with the mode flag 2.x setup took;
+  3.0 removed it), `glight devices use <id>`, then
   `/glight-generate` with the flow written as numbered steps. The run passes
   when a `glight run` of the saved scenario exits 0; if the agent never ran
   it green, the harness replays it once itself.

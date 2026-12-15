@@ -89,7 +89,7 @@ flowchart LR
    ```bash
    cd path/to/your-app
    glight init --agent <agent>     # see the table below; --agent all installs for every agent
-   glight setup                    # add --mode agnostic for a cross-platform app
+   glight setup
    ```
 
 3. Check that `glight` sees your device:

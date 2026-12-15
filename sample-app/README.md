@@ -20,7 +20,7 @@ The CLI had zero automated coverage of the real mobile-mcp execution path. This 
 
 ## Accessibility-ID convention
 
-Every interactive widget also carries a stable `Semantics` id in the form `{screen}_{role}_{name}` (snake_case), for example `bottom_nav_home` or `cart_button_checkout`. These ids are for tools that select by OS element id. **Greenlight scenarios must not use them**: agnostic mode targets what a user can perceive — on-screen text and accessibility labels — and `tests/lint/e2e-agnostic.test.js` fails the build if a scenario in `scenarios/` names one.
+Every interactive widget also carries a stable `Semantics` id in the form `{screen}_{role}_{name}` (snake_case), for example `bottom_nav_home` or `cart_button_checkout`. These ids are for tools that select by OS element id. **Greenlight scenarios must not use them**: a scenario targets what a user can perceive — on-screen text and accessibility labels — and `tests/lint/e2e-agnostic.test.js` fails the build if a scenario in `scenarios/` names one.
 
 ## The real-device E2E
 
@@ -28,7 +28,7 @@ Every interactive widget also carries a stable `Semantics` id in the form `{scre
 
 For each run the harness:
 
-1. creates a scratch project, runs `glight setup --mode agnostic`, selects the device engine with `glight config set engine <E2E_ENGINE>` (and checks `glight session status` resolves it from config), copies the scenarios in and checks each with `glight validate --strict`;
+1. creates a scratch project, runs `glight setup`, selects the device engine with `glight config set engine <E2E_ENGINE>` (and checks `glight session status` resolves it from config), copies the scenarios in and checks each with `glight validate --strict`;
 2. runs each scenario with one `glight run <file> --run-id <id> --junit <path>` — the shipped runner executes every step, resolves every target and decides every assertion, so a green job proves `glight run` itself on that engine;
 3. treats a failed run (`test_failed`, exit 6) and an incomplete one (`incomplete`, exit 7: something needed an agent) as answers rather than tool errors, and classifies from the run data in that envelope — `status`, `failed_step`, `failures`, `pending`, the contract a CI job reads. An incomplete run is not a pass; a run that answers without its JUnit report, and any other error (an engine timeout, exit 2, included), is a harness error;
 4. writes each scenario's JUnit report to `<E2E_ARTIFACTS_DIR>/junit/<run id>.xml`.

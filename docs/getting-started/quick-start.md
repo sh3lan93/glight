@@ -36,10 +36,10 @@ glight init --agent claude      # or: cursor | gemini | copilot | agents | all
 ## Step 3: Run Setup
 
 ```bash
-glight setup                    # add --mode agnostic for cross-platform apps
+glight setup
 ```
 
-`setup` scaffolds the `.glight/` workspace and writes its config. Add `--mode agnostic` for cross-platform apps (Flutter/RN/KMP/CMP) so one scenario runs on Android and iOS.
+`setup` scaffolds the `.glight/` workspace and writes its config. One scenario runs on Android and iOS: OS gestures such as going back or dismissing the keyboard are recorded as semantic actions and resolved per platform at replay time.
 
 ### What Gets Created
 
@@ -47,7 +47,7 @@ After setup completes:
 
 ```
 .glight/
-├── config.json              # mode, environments, project config
+├── config.json              # environments, project config
 ├── scenarios/               # test scenario files (JSON, schema 2.1)
 ├── screenshots/             # reference screenshots
 └── results/                 # test execution results
@@ -104,7 +104,7 @@ The agent replays the scenario and:
 
 1. Lists available scenarios
 2. Confirms device connection
-3. Installs a named artifact if you gave one; otherwise builds and installs (platform-aware) or asks you to install the app yourself (platform-agnostic)
+3. Installs a named artifact if you gave one; otherwise checks the app is installed and, if it is not, asks you to install it (it never builds the app)
 4. Replays the scenario with `glight run <scenario>`, then judges any assertion the CLI could not decide
 5. Captures observations (flakiness, regressions, state context)
 6. Generates a detailed result report
@@ -189,10 +189,9 @@ The app must be:
 1. Built successfully in the project
 2. Installed on the connected device/simulator
 
-To reuse a build you already have, name the artifact path when you start the run
-and the agent installs it instead of rebuilding. Without an artifact, a
-platform-aware project builds and installs as needed; a platform-agnostic
-project asks you to install the app yourself.
+Name the path of a build you already have when you start the run and the agent
+installs it with `glight install`. Without an artifact, the agent asks you to
+install the app yourself: generate and execute never build the app.
 
 ### Tests fail with "element not found"
 

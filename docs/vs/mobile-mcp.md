@@ -38,7 +38,7 @@ The benchmark's [regression section](../case-studies/benchmark.md#as-a-regressio
 Apart from the saved file, Greenlight adds a contract around the device calls:
 
 - **A scenario schema.** Steps target visible text and element roles, not coordinates or platform IDs, so a scenario survives a layout change and can run on Android and iOS. `glight validate` checks a scenario before it runs.
-- **Semantic actions.** In platform-agnostic mode, `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission` and `clear_text` resolve to the right mechanism on each platform at replay time.
+- **Semantic actions.** `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission` and `clear_text` resolve to the right mechanism on each platform at replay time.
 - **Assertions with a clear boundary.** Most assertion types are decided mechanically from the element list, one is a screenshot diff against a stored baseline, and the rest are left for an agent to judge. A run that still needs judgment ends `incomplete` with exit `7`, never a silent pass. The split is in [Assertion types](../reference/assertions.md).
 - **A uniform envelope.** Every verb returns `{ok, data, error, hint, schema_version}`, with a fixed error kind and exit code, so an agent and a CI job read the same result.
 - **Guidance for the agent.** `glight init` installs skills for Claude Code, Cursor, Gemini CLI, GitHub Copilot and OpenAI Agents, and `glight guide` serves the same workflows to any agent with a shell.

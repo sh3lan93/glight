@@ -6,7 +6,7 @@ description: "iOS test scenario examples - Face ID authentication, tab bar navig
 
 Complete test scenario examples for iOS applications. Each example demonstrates iOS-specific patterns and best practices.
 
-All scenarios below use scenario schema **2.1** (the current version — additive over 2.0, adding the `mode` metadata field and the platform-agnostic semantic actions). Existing 2.0 scenarios remain valid. Every example on this page validates with `glight validate <file>`.
+All scenarios below use scenario schema **2.1**, which is additive over 2.0: it adds the semantic actions. Existing 2.0 scenarios remain valid. Every example on this page validates with `glight validate <file>`.
 
 ## Table of Contents
 
@@ -217,7 +217,7 @@ Demonstrates gesture-based screen dismissal using iOS swipe-to-pop navigation ge
 }
 ```
 
-> **Cross-platform tip:** This example targets iOS with a raw left-to-right swipe. In a `platform-agnostic` scenario you would instead use the `press_back` semantic action, which resolves to a left-edge pop swipe on iOS and the BACK button on Android — one step, both platforms.
+> **Cross-platform tip:** This example targets iOS with a raw left-to-right swipe. In a `cross-platform` scenario you would instead use the `press_back` semantic action, which resolves to a left-edge pop swipe on iOS and the BACK button on Android — one step, both platforms.
 
 ### What This Tests
 

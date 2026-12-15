@@ -39,7 +39,7 @@ Before generating, ensure:
 2. **Device is connected**
    - Confirm with `glight devices` (lists reachable devices)
 
-3. **App is installed** (or name a prebuilt artifact, or — in platform-aware projects — allow the agent to build)
+3. **App is installed** (or name a prebuilt artifact for the agent to install; the agent never builds the app)
    - Required for element resolution and screenshot capture
 
 ---
@@ -67,9 +67,8 @@ When you start generation, the agent performs these checks:
 ```
 
 If the app isn't installed, name a prebuilt artifact path when you start and the
-agent installs it with `glight install`. Without an artifact, a **platform-aware**
-project builds the app; a **platform-agnostic**
-project never builds and asks you to install the app yourself.
+agent installs it with `glight install`. Without an artifact, the agent never
+builds the app: it asks you to install it yourself.
 
 ---
 
@@ -497,7 +496,7 @@ Scenarios carry a `$schema_version` field (note the leading `$`). Two values are
 { "$schema_version": "2.1" }
 ```
 
-`2.0` is the baseline. **`2.1` is current and additive** — it adds the `mode` metadata field and the platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`) without removing anything. Existing `2.0` scenarios remain valid, so there is no forced migration; new scenarios should use `2.1`.
+`2.0` is the baseline. **`2.1` is additive** — it adds the semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`) without removing anything. Existing `2.0` scenarios remain valid, so there is no forced migration; new scenarios should use `2.1`.
 
 Either version provides features like variables, retry policies, and comprehensive assertions.
 
@@ -570,7 +569,7 @@ See [Assertion Reference](../reference/assertions.md) for full list.
 
 **Solution:**
 - Verify the device is still connected: `glight devices`
-- Restart the app: re-run `/glight-generate` (or `glight guide generate`) and the agent will rebuild/reinstall
+- Restart the app: re-run `/glight-generate` (or `glight guide generate`) and the agent relaunches the app (name a prebuilt artifact if it needs reinstalling; the agent never builds it)
 - Check free disk space
 
 ### "Too Many Steps Generated"

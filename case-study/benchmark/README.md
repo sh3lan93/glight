@@ -97,7 +97,7 @@ node case-study/benchmark/replay.mjs --arm maestro --flow watchlist --device emu
 node case-study/benchmark/aggregate.js $OUT
 ```
 
-For each saved scenario, in rep order, it installs the `glight_version` that rep's run file records into a temp npm prefix (once per version), resets the device the way the measured runs did (ends the glight session, kills the mobilecli daemon, `pm clear` on the app), and sets up a fresh project with `glight init`, `glight setup --mode agnostic` and `glight devices use`. None of that is timed. It copies the scenario to `.glight/scenarios/<scenario id>.json` and times `glight run` on it.
+For each saved scenario, in rep order, it installs the `glight_version` that rep's run file records into a temp npm prefix (once per version), resets the device the way the measured runs did (ends the glight session, kills the mobilecli daemon, `pm clear` on the app), and sets up a fresh project with `glight init`, `glight setup` and `glight devices use`. For a recorded version below 3.0, setup also gets the mode flag 2.x still took, as the measured runs did; 3.0 removed it. None of that is timed. It copies the scenario to `.glight/scenarios/<scenario id>.json` and times `glight run` on it.
 
 Each scenario writes `$OUT/replays/<flow>-<rep>.json` (schema 1, `kind: "replay"`): the arm, the source run file, the glight, mobile-mcp and Maestro versions, the device, `replay_s` (wall seconds), the exit code, the run envelope's `ok` and `data.status`, and `passed` (exit code 0). Replay files written before the maestro arm carry no `arm` and read as glight.
 

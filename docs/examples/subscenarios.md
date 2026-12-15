@@ -56,7 +56,6 @@ Replace the copied steps in the scenario with one `run_scenario` step, and set t
   "description": "Signs in through the shared sign_in subscenario, then opens the cart",
   "platform": "cross-platform",
   "app_package": "com.example.app",
-  "mode": "platform-agnostic",
   "metadata": { "app_version": "debug", "environment": "staging" },
   "variables": {
     "user_greeting": { "type": "string", "description": "Greeting the sign-in returns" }

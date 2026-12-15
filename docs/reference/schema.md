@@ -17,7 +17,7 @@ The scenario schema defines the format for mobile test scenarios:
 - **Conditional execution** — Optional steps, conditional branching, retry policies
 - **Structured preconditions** — Setup actions and device state requirements
 
-**Schema version identifier:** Every scenario carries a `$schema_version` field (note the leading `$`). It accepts `"2.0"`, `"2.1"` or `"2.2"` and defaults to `"2.0"`. **2.1 is the current version** and is purely additive over 2.0 — it adds platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`). Existing `"2.0"` scenarios remain valid; new scenarios should use `"2.1"`. `"2.2"` is additive over 2.1 and adds the `run_scenario` step, which calls a subscenario (see below).
+**Schema version identifier:** Every scenario carries a `$schema_version` field (note the leading `$`). It accepts `"2.0"`, `"2.1"` or `"2.2"` and defaults to `"2.0"`. 2.1 is purely additive over 2.0 — it adds the semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`). Existing `"2.0"` scenarios remain valid; new scenarios should use `"2.1"`. `"2.2"` is additive over 2.1 and adds the `run_scenario` step, which calls a subscenario (see below).
 
 ## Schema Structure Overview
 
@@ -114,7 +114,7 @@ The `steps` field is an **ordered array** of step objects. Each object requires 
 
 ### Action Types (20 total)
 
-Each step's `action` field is one of these values: the **15 core actions** documented below, plus **semantic actions** for workspaces whose `mode` (`.glight/config.json`, set by `glight setup`; a scenario has no `mode` field) is `platform-agnostic` — `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text` — which resolve to the right per-platform mechanics at replay time. `clear_text` works in `platform-aware` workspaces too.
+Each step's `action` field is one of these values: the **15 core actions** documented below, plus the **semantic actions** `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text`, which resolve to the right per-platform mechanics at replay time.
 
 `clear_text` (since 0.41.0) empties the focused text field. It takes no `target` and no `value`: tap the field in an earlier step, and follow with `type` to replace its text. The step passes only when the field is seen empty, and fails when no focused text field is visible. `$schema_version` stays `"2.1"`, so versions before 0.41.0 reject a scenario that uses it. Known limits are in [clear_text fails](https://github.com/sh3lan93/glight/blob/main/TROUBLESHOOTING.md#-clear_text-fails).
 
