@@ -60,8 +60,9 @@ describe('guide/emitter', () => {
     });
 
     // #555: a topic moves from `<topic>.aware.md` + `<topic>.agnostic.md` to one
-    // `<topic>.md`. While both shapes can exist, the single file wins in every
-    // mode. Fixtures live in a temp dir, never in src/.
+    // `<topic>.md`, emitted in every mode. Both shapes at once are refused, so a
+    // leftover variant file cannot ship unchecked. Fixtures live in a temp dir,
+    // never in src/.
     describe('single guide file (#555)', () => {
       const MARK = { single: 'SINGLE-FIXTURE', aware: 'AWARE-FIXTURE', agnostic: 'AGNOSTIC-FIXTURE' };
       let dir;
@@ -80,22 +81,29 @@ describe('guide/emitter', () => {
         expect(emitGuide('execute', { mode: 'platform-aware', contentDir: dir })).toContain(MARK.aware);
         expect(emitGuide('execute', { mode: 'platform-agnostic', contentDir: dir })).toContain(MARK.agnostic);
         expect(guideSourceFiles('execute', { contentDir: dir })).toEqual([
-          { variant: 'aware', file: path.join(dir, 'execute.aware.md') },
-          { variant: 'agnostic', file: path.join(dir, 'execute.agnostic.md') },
+          { variant: 'aware', file: path.join(dir, 'execute.aware.md'), modes: ['platform-aware'] },
+          { variant: 'agnostic', file: path.join(dir, 'execute.agnostic.md'), modes: ['platform-agnostic'] },
         ]);
       });
 
       it('with <topic>.md, both modes emit it', () => {
+        fs.rmSync(path.join(dir, 'execute.aware.md'));
+        fs.rmSync(path.join(dir, 'execute.agnostic.md'));
         fs.writeFileSync(path.join(dir, 'execute.md'), `${MARK.single} glight execute\n`);
         for (const mode of MODES) {
-          const out = emitGuide('execute', { mode, contentDir: dir });
-          expect(out).toContain(MARK.single);
-          expect(out).not.toContain(MARK.aware);
-          expect(out).not.toContain(MARK.agnostic);
+          expect(emitGuide('execute', { mode, contentDir: dir })).toContain(MARK.single);
         }
         expect(guideSourceFiles('execute', { contentDir: dir })).toEqual([
-          { variant: 'single', file: path.join(dir, 'execute.md') },
+          { variant: 'single', file: path.join(dir, 'execute.md'), modes: ['platform-agnostic', 'platform-aware'] },
         ]);
+      });
+
+      it.each(['execute.aware.md', 'execute.agnostic.md'])('refuses <topic>.md next to a leftover %s', (leftover) => {
+        const other = leftover === 'execute.aware.md' ? 'execute.agnostic.md' : 'execute.aware.md';
+        fs.rmSync(path.join(dir, other));
+        fs.writeFileSync(path.join(dir, 'execute.md'), `${MARK.single} glight execute\n`);
+        expect(() => guideSourceFiles('execute', { contentDir: dir })).toThrow(`execute.md exists, so delete ${leftover}`);
+        expect(() => emitGuide('execute', { mode: 'platform-agnostic', contentDir: dir })).toThrow(/so delete/);
       });
 
       it('defaults to the shipped content directory', () => {

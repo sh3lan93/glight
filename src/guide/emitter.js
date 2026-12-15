@@ -36,19 +36,31 @@ const { ownValue } = require('../util/own-key');
 const CONTENT_DIR = path.resolve(__dirname, 'content');
 const PORTED_TOPICS = new Set(['generate', 'execute', 'setup']);
 
-// The content files a ported topic is emitted from, as `{ variant, file }`
-// with an absolute `file`: `[{ variant: 'single' }]` when `<topic>.md` exists,
-// else the `aware` and `agnostic` variants. `contentDir` is internal (tests
-// point it at a temp dir); the CLI never sets it.
+// The content files a ported topic is emitted from, as `{ variant, file, modes }`
+// with an absolute `file` and the modes that file is emitted in:
+// `[{ variant: 'single', modes: <every mode> }]` when `<topic>.md` exists, else
+// the `aware` and `agnostic` variants, one mode each. Having both shapes at once
+// is refused: a leftover variant file next to `<topic>.md` would ship unchecked.
+// `contentDir` is internal (tests point it at a temp dir); the CLI never sets it.
+const VARIANT_MODES = { aware: ['platform-aware'], agnostic: ['platform-agnostic'] };
+// A single file is held to the agnostic standard, so that mode is listed first.
+const ALL_MODES = ['platform-agnostic', 'platform-aware'];
+
 function guideSourceFiles(topic, { contentDir = CONTENT_DIR } = {}) {
   const single = path.join(contentDir, `${topic}.md`);
-  if (fs.existsSync(single)) {
-    return [{ variant: 'single', file: single }];
-  }
-  return ['aware', 'agnostic'].map((variant) => ({
+  const variants = Object.entries(VARIANT_MODES).map(([variant, modes]) => ({
     variant,
     file: path.join(contentDir, `${topic}.${variant}.md`),
+    modes,
   }));
+  if (!fs.existsSync(single)) {
+    return variants;
+  }
+  const leftover = variants.filter((v) => fs.existsSync(v.file)).map((v) => path.basename(v.file));
+  if (leftover.length > 0) {
+    throw new Error(`guide topic ${topic}: ${topic}.md exists, so delete ${leftover.join(' and ')}`);
+  }
+  return [{ variant: 'single', file: single, modes: ALL_MODES }];
 }
 
 const SCENARIO_SCHEMA = path.resolve(__dirname, '../schemas/scenario_schema.json');
@@ -73,8 +85,7 @@ function emitGuide(topic, { mode = 'platform-aware', projectRoot, contentDir } =
 
   if (PORTED_TOPICS.has(topic)) {
     const sources = guideSourceFiles(topic, { contentDir });
-    const variant = mode === 'platform-agnostic' ? 'agnostic' : 'aware';
-    const { file } = sources.length === 1 ? sources[0] : sources.find((s) => s.variant === variant);
+    const { file } = sources.find((s) => s.modes.includes(mode)) || sources[0];
     const template = fs.readFileSync(file, 'utf8');
     return interpolate(template, { projectRoot, mode });
   }

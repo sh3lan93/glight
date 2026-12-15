@@ -10,8 +10,7 @@
 //   name    the file's base name (`execute.agnostic.md`, `execute.md`)
 //   file    its absolute path
 //   variant 'single' | 'aware' | 'agnostic'
-//   mode    the mode that emits it ('platform-aware' for aware; a single file
-//           is emitted in every mode, and is held to the agnostic standard)
+//   mode    the first mode the emitter lists for it (guideSourceFiles' `modes`)
 //   text    the raw template, placeholders unfilled
 //   emit()  emitGuide(topic, { mode }) — the interpolated guide
 
@@ -20,15 +19,9 @@ const path = require('path');
 
 const { emitGuide, guideSourceFiles } = require('../../src/guide/emitter');
 
-const MODE_OF = {
-  single: 'platform-agnostic',
-  aware: 'platform-aware',
-  agnostic: 'platform-agnostic',
-};
-
 function guideSources(topic) {
-  return guideSourceFiles(topic).map(({ variant, file }) => {
-    const mode = MODE_OF[variant];
+  return guideSourceFiles(topic).map(({ variant, file, modes }) => {
+    const [mode] = modes;
     return {
       name: path.basename(file),
       file,
