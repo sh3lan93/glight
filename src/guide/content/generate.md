@@ -320,7 +320,6 @@ After all steps are executed and recorded:
    - Pass 1: Classify as action (imperative verbs) or assertion (declarative statements)
    - Pass 2: Map to specific action types (from the Step Translation Guide);
      back, keyboard, permission and clear-field steps map to their semantic action
-     in the Step Translation Guide
    - Pass 2b: Map to specific assertion types (from the Assertion Type Decision Table)
 4. For each action:
    - Run `glight elements` to resolve element descriptions to coordinates
