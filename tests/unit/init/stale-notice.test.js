@@ -4,7 +4,14 @@
 // `glight init` wrote is missing or out of date. Pure function of the
 // inspectHosts() report, so these tests feed it hand-built reports.
 
-const { renderStaleNotice, initCommands, installedBefore, refreshHint } = require('../../../src/init/stale-notice');
+const {
+  renderStaleNotice,
+  initCommands,
+  installedBefore,
+  refreshHint,
+  INIT_AGENT_CHOICES,
+  initAgentUsage,
+} = require('../../../src/init/stale-notice');
 const { HOSTS } = require('../../../src/init/host-plan');
 
 function host(agent, { missing = 0, outdated = 0, current = 0, mcp = null } = {}) {
@@ -145,5 +152,12 @@ describe('refreshHint', () => {
       new Set(['claude'])
     );
     expect(hint).toBeNull();
+  });
+});
+
+describe('initAgentUsage (#569)', () => {
+  test('names every host in HOSTS order, then all', () => {
+    expect(INIT_AGENT_CHOICES).toEqual([...HOSTS, 'all']);
+    expect(initAgentUsage()).toBe(`glight init --agent <${HOSTS.join('|')}|all>`);
   });
 });

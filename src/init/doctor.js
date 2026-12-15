@@ -14,8 +14,7 @@
 // (EACCES, ...) propagates to the caller's envelope boundary to classify, it
 // is never swallowed.
 
-const { HOSTS } = require('./host-plan');
-const { initCommands } = require('./stale-notice');
+const { initCommands, initAgentUsage } = require('./stale-notice');
 const { pass, warn } = require('./checks');
 const { previousLeftoverChecks, canMigrate } = require('../migrate/leftovers');
 const manager = require('../config/manager');
@@ -27,7 +26,7 @@ const sentence = (text) => (text.endsWith('.') ? text : `${text}.`);
 function hostHint({ stale, installed, migrateFirst }) {
   if (stale.length) return initCommands(stale).map((c) => `run \`${c}\``).join('; ');
   if (installed.length === 0 && !migrateFirst) {
-    return `no host integration found — run \`glight init --agent <host>\` (${HOSTS.join(' | ')} | all)`;
+    return `no host integration found — run \`${initAgentUsage()}\``;
   }
   return null;
 }

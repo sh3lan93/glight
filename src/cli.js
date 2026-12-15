@@ -34,9 +34,9 @@ const { validateAt, subschemaAt, defaultAt } = require('./config/schema');
 const { scaffold } = require('./setup/scaffold');
 const guideEmitter = require('./guide/emitter');
 const { ADAPTERS } = require('./init/adapters');
-const { inspectHosts, ADVISORY_FS_CODES, HOSTS } = require('./init/host-plan');
+const { inspectHosts, ADVISORY_FS_CODES } = require('./init/host-plan');
 const { detectAgents } = require('./init/detect-agents');
-const { renderStaleNotice, installedBefore, refreshHint } = require('./init/stale-notice');
+const { renderStaleNotice, installedBefore, refreshHint, initAgentUsage, INIT_AGENT_CHOICES } = require('./init/stale-notice');
 const { doctorReport } = require('./init/doctor');
 const { MIGRATE_DESCRIPTION, migrateWorkspace } = require('./migrate/migrate');
 const { isSemanticAction, pressSemantic, oneShotWait } = require('./device/semantic-press');
@@ -1693,7 +1693,7 @@ function initDetected(deps, env, detect) {
       envelope: fail(
         'invalid_input',
         'no agent detected',
-        `No agent detected. Run: ${CLI_NAME} init --agent <${[...HOSTS, 'all'].join('|')}>`
+        `No agent detected. Run: ${initAgentUsage()}`
       ),
       exitKind: 'invalid_input',
     };
@@ -1718,7 +1718,7 @@ function handleInit(
       envelope: fail(
         'invalid_input',
         `unknown agent "${agent}"`,
-        `supported: ${known.join(', ')}, all`
+        `supported: ${INIT_AGENT_CHOICES.join(', ')}`
       ),
       exitKind: 'invalid_input',
     };

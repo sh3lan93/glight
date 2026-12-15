@@ -13,7 +13,6 @@
 // (#347): a link anywhere under .glight/, or .glight/
 // itself, throws UnsafePathError and its target is never written or created.
 
-const fs = require('fs');
 const path = require('path');
 
 const manager = require('../config/manager');
