@@ -84,7 +84,7 @@ For every instruction fragment, determine its grammatical intent:
 > **Rule:** If you are unsure whether something is an action or an assertion, ask yourself: *"Does the user want the AI to DO something, or VERIFY something?"* Verification = assertion.
 
 **Pass 2 — Type Selection:**
-Once classified, map each fragment to the most specific action type or assertion type from the tables below. A back, keyboard, permission or clear-field step always maps to its semantic action (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`).
+Once classified, map each fragment to the most specific action type or assertion type from the tables below. A back, keyboard, permission or clear-field step always maps to its semantic action in the Step Translation Guide.
 
 ### Reuse subscenarios
 
@@ -320,7 +320,7 @@ After all steps are executed and recorded:
    - Pass 1: Classify as action (imperative verbs) or assertion (declarative statements)
    - Pass 2: Map to specific action types (from the Step Translation Guide);
      back, keyboard, permission and clear-field steps map to their semantic action
-     (press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text)
+     in the Step Translation Guide
    - Pass 2b: Map to specific assertion types (from the Assertion Type Decision Table)
 4. For each action:
    - Run `glight elements` to resolve element descriptions to coordinates
