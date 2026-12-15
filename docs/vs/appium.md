@@ -1,5 +1,5 @@
 ---
-title: "Appium alternative: Greenlight and the element-first approach"
+title: "Appium alternative: element-first testing"
 description: "Compare Greenlight and Appium: keep the accessibility tree, drop the WebDriver server, driver matrix, and capability wrangling. Includes a migration path."
 ---
 

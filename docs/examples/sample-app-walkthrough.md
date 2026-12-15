@@ -1,5 +1,5 @@
 ---
-title: "Sample Shop walkthrough: a real glight run, step by step"
+title: "Sample Shop walkthrough: a real glight run"
 description: "A real glight run on the Sample Shop app: four device screenshots from a two-product cart scenario, the assertions behind them, and what each step proves."
 ---
 

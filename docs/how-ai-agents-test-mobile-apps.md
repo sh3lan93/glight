@@ -1,5 +1,5 @@
 ---
-title: "How do AI agents test mobile apps? Inside the Greenlight model"
+title: "How do AI agents test mobile apps?"
 description: "How do AI agents test mobile apps? They inspect the UI through tools, act, and judge only what tools cannot. See the agent, CLI, engine, and device split."
 ---
 
