@@ -7,7 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [3.0.0]
+
+Greenlight 3.0 has one behaviour, the former platform-agnostic one, and no
+workspace mode to choose
+([#546](https://github.com/sh3lan93/glight/issues/546)). The removals below
+skip the 2.x deprecation release the stability promise asks for, as a
+recorded one-time exception: the project had a single user
+([stability](docs/reference/stability.md)).
+
+### ⬆️ Upgrading from 2.x
+
+Removed without a deprecation release: the config key `mode` and its values
+`platform-aware` and `platform-agnostic`; `glight setup --mode`; setup's
+`data.mode` and `data.mode_changed`; the config keys `platform`,
+`build_command` and `automation_extras` (and `knowledge.build_command`,
+`knowledge.automation_extras`); and the result field `executor.mode`.
+Scenarios, results and the `.glight/` layout need no change. To upgrade
+([#554](https://github.com/sh3lan93/glight/issues/554)):
+
+1. Drop `--mode` from scripts and CI: `glight setup --mode` now fails
+   `invalid_input` (exit 3).
+2. Run `glight doctor`, and for each key its `stale_config_keys` check lists,
+   run `glight config unset <key>`. Until then the keys are ignored.
+3. Re-run `glight init`. The skills, rules and commands it installed for your
+   agent are stale until you do: the execute invariants changed.
+
+The steps are also in
+[Upgrade to 3.0](docs/guides/upgrade-to-3.md).
 
 ### 💥 Removed
 

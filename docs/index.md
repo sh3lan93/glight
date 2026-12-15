@@ -27,7 +27,7 @@ Testing mobile apps manually is **tedious and error-prone**. Cross-platform test
 - **Brain / Hands Architecture**: The agent (brain) decides *what* to do; `glight` (hands) performs deterministic actions via mobile-mcp
 - **Any Agent**: Claude Code, Cursor, Gemini CLI, GitHub Copilot, and OpenAI Agents get one-command setup via `glight init`; any MCP-capable agent connects via `glight mcp`
 - **Any App Framework**: Drives the app through the device's accessibility tree, so native, Flutter, React Native and Compose Multiplatform apps use the same verbs ([what is verified](getting-started/installation.md#supported-platforms))
-- **Platform-Agnostic by Default**: One scenario runs on Android and iOS, with OS gestures mapped to semantic actions
+- **One Scenario, Both Platforms**: One scenario runs on Android and iOS, with OS gestures mapped to semantic actions
 - **Schema**: 20 action types, 27 assertion types, and advanced retry/condition logic
 - **Result Observations**: Captures flakiness, regressions, and state context for smarter debugging
 - **Cross-Session Memory**: The agent remembers app-knowledge, preferences, and run-history across sessions ([`glight memory`](concepts/memory.md))
@@ -50,7 +50,7 @@ Navigate to your mobile project and run:
 
 ```bash
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup                    # add --mode agnostic for cross-platform apps
+glight setup
 ```
 
 `init` installs native Agent Skills (and, for Claude Code/Cursor, slash-commands/rules + the `glight` MCP entry). `setup` scaffolds the `.glight/` workspace and writes its config.
@@ -116,7 +116,7 @@ Because the contract is just verbs + JSON, **no agent is special** — any agent
 ## What's Included
 
 - **One-Command Setup**: `glight init` ships native Agent Skills for Claude Code, Cursor, Gemini CLI, GitHub Copilot, and OpenAI Agents
-- **Platform Modes**: platform-aware (default) and platform-agnostic (`--mode agnostic`) with semantic actions for cross-platform scenarios
+- **Semantic Actions**: `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission` and `clear_text` resolve to each platform's mechanics at replay time, so one scenario covers Android and iOS
 - **Schema**: 20 action types, 27 assertion types, advanced retry/condition logic
 - **Result Observations**: Captures flakiness, regressions, and execution context
 - **Cross-Session Memory**: The agent remembers app-knowledge, preferences, and run-history across sessions via [`glight memory`](concepts/memory.md) — so it gets smarter about *your* app over time

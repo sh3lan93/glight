@@ -22,7 +22,7 @@ the lint guards all read.
 | File | What it is |
 |---|---|
 | [`app.env`](app.env) | The pinned release, the APK URL and SHA-256 per ABI, the package id |
-| [`scenarios/`](scenarios/) | The scenarios, schema 2.1, platform-agnostic |
+| [`scenarios/`](scenarios/) | The scenarios, schema 2.1, cross-platform |
 | [`ci/fetch-apk.sh`](ci/fetch-apk.sh) | Downloads the APK for one ABI and fails closed on a checksum mismatch |
 | [`ci/aggregate.js`](ci/aggregate.js) | Folds the replay runs into pass, flake and timing tables |
 | [`../../showcase-app/ci/settle-emulator.sh`](../../showcase-app/ci/settle-emulator.sh) | Shared with the showcase replay: waits out boot-time "isn't responding" dialogs before a CI replay |
@@ -77,6 +77,10 @@ Android emulator running. Commands run from this directory
    glight config set engine mobilecli   # or: legacy
    glight session end
    ```
+
+   The case study is pinned to glight 2.x (`GLIGHT_VERSION` in the
+   workflow), where setup still took `--mode agnostic`; 3.0 has no mode, so
+   with 3.x run plain `glight setup`.
 
    After switching from mobilecli to legacy on Android, the device can stay
    held by mobilecli's on-device server; see the root `CLAUDE.md`'s known

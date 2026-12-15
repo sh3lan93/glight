@@ -69,13 +69,13 @@ Register the server with the command `glight` and the single argument `mcp`:
 
 `glight init --agent claude` or `glight init --agent cursor` writes this entry into `.mcp.json` or `.cursor/mcp.json` for you, merging it with any servers already there. For any other MCP host, add the same entry to that host's MCP configuration by hand.
 
-Run the server from the mobile project root. It reads `.glight/config.json` when the workspace exists, so the `generate` and `execute` prompts match the project's `platform-aware` or `platform-agnostic` mode. Outside a workspace it still serves the guides, but there is no project mode to apply.
+Run the server from the mobile project root. It reads `.glight/config.json` when the workspace exists, so the `generate` and `execute` prompts carry the project's values, such as its app identifiers and environments. Outside a workspace it still serves the guides, with those values left unset.
 
 A quick check: ask the host to list prompts. You should see exactly three, with no arguments:
 
 | Prompt | Arguments | Returns |
 |---|---|---|
-| `generate` | none | The generate workflow for the workspace mode |
+| `generate` | none | The scenario-authoring workflow |
 | `execute` | none | The execute workflow, starting with `glight run` |
 | `setup` | none | The setup and project-analysis workflow |
 

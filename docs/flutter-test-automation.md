@@ -25,7 +25,7 @@ A healthy Flutter project uses more than one. Widget tests catch logic and layou
 
 - **No test code in the app.** The app under test is the app you install. No test target, dependency, or entry point.
 - **Agent authoring.** A coding agent explores the running app with `glight elements`, resolves targets, and writes a JSON scenario. You describe the flow in English.
-- **One scenario for Android and iOS.** In platform-agnostic mode, `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text` resolve to the right native mechanics at replay time.
+- **One scenario for Android and iOS.** The semantic actions `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, and `clear_text` resolve to the right native mechanics at replay time.
 - **Agent-free CI replay.** Mechanical assertions and recorded `screenshot_match` baselines replay to a verdict without an agent. Assertions that need judgment end the run at exit `7` instead of passing silently.
 - **Structured control flow.** Retries, conditions, variables captured from the screen, and nested sub-steps are part of the scenario schema.
 
@@ -68,7 +68,7 @@ From `sample-app/`:
 
 ```bash
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup --mode agnostic
+glight setup
 glight devices
 ```
 

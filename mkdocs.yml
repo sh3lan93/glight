@@ -140,6 +140,7 @@ nav:
       - Generate Command: guides/generate.md
       - Execute Command: guides/execute.md
       - Upgrade to 2.0: guides/upgrade-to-2.md
+      - Upgrade to 3.0: guides/upgrade-to-3.md
   - Reference:
       - Reference: reference/index.md
       - CLI Verbs: reference/cli-verbs.md

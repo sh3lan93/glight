@@ -91,15 +91,18 @@ glight setup
       "/Users/you/projects/shop/.glight/config.json"
     ],
     "upgraded": [],
-    "configWritten": true,
-    "mode": "platform-aware",
-    "modeChanged": null
+    "telemetry": {
+      "enabled": false,
+      "reason": "not_configured",
+      "notice": "Telemetry is off by default and nothing is sent until you turn it on. …"
+    },
+    "next": "run `glight guide setup`"
   },
   "schema_version": "2.1"
 }
 ```
 
-`glight setup` is mechanical. For a cross-platform app, scaffold with `glight setup --mode agnostic` so OS gestures become semantic actions. The setup skill can then inspect the codebase and fill in `config.json` through `glight config set`, but scaffolding alone is enough to author a test.
+`glight setup` is mechanical. The same workspace serves a single-OS app and a cross-platform one: OS gestures such as back and keyboard dismissal are always recorded as semantic actions. The setup skill can then inspect the codebase and fill in `config.json` through `glight config set`, but scaffolding alone is enough to author a test.
 
 ## 4. Confirm Claude Code can see a device
 
@@ -289,7 +292,7 @@ The MCP entry is a prompts server, not a device-tool server. It exposes `generat
 
 **No device listed.** Boot an emulator or simulator, or authorize the USB device. For Android, check `adb devices`. For iOS, check `xcrun simctl list devices`. Then run `glight devices` again.
 
-**Generation cannot find the app package.** The app must be installed, or you must name a prebuilt artifact. A platform-aware project can build the app; a platform-agnostic project asks you to install the app yourself. You can install an APK, `.app`, or `.ipa` directly with `glight install <path>`.
+**Generation cannot find the app package.** The app must be installed, or you must name a prebuilt artifact. Generation never builds the app; without an artifact, it asks you to install the app yourself. You can install an APK, `.app`, or `.ipa` directly with `glight install <path>`.
 
 **A step fails with "element not found".** Run `glight elements` on the screen in question, take a screenshot with `glight screenshot /tmp/screen.png`, and add a `wait_for_element` before the action. On Flutter apps, some text-field labels are missing from the default engine ([#251](https://github.com/sh3lan93/glight/issues/251)); target the field by coordinates or try the legacy engine on Android. Do not paper over a missing wait with a longer fixed delay.
 

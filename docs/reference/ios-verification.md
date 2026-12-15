@@ -57,7 +57,7 @@ Setup: build the Sample Shop app for the simulator with the pinned Flutter 3.35.
 
 ```bash
 mkdir /tmp/glight-ios-check && cd /tmp/glight-ios-check
-glight setup --mode agnostic
+glight setup
 cp <repo>/sample-app/scenarios/smoke_nav.json <repo>/sample-app/scenarios/golden_search_empty.json .glight/scenarios/
 ```
 

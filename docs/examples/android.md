@@ -6,7 +6,7 @@ description: "Android test scenario examples - login flow, RecyclerView scrollin
 
 Complete test scenario examples for Android applications. Each example demonstrates key patterns and best practices.
 
-All scenarios below use scenario schema **2.1** (the current version — additive over 2.0, adding the `mode` metadata field and the platform-agnostic semantic actions). Existing 2.0 scenarios remain valid. Every example on this page validates with `glight validate <file>`.
+All scenarios below use scenario schema **2.1**, which is additive over 2.0: it adds the semantic actions. Existing 2.0 scenarios remain valid. Every example on this page validates with `glight validate <file>`.
 
 ## Table of Contents
 
@@ -194,7 +194,7 @@ Demonstrates handling Android runtime permission dialogs and permission-dependen
   "description": "User grants camera permission to enable the photo capture feature",
   "platform": "android",
   "app_package": "com.example.photoapp",
-  "metadata": { "app_version": "3.0.0", "environment": "staging" },
+  "metadata": { "app_version": "2.4.1", "environment": "staging" },
   "tags": ["permissions", "camera", "system-dialog"],
   "preconditions": {
     "app_state": "fresh_install",
@@ -221,7 +221,7 @@ Demonstrates handling Android runtime permission dialogs and permission-dependen
 }
 ```
 
-> **Semantic action:** This scenario uses the `grant_permission` action, one of the platform-agnostic semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`). In a `platform-agnostic` scenario these resolve to the correct per-platform mechanics at replay time — the same step works on Android and iOS. Swap it for `deny_permission` to exercise the rejection flow.
+> **Semantic action:** This scenario uses the `grant_permission` action, one of the semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`). These resolve to the correct per-platform mechanics at replay time — the same step works on Android and iOS. Swap it for `deny_permission` to exercise the rejection flow.
 
 ### What This Tests
 

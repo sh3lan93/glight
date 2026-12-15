@@ -80,8 +80,7 @@ When you are done, run `npm unlink -g glight-cli` to remove the global link.
 ├── src/
 │   ├── cli.js                   # verb registration + handlers
 │   ├── guide/content/           # workflow prose pulled by `glight guide <topic>`
-│   │   ├── <topic>.aware.md      #   platform-aware variant
-│   │   ├── <topic>.agnostic.md   #   platform-agnostic variant
+│   │   ├── <topic>.md            #   one guide file per topic
 │   │   └── <topic>.invariants.md #   placeholder-free, OS-free skill core
 │   ├── schemas/                 # scenario_schema.json (v2.1), result_schema.json
 │   ├── device/                  # mobile-mcp wrapper (one persistent session daemon)
@@ -100,7 +99,7 @@ The contract is: **agent (the brain) → `glight` verbs → mobile-mcp engine �
    - Every verb (`elements`, `tap`, `type`, `swipe`, `press`, `screenshot`, …) emits the uniform JSON envelope `{ok,data,error,hint,schema_version}`.
    - `src/device/` wraps the mobile-mcp engine via one persistent session daemon.
 
-2. **Guide content** (`src/guide/content/<topic>.<aware|agnostic>.md`)
+2. **Guide content** (`src/guide/content/<topic>.md`)
    - Contains the test generation/execution reasoning, pulled on demand via `glight guide <topic>`.
    - Uses `{{placeholders}}` for project-specific values, filled by `src/guide/placeholders.js` at emit time.
 
@@ -126,7 +125,7 @@ The contract is: **agent (the brain) → `glight` verbs → mobile-mcp engine �
 Modifying the generate/execute/setup workflow prose:
 
 ```bash
-# Edit the workflow prose (generate is one file; other topics have both mode variants)
+# Edit the workflow prose (one file per topic)
 vim src/guide/content/generate.md
 
 # Inspect the emitted guide
@@ -140,10 +139,10 @@ glight guide execute    # exercise the execute workflow
 
 **Guidelines:**
 - Keep prompts clear and concise
-- Every guide topic has two mode variants — `<topic>.aware.md` and `<topic>.agnostic.md`
+- Every guide topic is one file, `<topic>.md`; a topic exposed as a skill also has `<topic>.invariants.md`
 - Reference `{{placeholders}}` for project context
 - **Never name raw `mobile_*` tools** — the agent drives the device only through `glight` verbs (this is a lint failure)
-- **Agnostic variants name no OS** — map gestures to the semantic actions instead
+- **Guide content names no OS** — map gestures to the semantic actions instead
 - Test with multiple project types (Android, iOS, Flutter, etc.)
 
 #### 2. Schema Changes
@@ -158,7 +157,7 @@ vim src/schemas/scenario_schema.json
 glight validate path/to/scenario.json
 
 # Update the execute guide to support new fields
-vim src/guide/content/execute.aware.md
+vim src/guide/content/execute.md
 ```
 
 **Guidelines:**
@@ -179,7 +178,7 @@ vim src/cli.js
 # For complex changes, test multiple scenarios
 # - Different platforms (Android, iOS, Flutter, etc.)
 # - Different project structures
-# - Different modes (platform-aware, platform-agnostic)
+# - Single-OS and cross-platform scenarios
 ```
 
 **Guidelines:**
@@ -226,7 +225,7 @@ The lint guards enforce that guide content under `src/guide/content/**/*.md`:
 
 - has no surviving `{{placeholders}}`,
 - leaks no `mobile_*` engine tool names, and
-- (agnostic variants) names no OS.
+- names no OS.
 
 ### Manual Testing
 
@@ -385,7 +384,7 @@ Closes #123
 - Include code examples in JSON blocks
 - Reference `{{placeholders}}` in text; they are filled at emit time
 - Never name raw `mobile_*` tools — drive the device through `glight` verbs
-- Agnostic variants name no OS — use the semantic actions
+- Guide content names no OS — use the semantic actions
 - Keep lines readable (80-100 chars)
 
 ### Schemas (JSON)
