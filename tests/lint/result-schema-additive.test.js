@@ -12,15 +12,19 @@
 // type, dropping an enum value, or adding a `required` field retroactively
 // breaks data nobody can regenerate.
 //
-// Two baselines, both checked (#372):
-//  - tests/fixtures/result_schema_v2.0.json — a byte-copy of the schema as it
-//    stood before slice 3 added anything, created FIRST for exactly that
-//    reason. Kept so 2.0-era result files keep validating.
-//  - tests/fixtures/result_schema_v1.json — the 1.0 baseline: the schema as
-//    1.0 freezes it. Fields added since v2.0 are frozen from here on. Named
-//    for the 1.0 freeze point, not a schema version: the result schema's own
-//    schema_version stays "2.0". It may only grow: re-copied when
-//    subscenarios graduated (#455), which froze executor.subscenarios.
+// One baseline, checked (#372, #550):
+//  - tests/fixtures/result_schema_v3.json — the 3.0 baseline: the schema as
+//    3.0 freezes it, and the only one compared against. Named for the 3.0
+//    freeze point, not a schema version: the result schema's own
+//    schema_version stays "2.0". Fields added from here on may only grow it.
+//
+// The earlier baselines stay on disk but left the comparison list in 3.0,
+// because 3.0 removed executor.mode (#550), which both of them carry:
+//  - tests/fixtures/result_schema_v2.0.json — the schema as it stood before
+//    slice 3 added anything. schema-provenance.test.js still loads it.
+//  - tests/fixtures/result_schema_v1.json — the 1.0 baseline.
+// `executor` accepts unknown keys, so a 2.x result that still carries
+// executor.mode keeps validating; the behavioural test below holds that.
 
 const fs = require('fs');
 const path = require('path');
@@ -30,8 +34,7 @@ const { walk, narrowedTypes, additiveViolations } = require('./schema-additive-w
 const fixture = (name) =>
   JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', name), 'utf8'));
 const BASELINES = [
-  ['v2.0', fixture('result_schema_v2.0.json')],
-  ['the 1.0 baseline', fixture('result_schema_v1.json')],
+  ['the 3.0 baseline', fixture('result_schema_v3.json')],
 ];
 const CURRENT = JSON.parse(
   fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'schemas', 'result_schema.json'), 'utf8')
@@ -196,6 +199,18 @@ describe('result schema still accepts v2.0 documents', () => {
       ],
       observations: [],
       summary: 'passed: 1/1 assertion(s) passed across 1 step(s).',
+      // A 2.x-era executor: 3.0 stopped writing `mode` (#550), and a file that
+      // still carries it must keep validating.
+      executor: {
+        kind: 'runner',
+        mauto_version: '2.3.0',
+        engine: 'mobilecli',
+        platform: 'android',
+        device_id: 'emulator-5554',
+        scenario_path: 'scenarios/login_smoke.json',
+        scenario_sha256: 'a'.repeat(64),
+        mode: 'platform-aware',
+      },
     };
     validate(legacy);
     expect(validate.errors || []).toEqual([]);
