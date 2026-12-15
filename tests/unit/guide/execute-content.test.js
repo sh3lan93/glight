@@ -8,6 +8,7 @@ const { emitGuide } = require('../../../src/guide/emitter');
 const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
 const { EXIT, exitCodeFor } = require('../../../src/output/envelope');
 const { RUN_DATA_KEYS } = require('../../../src/run/summary');
+const { requireSection } = require('../../lint/markdown');
 
 function tmpProject(config) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-exec-'));
@@ -21,167 +22,186 @@ function tmpProject(config) {
 
 const MCP_TOOL = /\bmobile_[a-z_]+/;
 
-describe('guide emitter — real execute content', () => {
-  describe('aware mode', () => {
-    let out;
-    beforeAll(() => {
-      out = emitGuide('execute', { mode: 'platform-aware' });
-    });
+const SOURCE = path.resolve(__dirname, '../../../src/guide/content/execute.md');
+const { guideSources } = require('../../helpers/guide-sources');
 
-    it('preserves the Mobile QA Executor persona', () => {
-      expect(out).toMatch(/Mobile QA Executor/);
-    });
-
-    it('preserves the three Observer behaviors', () => {
-      expect(out).toMatch(/Regression Spotter/);
-      expect(out).toMatch(/Flakiness Detector/);
-      expect(out).toMatch(/State Detective/);
-    });
-
-    it('uses the glight verb vocabulary', () => {
-      expect(out).toMatch(/glight elements/);
-      expect(out).toMatch(/glight tap/);
-      expect(out).toMatch(/glight type/);
-      expect(out).toMatch(/glight swipe/);
-      expect(out).toMatch(/glight press/);
-      expect(out).toMatch(/glight screenshot/);
-      expect(out).toMatch(/glight devices/);
-      expect(out).toMatch(/glight assert/);
-    });
-
-    it('uses glight result bookkeeping verbs', () => {
-      expect(out).toMatch(/glight result add-step/);
-      expect(out).toMatch(/glight result finalize/);
-    });
-
-    it('obtains schemas via glight schema (scenario + result)', () => {
-      expect(out).toMatch(/glight schema scenario/);
-      expect(out).toMatch(/glight schema result/);
-    });
-
-    it('preserves the 27-type assertion taxonomy hallmarks', () => {
-      expect(out).toMatch(/element_exists/);
-      expect(out).toMatch(/screenshot_match/);
-      expect(out).toMatch(/element_state/);
-      expect(out).toMatch(/value_matches_variable/);
-      expect(out).toMatch(/permission_dialog_shown/);
-    });
-
-    it('describes the mechanical (CLI-decided) vs needs-agent (visual) split', () => {
-      expect(out).toMatch(/Tier 1/);
-      expect(out).toMatch(/Tier 2/);
-      // mechanical assertions go through `glight assert` and return pass/fail JSON
-      expect(out).toMatch(/glight assert/);
-      // Tier-2 visual checks are judged by the agent from a screenshot
-      expect(out).toMatch(/needs_agent|judge|visual analysis|the agent/i);
-    });
-
-    it('references capture_to / variable_name as literal backticked names, not placeholders', () => {
-      expect(out).toMatch(/`capture_to`/);
-      expect(out).toMatch(/`variable_name`/);
-    });
-
-    it('contains no leaked mobile_* tool name', () => {
-      expect(out).not.toMatch(MCP_TOOL);
-    });
-
-    it('contains no surviving {{ placeholder token (interpolation + fallback)', () => {
-      expect(out).not.toContain('{{');
-    });
-
-    it('contains no leftover Gemini framing or ask_user tool', () => {
-      expect(out).not.toMatch(/Gemini/);
-      expect(out).not.toMatch(/ask_user/);
-      expect(out).not.toMatch(/\.gemini\//);
-      expect(out).not.toMatch(/GEMINI\.md/);
-    });
-
-    it('interpolates config values when a project config exists', () => {
-      const root = tmpProject({
-        mode: 'platform-aware',
-        knowledge: { project_name: 'PaymentsApp' },
-        app: { android_package: 'com.acme.payments' },
-      });
-      const withCfg = emitGuide('execute', { mode: 'platform-aware', projectRoot: root });
-      expect(withCfg).toMatch(/PaymentsApp/);
-      expect(withCfg).toMatch(/com\.acme\.payments/);
-      expect(withCfg).not.toContain('{{');
-    });
+// #549: one execute guide, emitted the same in every mode. It starts from the
+// former agnostic guide and takes in the aware-only pre-checks, OS-free.
+describe('execute guide — one source', () => {
+  it('is a single file, and the variant files are gone', () => {
+    const sources = guideSources('execute');
+    expect(sources.map((s) => [s.name, s.variant])).toEqual([['execute.md', 'single']]);
+    const dir = path.dirname(SOURCE);
+    expect(fs.existsSync(path.join(dir, 'execute.aware.md'))).toBe(false);
+    expect(fs.existsSync(path.join(dir, 'execute.agnostic.md'))).toBe(false);
   });
 
-  describe('agnostic mode', () => {
-    let out;
-    beforeAll(() => {
-      out = emitGuide('execute', { mode: 'platform-agnostic' });
-    });
+  it('emits the same guide in both modes', () => {
+    expect(emitGuide('execute', { mode: 'platform-aware' }))
+      .toBe(emitGuide('execute', { mode: 'platform-agnostic' }));
+  });
+});
 
-    it('preserves the QA Executor persona', () => {
-      expect(out).toMatch(/QA Executor/);
-    });
+describe('guide emitter — real execute content', () => {
+  let out;
+  let raw;
+  beforeAll(() => {
+    out = emitGuide('execute', { mode: 'platform-agnostic' });
+    raw = fs.readFileSync(SOURCE, 'utf8');
+  });
 
-    it('preserves the Observer behaviors (Regression Spotter / Flakiness / State Detective)', () => {
-      expect(out).toMatch(/Regression Spotter/);
-      expect(out).toMatch(/Flakiness Detector/);
-      expect(out).toMatch(/State Detective/);
-    });
+  it('titles the guide with no mode word', () => {
+    expect(out.split('\n')[0]).toBe('# Guide: execute');
+    expect(raw).not.toMatch(/platform-(aware|agnostic)/);
+  });
 
-    it('uses the glight verb vocabulary', () => {
-      expect(out).toMatch(/glight elements/);
-      expect(out).toMatch(/glight screenshot/);
-      expect(out).toMatch(/glight assert/);
-      expect(out).toMatch(/glight result/);
-    });
+  it('preserves the QA Executor persona', () => {
+    expect(out).toMatch(/Mobile QA Executor/);
+  });
 
-    it('obtains schemas via glight schema (scenario + result)', () => {
-      expect(out).toMatch(/glight schema scenario/);
-      expect(out).toMatch(/glight schema result/);
-    });
+  it('preserves the three Observer behaviors', () => {
+    expect(out).toMatch(/Regression Spotter/);
+    expect(out).toMatch(/Flakiness Detector/);
+    expect(out).toMatch(/State Detective/);
+  });
 
-    it('names every semantic action', () => {
-      for (const act of SEMANTIC_ACTIONS) {
-        expect(out).toContain(act);
-      }
-    });
+  it('uses the glight verb vocabulary', () => {
+    for (const verb of ['elements', 'tap', 'type', 'swipe', 'press', 'screenshot', 'devices', 'assert']) {
+      expect(out).toMatch(new RegExp(`glight ${verb}`));
+    }
+  });
 
-    it('preserves the assertion-taxonomy hallmarks', () => {
-      expect(out).toMatch(/element_exists/);
-      expect(out).toMatch(/screenshot_match/);
-    });
+  it('uses glight result bookkeeping verbs', () => {
+    expect(out).toMatch(/glight result add-step/);
+    expect(out).toMatch(/glight result finalize/);
+  });
 
-    it('describes the mechanical vs needs-agent split', () => {
-      expect(out).toMatch(/Tier 1/);
-      expect(out).toMatch(/Tier 2/);
-      expect(out).toMatch(/glight assert/);
-    });
+  it('obtains schemas via glight schema (scenario + result)', () => {
+    expect(out).toMatch(/glight schema scenario/);
+    expect(out).toMatch(/glight schema result/);
+  });
 
-    it('references capture_to / variable_name as literal backticked names', () => {
-      expect(out).toMatch(/`capture_to`/);
-      expect(out).toMatch(/`variable_name`/);
-    });
+  it('names every semantic action', () => {
+    for (const act of SEMANTIC_ACTIONS) {
+      expect(out).toContain(act);
+    }
+  });
 
-    it('names no OS / OS-specific tooling', () => {
-      const FORBIDDEN = [
-        /\bAndroid\b/i, /\biOS\b/i, /\badb\b/i, /\bxcrun\b/i, /\bresource[ -]?id\b/i,
-        /\bFlutter\b/i, /\bReact[ -]?Native\b/i, /\bKotlin\b/i, /\bCompose\b/i,
-        /\bxcode\b/i, /\bsimulator\b/i, /\bemulator\b/i,
-      ];
-      const violations = FORBIDDEN.filter((p) => p.test(out)).map((p) => p.toString());
-      expect(violations).toEqual([]);
-    });
+  it('preserves the 27-type assertion taxonomy hallmarks', () => {
+    expect(out).toMatch(/element_exists/);
+    expect(out).toMatch(/screenshot_match/);
+    expect(out).toMatch(/element_state/);
+    expect(out).toMatch(/value_matches_variable/);
+    expect(out).toMatch(/permission_dialog_shown/);
+  });
 
-    it('contains no leaked mobile_* tool name', () => {
-      expect(out).not.toMatch(MCP_TOOL);
-    });
+  it('describes the mechanical (CLI-decided) vs needs-agent (visual) split', () => {
+    expect(out).toMatch(/Tier 1/);
+    expect(out).toMatch(/Tier 2/);
+    expect(out).toMatch(/glight assert/);
+  });
 
-    it('contains no surviving {{ placeholder token', () => {
-      expect(out).not.toContain('{{');
-    });
+  it('references capture_to / variable_name as literal backticked names, not placeholders', () => {
+    expect(out).toMatch(/`capture_to`/);
+    expect(out).toMatch(/`variable_name`/);
+  });
 
-    it('contains no leftover Gemini framing', () => {
-      expect(out).not.toMatch(/Gemini/);
-      expect(out).not.toMatch(/ask_user/);
-      expect(out).not.toMatch(/\.gemini\//);
+  it('names no OS / OS-specific tooling', () => {
+    const FORBIDDEN = [
+      /\bAndroid\b/i, /\biOS\b/i, /\badb\b/i, /\bxcrun\b/i, /\bresource[ -]?id\b/i,
+      /\bsimulator\b/i, /\bemulator\b/i, /\bPixel\b/, /\biPhone\b/i, /\bAPI \d+/,
+    ];
+    const violations = FORBIDDEN.filter((p) => p.test(out)).map((p) => p.toString());
+    expect(violations).toEqual([]);
+  });
+
+  it('contains no leaked mobile_* tool name', () => {
+    expect(out).not.toMatch(MCP_TOOL);
+  });
+
+  it('contains no surviving {{ placeholder token (interpolation + fallback)', () => {
+    expect(out).not.toContain('{{');
+  });
+
+  it('contains no leftover Gemini framing or ask_user tool', () => {
+    expect(out).not.toMatch(/Gemini/);
+    expect(out).not.toMatch(/ask_user/);
+    expect(out).not.toMatch(/\.gemini\//);
+    expect(out).not.toMatch(/GEMINI\.md/);
+  });
+
+  it('carries the project context, framework and app identity included', () => {
+    const ctx = requireSection(raw, '## Project Context', 'execute.md');
+    for (const line of [
+      '- **Project:** {{project_name}}',
+      '- **Domain:** {{business_domain}}',
+      '- **Business-Critical Paths:** {{business_critical_paths}}',
+      '- **Loading Indicators:** {{loading_indicators}}',
+      '- **Protected Directories (do not modify):** {{protected_directories}}',
+      '- **Framework:** {{framework}}',
+      '- **Platform details:** {{platform_details}}',
+      '- **Architecture:** {{architecture}}',
+      '- **Build system:** {{build_system}}',
+      '- **App identifier:** {{app_package}}',
+      '- **Environments:** {{environments}}',
+    ]) {
+      expect(ctx.split('\n')).toContain(line);
+    }
+  });
+
+  it('never builds, and keeps no build or uninstall-by-package step', () => {
+    const preflight = requireSection(out, '### 1. Pre-flight', 'execute');
+    expect(preflight).toMatch(/halt and ask the user to install it\. This guide never builds\./);
+    expect(raw).not.toContain('{{build_command}}');
+    expect(raw).not.toContain('{{automation_extras}}');
+    expect(raw).not.toMatch(/build command/i);
+    expect(raw).not.toMatch(/uninstall[^\n]*\{\{app_package\}\}/i);
+  });
+
+  it('compares the recorded environment with the current one, as an observation', () => {
+    const preflight = requireSection(out, '### 1. Pre-flight', 'execute');
+    const item = preflight.split('\n').find((l) => l.includes('**Compare the environment.**'));
+    expect(item).toBeDefined();
+    expect(item).toContain('`metadata`');
+    expect(item).toMatch(/OS version/);
+    expect(item).toContain('`state_context`');
+  });
+
+  it('verifies state preconditions before replay', () => {
+    const preflight = requireSection(out, '### 1. Pre-flight', 'execute');
+    const at = preflight.indexOf('**Verify preconditions.**');
+    expect(at).toBeGreaterThan(preflight.indexOf('**App under test.**'));
+    const rest = preflight.slice(at);
+    for (const p of ['"user_logged_out"', '"no_network"', '"dark_mode_enabled"']) {
+      expect(rest).toContain(p);
+    }
+    expect(rest).toMatch(/airplane mode/);
+    expect(rest).toMatch(/cannot be verified or met, report it and ask the user how to proceed/);
+  });
+
+  it('ends the workflow with the summary example, after flakiness reporting', () => {
+    const summary = requireSection(out, '### 8. Present the Summary', 'execute');
+    expect(out.indexOf('### 8. Present the Summary')).toBeGreaterThan(out.indexOf('### 7. Flakiness & Resolution Reporting'));
+    expect(summary).toContain('assertions passed');
+    expect(summary).toContain('State context:');
+    expect(summary).toContain('- Device: Phone A (OS 15) — scenario recorded on Phone B (OS 16)');
+  });
+
+  it('renders the configured framework and app identifier', () => {
+    const root = tmpProject({
+      project_name: 'PaymentsApp',
+      framework: 'flutter',
+      android_package: 'com.acme.payments',
     });
+    const withCfg = emitGuide('execute', { mode: 'platform-agnostic', projectRoot: root });
+    expect(withCfg).toContain('**Project:** PaymentsApp');
+    expect(withCfg).toContain('- **Framework:** flutter');
+    expect(withCfg).toContain('- **App identifier:** com.acme.payments');
+    expect(withCfg).not.toContain('{{');
+  });
+
+  it('names the key to set when the framework is unset', () => {
+    expect(out).toContain('- **Framework:** not configured — glight config set framework');
   });
 });
 

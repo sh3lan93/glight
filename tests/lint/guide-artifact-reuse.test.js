@@ -17,7 +17,7 @@ function preflightSection(out) {
   const rest = out.slice(start);
   const end = rest.indexOf('\n### ', 1);
   const section = end === -1 ? rest : rest.slice(0, end);
-  // execute.agnostic.md additionally sandwiches a **Precondition
+  // execute.md additionally sandwiches a **Precondition
   // `device_actions`** markdown table between the pre-flight numbered list
   // and the next `### ` heading. That table's rows already contain
   // `glight install` / `glight uninstall`. Every assertion below is `toContain`,
@@ -25,7 +25,7 @@ function preflightSection(out) {
   // signal (making the test fail on an unfixed pre-flight), never manufacture
   // a pass — a table match could not stand in for the fix. Cut at the first
   // markdown table row (a line starting with `|`); none of the pre-flight
-  // steps themselves start a line with `|` in any of the four files.
+  // steps themselves start a line with `|` in any of the guide files.
   const tableStart = section.search(/\n\|/);
   return tableStart === -1 ? section : section.slice(0, tableStart);
 }
