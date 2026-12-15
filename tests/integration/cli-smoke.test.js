@@ -76,12 +76,12 @@ describe('cli smoke (integration)', () => {
     fs.mkdirSync(configDir, { recursive: true });
     fs.copyFileSync(CONFIG_FIXTURE, path.join(configDir, 'config.json'));
 
-    const set = runCli(['config', 'set', 'build_command', '--', '--version'], { cwd: workspace });
+    const set = runCli(['config', 'set', 'build_system', '--', '--version'], { cwd: workspace });
     expect(set.status).toBe(0);
     // The giveaway for the old behavior: bare semver on stdout, exit 0.
     expect(set.stdout.trim()).not.toMatch(/^\d+\.\d+\.\d+$/);
 
-    const get = runCli(['config', 'get', 'build_command'], { cwd: workspace });
+    const get = runCli(['config', 'get', 'build_system'], { cwd: workspace });
     expect(get.status).toBe(0);
     const parsed = JSON.parse(get.stdout);
     expect(parsed.ok).toBe(true);

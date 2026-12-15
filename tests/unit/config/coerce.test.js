@@ -56,8 +56,8 @@ describe('config/coerce', () => {
       expect(coerceValue('project_name', '12345')).toBe('12345');
     });
 
-    it('keeps a JSON-object-looking build command a string', () => {
-      expect(coerceValue('build_command', '{"a":1}')).toBe('{"a":1}');
+    it('keeps a JSON-object-looking build system a string', () => {
+      expect(coerceValue('build_system', '{"a":1}')).toBe('{"a":1}');
     });
 
     it('keeps a boolean-looking value a string', () => {
@@ -67,7 +67,7 @@ describe('config/coerce', () => {
     it('maps the literal "null" to JSON null unconditionally — validateAt gates which keys may hold it', () => {
       expect(coerceValue('project_name', 'null')).toBeNull();
       expect(coerceValue('default_environment', 'null')).toBeNull();
-      expect(coerceValue('build_command', 'null')).toBeNull();
+      expect(coerceValue('build_system', 'null')).toBeNull();
       expect(coerceValue('android_package', 'null')).toBeNull();
     });
   });

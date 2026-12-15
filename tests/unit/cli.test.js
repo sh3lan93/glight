@@ -1973,7 +1973,7 @@ describe('cli handlers', () => {
 
     test('rejects a bare "null" on a non-nullable key instead of storing the string "null" (#136 fix-wave)', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-'));
-      const r = handleConfigSet({ projectRoot }, 'build_command', 'null');
+      const r = handleConfigSet({ projectRoot }, 'build_system', 'null');
       expect(r.exitKind).toBe('invalid_input');
       expect(r.envelope.ok).toBe(false);
       expect(r.envelope.error.kind).toBe('invalid_input');
