@@ -126,9 +126,8 @@ The contract is: **agent (the brain) → `glight` verbs → mobile-mcp engine �
 Modifying the generate/execute/setup workflow prose:
 
 ```bash
-# Edit the workflow prose (both mode variants)
-vim src/guide/content/generate.aware.md
-vim src/guide/content/generate.agnostic.md
+# Edit the workflow prose (generate is one file; other topics have both mode variants)
+vim src/guide/content/generate.md
 
 # Inspect the emitted guide
 glight guide generate
@@ -603,7 +602,7 @@ npm link
 git checkout -b feature/custom-assertions
 
 # 4. Make changes
-# - Edit src/guide/content/generate.aware.md (and .agnostic.md)
+# - Edit src/guide/content/generate.md
 # - Add assertion example to docs/reference/assertions.md
 # - Update changelog
 

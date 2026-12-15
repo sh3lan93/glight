@@ -48,6 +48,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   optional config key `framework` is a free string (the guide suggests
   `flutter`, `react-native`, `compose-multiplatform`, `kotlin-multiplatform`
   and `native`), and guides can read it as `{{framework}}`.
+- **One generate guide**
+  ([#548](https://github.com/sh3lan93/glight/issues/548), part of
+  [#546](https://github.com/sh3lan93/glight/issues/546)).
+  `glight guide generate` now emits the same guide in both modes, from
+  `src/guide/content/generate.md`; `generate.aware.md` and
+  `generate.agnostic.md` are gone. It starts from the agnostic guide and
+  adds what only the aware guide had, rewritten to name no OS: a Project
+  Context block (framework, app package, architecture, platform details,
+  build system, environments), the metadata rule, assertions by step name,
+  and the Implementation Logic section (the main generation flow and the
+  seven patterns: dynamic waits, optional steps, conditionals, retries, data
+  capture, `target_pattern` and nested sub-flows). Back, keyboard, permission
+  and clear-field steps always map to the semantic actions, never to
+  `press_button`. The guide tells the agent to set the scenario's `platform`
+  to the one platform the app ships on or `cross-platform`, and its
+  conditional example uses `orientation`, which `glight run` decides. The
+  scenario example no longer carries a root `mode` key, and the guide never
+  builds the app.
 
 ---
 

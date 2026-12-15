@@ -30,12 +30,12 @@ The reasoning prose lives in the installed package under `src/guide/content/`:
 
 ```
 src/guide/content/
-├── generate.aware.md      ├── generate.agnostic.md
+├── generate.md
 ├── execute.aware.md       ├── execute.agnostic.md
 └── setup.md
 ```
 
-A topic is either one `<topic>.md`, emitted in every mode (setup), or an `.aware.md` (platform-aware) and `.agnostic.md` (platform-agnostic) pair. A topic exposed as a skill also has a placeholder-free, OS-free `<topic>.invariants.md`.
+A topic is either one `<topic>.md`, emitted in every mode (generate, setup), or an `.aware.md` (platform-aware) and `.agnostic.md` (platform-agnostic) pair (execute). A topic exposed as a skill also has a placeholder-free, OS-free `<topic>.invariants.md`.
 
 ## Customization via Placeholders
 
