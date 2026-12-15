@@ -1960,7 +1960,7 @@ describe('cli handlers', () => {
 
     test('rejects a value that violates its declared type, with a hint', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-'));
-      const r = handleConfigSet({ projectRoot }, 'mode', 'windows');
+      const r = handleConfigSet({ projectRoot }, 'engine', 'windows');
       expect(r.exitKind).toBe('invalid_input');
       expect(r.envelope.ok).toBe(false);
       expect(r.envelope.error.kind).toBe('invalid_input');
@@ -2003,9 +2003,9 @@ describe('cli handlers', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-'));
       fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
       const configPath = path.join(projectRoot, '.glight', 'config.json');
-      const before = JSON.stringify({ project_name: 'Demo', mode: 'platform-aware' });
+      const before = JSON.stringify({ project_name: 'Demo', engine: 'legacy' });
       fs.writeFileSync(configPath, before);
-      const r = handleConfigSet({ projectRoot }, 'mode', 'windows');
+      const r = handleConfigSet({ projectRoot }, 'engine', 'windows');
       expect(r.exitKind).toBe('invalid_input');
       // coerce -> validate -> early return; configManager.set is the only
       // writer, so the file on disk must not have moved at all — not even a
@@ -2247,18 +2247,20 @@ describe('cli handlers', () => {
     });
 
     test('an undeclared key is removed with declared:false', () => {
-      const projectRoot = seed({ team_convention: 'Pixel 7', mode: 'platform-aware' });
+      const projectRoot = seed({ team_convention: 'Pixel 7', project_name: 'Demo' });
       const r = handleConfigUnset({ projectRoot }, 'team_convention');
       expect(r.envelope.data).toEqual({ key: 'team_convention', removed: true, declared: false, default: null });
-      expect(read(projectRoot)).toEqual({ mode: 'platform-aware' });
+      expect(read(projectRoot)).toEqual({ project_name: 'Demo' });
     });
 
-    test('mode: the hint names the platform-aware fallback, and the mode reads as it', () => {
-      const projectRoot = seed({ mode: 'platform-agnostic' });
+    // #552: `mode` is a stale key in 3.0, undeclared; unsetting it is the fix
+    // `glight doctor` names.
+    test('mode: a stale key is removed as undeclared, with no default', () => {
+      const projectRoot = seed({ mode: 'platform-agnostic', project_name: 'Demo' });
       const r = handleConfigUnset({ projectRoot }, 'mode');
-      expect(r.envelope.data).toEqual({ key: 'mode', removed: true, declared: true, default: 'platform-aware' });
-      expect(r.envelope.hint).toBe('`mode` now reads as its default, platform-aware.');
-      expect(require('../../src/config/manager').resolveMode(read(projectRoot))).toBe('platform-aware');
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope.data).toEqual({ key: 'mode', removed: true, declared: false, default: null });
+      expect(read(projectRoot)).toEqual({ project_name: 'Demo' });
     });
 
     // Unsetting the engine is switching to the default one: the same path as
@@ -2555,7 +2557,7 @@ describe('cli handlers', () => {
 
     test('the config set rejection hint points at a command that works', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-'));
-      const rejected = handleConfigSet({ projectRoot }, 'mode', 'windows');
+      const rejected = handleConfigSet({ projectRoot }, 'engine', 'windows');
       expect(rejected.envelope.hint).toMatch(/glight schema config/);
       // The command that hint names must actually succeed.
       expect(handleSchema({}, 'config').exitKind).toBe('ok');
