@@ -4,14 +4,16 @@
 // (ACTION_METHOD); the catalog, the guide emitter and the agnostic guides must
 // name the same set (#378).
 
-const fs = require('fs');
-const path = require('path');
-
 const { ACTION_METHOD, SEMANTIC_ACTIONS } = require('../../src/device/semantic-press');
 const { actionsByResolution } = require('../../src/device/action-catalog');
 const emitter = require('../../src/guide/emitter');
+const { guideSources } = require('../helpers/guide-sources');
 
-const CONTENT = path.join(__dirname, '..', '..', 'src', 'guide', 'content');
+// Every source an agnostic agent can be handed: the agnostic variant, or the
+// single file that replaces the pair (#555).
+const guides = ['execute', 'generate'].flatMap((topic) =>
+  guideSources(topic).filter((s) => s.variant !== 'aware')
+);
 const sorted = (actions) => [...actions].sort();
 
 describe('semantic actions agree', () => {
@@ -27,8 +29,11 @@ describe('semantic actions agree', () => {
     expect(sorted(emitter.SEMANTIC_ACTIONS)).toEqual(sorted(actionsByResolution('semantic')));
   });
 
-  describe.each(['execute.agnostic.md', 'generate.agnostic.md'])('%s', (file) => {
-    const guide = fs.readFileSync(path.join(CONTENT, file), 'utf8');
+  test('both execute and generate have a non-aware source', () => {
+    expect(guides).toHaveLength(2);
+  });
+
+  describe.each(guides)('$name', ({ text: guide }) => {
     test.each(SEMANTIC_ACTIONS)('names %s', (action) => {
       expect(guide).toMatch(new RegExp(`\\b${action}\\b`));
     });

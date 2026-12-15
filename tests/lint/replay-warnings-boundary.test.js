@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { CODES } = require('../../src/scenario/replayability');
 const { SUBSCENARIO_CODES } = require('../../src/scenario/subscenario-checks');
+const { guideSources } = require('../helpers/guide-sources');
 
 const SRC = path.join(__dirname, '..', '..', 'src');
 const cliSrc = fs.readFileSync(path.join(SRC, 'cli.js'), 'utf8');
@@ -29,16 +30,14 @@ describe('replay warnings boundary', () => {
 // Guides (#255): reasoning is pulled, so the guides are where an agent learns
 // what a finding means. Execute must replay literally -- an agent that
 // substitutes its own reading of "intent" makes replay nondeterministic.
-const CONTENT = path.join(SRC, 'guide', 'content');
-const read = (name) => fs.readFileSync(path.join(CONTENT, name), 'utf8');
 const lineNaming = (text, code) => text.split('\n').filter((l) => l.includes(code));
 
 describe('replay warnings in guides', () => {
-  const executeGuides = ['execute.aware.md', 'execute.agnostic.md'];
-  const allGuides = [...executeGuides, 'generate.aware.md', 'generate.agnostic.md'];
+  const executeGuides = guideSources('execute');
+  const allGuides = [...executeGuides, ...guideSources('generate')];
 
-  test.each(executeGuides)('%s replays an implicit-launch warning literally', (file) => {
-    const lines = lineNaming(read(file), 'launch_cold_implicit');
+  test.each(executeGuides)('$name replays an implicit-launch warning literally', ({ text }) => {
+    const lines = lineNaming(text, 'launch_cold_implicit');
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) {
       expect(line).toContain('state_context');
@@ -47,10 +46,10 @@ describe('replay warnings in guides', () => {
     }
   });
 
-  test.each(allGuides.flatMap((f) => Object.keys(CODES).map((c) => [f, c])))(
+  test.each(allGuides.flatMap((g) => Object.keys(CODES).map((c) => [g.name, c, g.text])))(
     '%s names the code %s',
-    (file, code) => {
-      expect(read(file)).toContain(code);
+    (_name, code, text) => {
+      expect(text).toContain(code);
     }
   );
 });

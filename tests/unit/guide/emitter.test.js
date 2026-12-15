@@ -7,6 +7,7 @@ const path = require('path');
 const { emitGuide, emitSchema, emitBootstrap, guideSourceFiles } = require('../../../src/guide/emitter');
 const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
 const { EXIT } = require('../../../src/output/envelope');
+const { guideSources } = require('../../helpers/guide-sources');
 
 const TOPICS = ['generate', 'execute', 'setup'];
 const MODES = ['platform-aware', 'platform-agnostic'];
@@ -14,9 +15,9 @@ const MODES = ['platform-aware', 'platform-agnostic'];
 describe('guide/emitter', () => {
   describe('emitGuide', () => {
     for (const topic of TOPICS) {
-      for (const mode of MODES) {
-        it(`returns non-empty markdown for ${topic} (${mode})`, () => {
-          const out = emitGuide(topic, { mode });
+      for (const { name, emit } of guideSources(topic)) {
+        it(`returns non-empty markdown for ${topic} (${name})`, () => {
+          const out = emit();
           expect(typeof out).toBe('string');
           expect(out.trim().length).toBeGreaterThan(0);
           expect(out).toContain('glight');
@@ -31,25 +32,29 @@ describe('guide/emitter', () => {
 
     it('contains no placeholder tokens', () => {
       for (const topic of TOPICS) {
-        for (const mode of MODES) {
-          expect(emitGuide(topic, { mode })).not.toContain('{{');
+        for (const { emit } of guideSources(topic)) {
+          expect(emit()).not.toContain('{{');
         }
       }
     });
 
     it('every topic is now fully ported — no "later slice" stub remains', () => {
       for (const topic of TOPICS) {
-        for (const mode of MODES) {
-          expect(emitGuide(topic, { mode }).toLowerCase()).not.toContain('later slice');
+        for (const { emit } of guideSources(topic)) {
+          expect(emit().toLowerCase()).not.toContain('later slice');
         }
       }
     });
 
-    it('agnostic guides mention every semantic action', () => {
+    it('every non-aware guide source mentions every semantic action', () => {
       for (const topic of TOPICS) {
-        const out = emitGuide(topic, { mode: 'platform-agnostic' });
-        for (const act of SEMANTIC_ACTIONS) {
-          expect(out).toContain(act);
+        const sources = guideSources(topic).filter((s) => s.variant !== 'aware');
+        expect(sources).toHaveLength(1);
+        for (const { emit } of sources) {
+          const out = emit();
+          for (const act of SEMANTIC_ACTIONS) {
+            expect(out).toContain(act);
+          }
         }
       }
     });
