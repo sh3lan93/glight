@@ -212,6 +212,7 @@ describe('cli smoke (integration)', () => {
       'previous_host_files',
       'previous_gitignore',
       'previous_env_vars',
+      'stale_config_keys',
     ]);
     expect(env.hint).toMatch(/glight init --agent <host>/);
   });
@@ -243,9 +244,25 @@ describe('cli smoke (integration)', () => {
         previous_host_files: 'warn',
         previous_gitignore: 'pass',
         previous_env_vars: 'warn',
+        stale_config_keys: 'pass',
       });
       expect(env.hint).toContain(skill);
       expect(env.hint).toContain('MAUTO_TIMEOUT_SCALE (now GLIGHT_TIMEOUT_SCALE)');
+    });
+
+    // #552: a 2.x config that still has `mode` warns, and the verb stays ok.
+    test('a config that still has mode: ok, exit 0, and the hint names the unset command', () => {
+      fs.mkdirSync(path.join(workspace, '.git'));
+      fs.mkdirSync(path.join(workspace, '.glight'));
+      fs.writeFileSync(path.join(workspace, '.glight', 'config.json'), '{"mode":"platform-aware"}\n');
+
+      const r = runCli(['doctor'], { cwd: workspace, env: cleanEnv() });
+
+      expect(r.status).toBe(0);
+      const env = JSON.parse(r.stdout);
+      expect(env.ok).toBe(true);
+      expect(statuses(env).stale_config_keys).toBe('warn');
+      expect(env.hint).toContain('glight config unset mode');
     });
 
     test('in a 1.x workspace: ok, exit 0, and the hint names migrate', () => {

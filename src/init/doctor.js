@@ -7,6 +7,8 @@
 //     `initialised`, `hosts`, `stale`;
 //   - what a 1.x install left behind (#489): `checks`, from
 //     src/migrate/leftovers.js. A leftover is a `warn`, never a failure.
+//     The last check, `stale_config_keys` (#552), warns about config keys
+//     this release no longer reads (src/config/stale-keys.js).
 //
 // It reads and never writes. The inspection is honest: an unexpected fs error
 // (EACCES, ...) propagates to the caller's envelope boundary to classify, it
@@ -14,7 +16,9 @@
 
 const { HOSTS } = require('./host-plan');
 const { initCommands } = require('./stale-notice');
-const { previousLeftoverChecks, canMigrate } = require('../migrate/leftovers');
+const { previousLeftoverChecks, canMigrate, pass, warn } = require('../migrate/leftovers');
+const manager = require('../config/manager');
+const { staleConfigKeys } = require('../config/stale-keys');
 
 const sentence = (text) => (text.endsWith('.') ? text : `${text}.`);
 
@@ -27,6 +31,28 @@ function hostHint({ stale, installed, migrateFirst }) {
   return null;
 }
 
+// The workspace config's stale keys as one check. No config is nothing to
+// check. A config.json that is not JSON is left to the verbs that read it:
+// doctor did not read the config before #552, and still never fails on it.
+function staleConfigCheck(projectRoot) {
+  const name = 'stale_config_keys';
+  let cfg;
+  try {
+    cfg = manager.load(projectRoot);
+  } catch (err) {
+    if (!(err instanceof SyntaxError)) throw err;
+    return pass(name, 'config.json is not valid JSON; stale keys not checked');
+  }
+  const stale = staleConfigKeys(cfg);
+  if (stale.length === 0) return pass(name, 'no config key this version no longer reads');
+  return warn(
+    name,
+    `config.json has key(s) this version no longer reads and ignores: ${stale.map((s) => s.key).join(', ')}`,
+    stale.map((s) => s.key),
+    `run ${stale.map((s) => s.fix).join(' and ')}`
+  );
+}
+
 // Returns { data, hint } for the `glight doctor` envelope. `workspace` is the
 // discovery result for where the user stands, when the caller has one: in a
 // 1.x project discovery adopts no root, so the project inspected is the
@@ -37,7 +63,7 @@ function doctorReport({ projectRoot, inspect, env = process.env, workspace = nul
 
   const installed = inspect(root).filter((h) => h.installed);
   const stale = installed.filter((h) => h.stale).map((h) => h.agent);
-  const checks = previousLeftoverChecks(root, { env, workspace, fs, getuid });
+  const checks = [...previousLeftoverChecks(root, { env, workspace, fs, getuid }), staleConfigCheck(root)];
   const data = {
     initialised: installed.length > 0,
     hosts: installed.map(({ agent, stale: s, files, mcp }) => ({ agent, stale: s, files, mcp })),

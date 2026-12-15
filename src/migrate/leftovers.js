@@ -155,4 +155,6 @@ function previousLeftoverChecks(projectRoot, { env = process.env, workspace = nu
   ];
 }
 
-module.exports = { previousLeftoverChecks, canMigrate };
+// `pass` and `warn` are the check builders, shared with doctor's own
+// stale-config check (src/init/doctor.js) so every check has one shape.
+module.exports = { previousLeftoverChecks, canMigrate, pass, warn };

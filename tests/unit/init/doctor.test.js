@@ -134,7 +134,7 @@ describe('doctorReport: 1.x leftovers (#489)', () => {
   const { findWorkspaceRoot } = require('../../../src/workspace/discover');
   const { snapshot } = require('../../helpers/safe-fs-fixture');
 
-  const CHECKS = ['previous_workspace', 'previous_host_files', 'previous_gitignore', 'previous_env_vars'];
+  const CHECKS = ['previous_workspace', 'previous_host_files', 'previous_gitignore', 'previous_env_vars', 'stale_config_keys'];
   const MAUTO_ENTRY = { command: 'mauto', args: ['mcp'] };
 
   function write(root, rel, content) {
@@ -150,7 +150,7 @@ describe('doctorReport: 1.x leftovers (#489)', () => {
     const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-doctor-')));
     const root = path.join(base, 'project');
     fs.mkdirSync(path.join(root, '.git'), { recursive: true });
-    if (workspace) write(root, `${workspace}/config.json`, '{"mode":"platform-aware"}\n');
+    if (workspace) write(root, `${workspace}/config.json`, '{"platform":"android"}\n');
     return root;
   }
 
@@ -390,5 +390,65 @@ describe('handleDoctor (#489)', () => {
     const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-doctor-'));
     const { envelope } = handleDoctor({ projectRoot, env: {} });
     expect(envelope.data.checks.every((c) => c.status === 'pass')).toBe(true);
+  });
+});
+
+// #552: a config key an earlier release wrote and 3.0 no longer reads is a
+// warning, never a failure: the key is ignored at runtime.
+describe('doctorReport: stale config keys (#552)', () => {
+  const { handleDoctor } = require('../../../src/cli');
+  const { findWorkspaceRoot } = require('../../../src/workspace/discover');
+
+  function project(config) {
+    const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-doctor-')));
+    const root = path.join(base, 'project');
+    fs.mkdirSync(path.join(root, '.git'), { recursive: true });
+    fs.mkdirSync(path.join(root, '.glight'), { recursive: true });
+    if (config != null) fs.writeFileSync(path.join(root, '.glight', 'config.json'), config);
+    return root;
+  }
+  const doctor = (root) => handleDoctor({ projectRoot: root, workspace: findWorkspaceRoot(root), env: {} });
+  const staleCheck = (envelope) => envelope.data.checks.find((c) => c.name === 'stale_config_keys');
+
+  test('a config that still has `mode` warns, names the unset command, and the verb stays ok', () => {
+    const { envelope, exitKind } = doctor(project('{"mode":"platform-aware","platform":"android"}\n'));
+
+    expect(exitKind).toBe('ok');
+    expect(envelope.ok).toBe(true);
+    const c = staleCheck(envelope);
+    expect(c).toEqual({
+      name: 'stale_config_keys',
+      status: 'warn',
+      message: expect.stringContaining('mode'),
+      found: ['mode'],
+      fix: expect.stringContaining('`glight config unset mode`'),
+    });
+    expect(envelope.hint).toContain('glight config unset mode');
+    // Only this check warns.
+    expect(envelope.data.checks.filter((x) => x.status === 'warn').map((x) => x.name)).toEqual(['stale_config_keys']);
+  });
+
+  test('a config without `mode` passes, with nothing found and no fix', () => {
+    const { envelope } = doctor(project('{"platform":"android"}\n'));
+    expect(staleCheck(envelope)).toEqual({
+      name: 'stale_config_keys',
+      status: 'pass',
+      message: expect.any(String),
+      found: [],
+      fix: null,
+    });
+  });
+
+  test('no config file at all passes', () => {
+    const { envelope } = doctor(project(null));
+    expect(staleCheck(envelope).status).toBe('pass');
+  });
+
+  test('a config that is not valid JSON does not fail doctor; the check passes unchecked', () => {
+    const { envelope, exitKind } = doctor(project('{ not json'));
+    expect(exitKind).toBe('ok');
+    const c = staleCheck(envelope);
+    expect(c.status).toBe('pass');
+    expect(c.message).toMatch(/not checked/);
   });
 });
