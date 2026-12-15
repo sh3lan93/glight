@@ -28,8 +28,10 @@ To run a verb without a global install, use `npx glight-cli <verb>`. For source 
 
 ```bash
 cd /path/to/your/mobile-app
-glight init --agent claude      # or: cursor | gemini | copilot | agents | all
+glight init                     # detects your agent; or: --agent claude | cursor | gemini | copilot | agents | all
 ```
+
+With no `--agent`, `init` installs for every agent it detects: from the project's files (such as `CLAUDE.md` or `.cursor/`), and from the agent running the command. If it finds none, it fails and its hint gives the `--agent` command to run.
 
 `init` installs native Agent Skills into your host's skills directory and writes the agent command files + MCP server entry (`.claude/commands/` + `.mcp.json` for Claude Code; `.cursor/` for Cursor).
 
