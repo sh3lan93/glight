@@ -117,13 +117,12 @@ describe('buildExecutor (#275)', () => {
       device_id: null,
       scenario_path: null,
       scenario_sha256: null,
-      mode: 'platform-agnostic',
     });
   });
 
-  test('no mode and no engine in config: platform-aware and the default engine', () => {
-    const e = buildExecutor({ kind: 'agent', projectRoot: root({}), env: noEnv });
-    expect(e.mode).toBe('platform-aware');
+  test('a config still carrying a mode: no mode in the executor, and the default engine (#550)', () => {
+    const e = buildExecutor({ kind: 'agent', projectRoot: root({ mode: 'platform-aware' }), env: noEnv });
+    expect(e).not.toHaveProperty('mode');
     expect(e.engine).toBe('mobilecli');
   });
 

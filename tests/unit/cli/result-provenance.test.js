@@ -141,8 +141,9 @@ describe('result finalize --scenario and incomplete (#275)', () => {
     expect(f.exitKind).toBe('ok');
     expect(f.envelope.data.executor).toMatchObject({
       kind: 'agent', mauto_version: version, platform: null, device_id: null,
-      scenario_path: null, scenario_sha256: null, mode: 'platform-aware',
+      scenario_path: null, scenario_sha256: null,
     });
+    expect(f.envelope.data.executor).not.toHaveProperty('mode');
   });
 
   test('a matching --scenario hashes the file into the executor', () => {
