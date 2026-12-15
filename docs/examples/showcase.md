@@ -1,6 +1,6 @@
 ---
 title: "Showcase App: Reel Tracker"
-description: "Reel Tracker, a Compose Multiplatform movie app in the repo: 16 platform-agnostic scenarios, some built from shared subscenarios, replayed on Android and iOS, plus a clone-to-recording walkthrough."
+description: "Reel Tracker, a Compose Multiplatform movie app in the repo: 16 platform-agnostic scenarios replayed on Android and iOS, plus a clone-to-recording walkthrough."
 ---
 
 # Showcase App: Reel Tracker

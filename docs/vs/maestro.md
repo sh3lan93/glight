@@ -1,5 +1,5 @@
 ---
-title: "Maestro alternative: Greenlight for agent-authored mobile tests"
+title: "Maestro alternative for agent-written tests"
 description: "Compare Greenlight and Maestro honestly: Maestro's mature YAML tooling versus agent-authored JSON, semantic cross-platform actions, and agent-free CI replay."
 ---
 

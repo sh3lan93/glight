@@ -1,5 +1,5 @@
 ---
-title: "React Native test automation: the Notesnook case study"
+title: "React Native test automation with Greenlight"
 description: "React Native test automation on a real app: 11 Greenlight scenarios against Notesnook's WebView editor, 55 of 55 runs on the default engine, zero flakes."
 ---
 

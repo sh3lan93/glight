@@ -1,6 +1,6 @@
 ---
-title: "Benchmark: what it costs an agent to write a mobile test"
-description: "Measured cost, tokens and time for an AI agent to author a mobile test with Greenlight, head-to-heads against raw mobile-mcp and Maestro MCP, and the measured time from npm install to the first passing test."
+title: "Benchmark: agent cost to write a mobile test"
+description: "Measured cost, tokens and time for an AI agent to write a mobile test with Greenlight, vs raw mobile-mcp and Maestro MCP, plus time from install to first pass."
 ---
 
 # Benchmark: what it costs an agent to write a mobile test

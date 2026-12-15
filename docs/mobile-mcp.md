@@ -1,5 +1,5 @@
 ---
-title: "Mobile MCP server: how Greenlight exposes mobile QA to agents"
+title: "Mobile MCP server: QA prompts for agents"
 description: "A mobile MCP server can expose workflows, not raw taps. See how glight mcp serves generate, execute, and setup prompts, and why the device stays behind the CLI."
 ---
 

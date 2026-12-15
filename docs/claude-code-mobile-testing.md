@@ -1,5 +1,5 @@
 ---
-title: "Claude Code mobile testing: install Greenlight and run a test"
+title: "Claude Code mobile testing with Greenlight"
 description: "Claude Code mobile testing with Greenlight: install the CLI, add Agent Skills and MCP, generate a scenario, and replay it on a device with no test code."
 ---
 

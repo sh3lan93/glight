@@ -125,6 +125,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `dismiss_keyboard`, `grant_permission`, `deny_permission` and
   `clear_text` for every project. Installed host files keep the old line
   until you re-run `glight init`.
+- **Docs pages fit in search results**
+  ([#566](https://github.com/sh3lan93/glight/issues/566)). Every page's
+  `<title>` is now 60 characters or less and every meta description 160 or
+  less, so search results no longer cut them off; the page headings are
+  unchanged. The structured-data author on every page is now
+  "Greenlight contributors". A new guard,
+  `tests/lint/docs-seo-limits.test.js`, computes each page's title and
+  description the way the site build does and fails when one goes over.
 
 ---
 

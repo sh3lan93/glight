@@ -1,6 +1,6 @@
 ---
 title: "Upgrade to 2.0"
-description: "Move a mobile-automator 1.x project to Greenlight 2.0 in three steps: install glight-cli, run glight migrate in each project, and rename your environment variables."
+description: "Move a mobile-automator 1.x project to Greenlight 2.0 in three steps: install glight-cli, run glight migrate in each project, and rename environment variables."
 ---
 
 # Upgrade to 2.0
