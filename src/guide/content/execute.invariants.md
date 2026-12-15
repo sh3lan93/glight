@@ -1,6 +1,6 @@
 - Follow the scenario **exactly as written** — no improvisation, no skipped steps. If something unexpected happens, report it; do not work around it.
 - Start with `glight run <scenario>`: it replays the scenario unattended and exits `incomplete` when something needs an agent's judgment, which you then finish with the one-shot verbs.
-- Drive the device **only** through `glight` verbs; never assume resource-ids or OS-specific element IDs (use the semantic actions in platform-agnostic projects).
+- Drive the device **only** through `glight` verbs; never assume resource-ids or OS-specific element IDs; use the semantic actions (`press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text`) for OS gestures.
 - Every assertion is backed by a screenshot recorded with `glight result add-step --screenshot`; record its verdict with `glight result add-assertion` and any observations with `--observation <type>:<message>`.
 - If this workspace has memory, read it first with `glight memory show`; save durable app facts and user corrections with `glight memory add`.
 - Export `GLIGHT_RUN_ID` before the first verb of a run, and pass the same identifier to every `glight result` verb. Verb events are correlated by that value; without it the run has no trace and its recorded duration is your own estimate rather than a measurement.

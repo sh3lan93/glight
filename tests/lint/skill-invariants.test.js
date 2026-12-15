@@ -48,3 +48,29 @@ describe('skill invariants snippets', () => {
     });
   }
 });
+
+// #549: one execute guide for every project, so the execute invariants no
+// longer make the semantic actions conditional on a mode, and the skill that
+// inlines them carries the unconditional wording.
+describe('execute invariants name no mode', () => {
+  const { renderSkill } = require('../../src/init/skill-renderer');
+  const { SEMANTIC_ACTIONS } = require('../../src/device/semantic-press');
+  const body = fs.readFileSync(path.join(CONTENT_DIR, 'execute.invariants.md'), 'utf8');
+  const line = body.split('\n').find((l) => l.includes('semantic actions'));
+
+  it('carries no mode wording', () => {
+    expect(body).not.toMatch(/platform-(agnostic|aware)/);
+  });
+
+  it('tells the agent to use every semantic action, unconditionally', () => {
+    expect(line).toBeDefined();
+    for (const action of SEMANTIC_ACTIONS) expect(line).toContain(`\`${action}\``);
+    expect(line).not.toMatch(/\bin [a-z-]+ projects\b/);
+  });
+
+  it('is what the rendered execute skill inlines', () => {
+    const skill = renderSkill('execute').content;
+    expect(skill).toContain(line);
+    expect(skill).not.toMatch(/platform-(agnostic|aware)/);
+  });
+});

@@ -66,6 +66,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   conditional example uses `orientation`, which `glight run` decides. The
   scenario example no longer carries a root `mode` key, and the guide never
   builds the app.
+- **One execute guide**
+  ([#549](https://github.com/sh3lan93/glight/issues/549), part of
+  [#546](https://github.com/sh3lan93/glight/issues/546)). `glight guide
+  execute` emits the same guide in every mode, built from the former
+  platform-agnostic guide. It takes in the platform-aware guide's checks,
+  written with no OS names: the project context also names the framework,
+  platform details, architecture, build system, app identifier and
+  environments; pre-flight compares the device, OS version and environment
+  the scenario was recorded on with the current ones (listing each
+  difference under "State context" in the run summary) and verifies state
+  preconditions such as no network or dark mode; and a new last section
+  shows an example summary. Execution never builds: with no installed app,
+  the agent asks you to install it. The build-and-install fallback and the
+  uninstall step that used the configured package are gone.
+- **The execute skill always uses the semantic actions.** The execute
+  invariants, inlined into the skills `glight init` installs, no longer say
+  "in platform-agnostic projects"; they name `press_back`,
+  `dismiss_keyboard`, `grant_permission`, `deny_permission` and
+  `clear_text` for every project. Installed host files keep the old line
+  until you re-run `glight init`.
 
 ---
 
