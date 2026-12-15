@@ -5,7 +5,6 @@
   "description": "Creates a note so the list shows its sort control, switches the sort to Title and checks the sheet marks Title as selected, then switches back to Date edited so later runs start from the default. Moves the note to trash at the end.",
   "platform": "cross-platform",
   "app_package": "com.streetwriters.notesnook",
-  "mode": "platform-agnostic",
   "metadata": {
     "app_version": "3.4.18",
     "environment": "production"

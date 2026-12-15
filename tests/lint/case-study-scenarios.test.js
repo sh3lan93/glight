@@ -11,8 +11,9 @@
 //   1. at least one scenario exists, so the per-file rules are not vacuous;
 //   2. every scenario passes `glight validate --strict`, through the same
 //      loader (`src/scenario/load.js`) the CLI and `glight run` use;
-//   3. every scenario is schema 2.1 and platform-agnostic, and uses only
-//      mechanical assertion types, so `glight run` never ends `incomplete`;
+//   3. every scenario is schema 2.1 and uses only mechanical assertion
+//      types, so `glight run` never ends `incomplete` (that no scenario has a
+//      root `mode` key is scenario-no-mode.test.js);
 //   4. no scenario names an OS element id anywhere in its text;
 //   5. every scenario launches APP_PACKAGE, read from app.env (the one source
 //      the workflow, fetch-apk.sh and the README share);
@@ -63,11 +64,8 @@ for (const file of scenarioFiles) describe(file, () => {
     expect(failure && failure.envelope).toBeUndefined();
   });
 
-  test('is schema 2.1 and platform-agnostic', () => {
-    expect({ $schema_version: scenario.$schema_version, mode: scenario.mode }).toEqual({
-      $schema_version: '2.1',
-      mode: 'platform-agnostic',
-    });
+  test('is schema 2.1', () => {
+    expect(scenario.$schema_version).toBe('2.1');
   });
 
   test('uses only mechanical assertion types (glight run never ends incomplete)', () => {

@@ -5,7 +5,6 @@
   "description": "Launches Reel Tracker, resets app data through the reset_app_data subscenario, opens Filters and picks 9+, 1931 and Animation, a combination no film has ever matched, checks the no-match message and the active filters, then clears the filters and checks the full list is back. Needs a configured TMDB key (showcase-app/tmdb.properties): without one the app shows the add-your-key screen and no filter call runs.",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
-  "mode": "platform-agnostic",
   "metadata": {
     "app_version": "debug",
     "environment": "local"

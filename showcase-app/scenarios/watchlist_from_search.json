@@ -5,7 +5,6 @@
   "description": "Resets app data, then adds Spirited Away to the watchlist through the nested add_to_watchlist subscenario (which searches through open_film_from_search) and keeps the title its details screen showed. Opens Watchlist and checks it lists one film with that same title, opens the film, removes it, and checks the watchlist is empty again. Leaves the watchlist empty. Needs a configured TMDB key (showcase-app/tmdb.properties).",
   "platform": "cross-platform",
   "app_package": "io.github.sh3lan93.mobileautomator.showcase",
-  "mode": "platform-agnostic",
   "metadata": { "app_version": "debug", "environment": "local" },
   "tags": ["showcase", "watchlist", "search", "subscenarios"],
   "variables": {

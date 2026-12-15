@@ -5,7 +5,6 @@
   "description": "Creates a note with a body and the title \"CS Create Note\", checks it is listed on the home, then moves it to trash so the list is left as it was.",
   "platform": "cross-platform",
   "app_package": "com.streetwriters.notesnook",
-  "mode": "platform-agnostic",
   "metadata": {
     "app_version": "3.4.18",
     "environment": "production"
