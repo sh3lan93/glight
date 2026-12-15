@@ -45,7 +45,7 @@ When the agnostic schema gains a new semantic action that differs by OS:
    `src/schemas/scenario_schema.json`, to `ACTION_METHOD` in
    `src/device/semantic-press/index.js` (with the method on both resolvers) and
    to `src/device/action-catalog.js`.
-3. Name it in the agnostic generate and execute guides
-   (`src/guide/content/generate.agnostic.md`, `execute.agnostic.md`).
+3. Name it in the generate guide and the agnostic execute guide
+   (`src/guide/content/generate.md`, `execute.agnostic.md`).
 4. `tests/lint/semantic-actions.test.js` and
    `tests/lint/action-coverage.test.js` fail until steps 2 and 3 agree.
