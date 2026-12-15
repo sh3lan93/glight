@@ -342,6 +342,22 @@ describe('scaffold refuses a symlinked workspace path (#347)', () => {
     expect(fs.readdirSync(outside)).toEqual([]);
   });
 
+  it('a config.json symlinked to a valid outside config is refused and the target is unchanged', () => {
+    const { root, ws, outside } = project();
+    const target = path.join(outside, 'config.json');
+    fs.writeFileSync(target, JSON.stringify({ project_name: CANARY }));
+    fs.mkdirSync(ws);
+    fs.symlinkSync(target, path.join(ws, 'config.json'));
+    const before = snapshot(outside);
+
+    const err = scaffoldError(root);
+
+    expect(err).toBeInstanceOf(UnsafePathError);
+    expect(err.reason).toBe('symlink');
+    expect(err.path).toBe(path.join(ws, 'config.json'));
+    expect(snapshot(outside)).toEqual(before);
+  });
+
   it('a fresh scaffold still reports the same created list', () => {
     const { root, ws } = project();
 

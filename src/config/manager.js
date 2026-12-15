@@ -28,6 +28,15 @@ function load(projectRoot) {
   return normalizeConfig(JSON.parse(raw));
 }
 
+// Throws what load() throws, and returns nothing: UnsafePathError for a
+// config.json that is a symlink or sits under one (#345, #347), SyntaxError for
+// one that is not JSON. For a caller that must refuse such a config without
+// using its values (setup on an existing workspace, src/setup/scaffold.js). An
+// absent config passes.
+function assertReadable(projectRoot) {
+  load(projectRoot);
+}
+
 // Dotted-path lookup. Missing path -> undefined.
 function get(projectRoot, key) {
   const cfg = load(projectRoot);
@@ -56,4 +65,4 @@ function unset(projectRoot, key) {
   return true;
 }
 
-module.exports = { load, get, set, unset, configPath };
+module.exports = { load, assertReadable, get, set, unset, configPath };

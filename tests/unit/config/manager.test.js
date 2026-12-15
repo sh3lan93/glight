@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const manager = require('../../../src/config/manager');
-const { load, get, set, unset } = manager;
+const { load, assertReadable, get, set, unset } = manager;
 
 function tmpRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-cfg-'));
@@ -187,6 +187,11 @@ describe('config/manager refuses a symlinked config.json (#345)', () => {
     expect(() => load(root)).toThrow(UnsafePathError);
   });
 
+  it('assertReadable throws UnsafePathError too', () => {
+    const { root } = planted();
+    expect(() => assertReadable(root)).toThrow(UnsafePathError);
+  });
+
   it('set throws and leaves the outside file byte-identical', () => {
     const { root, outside } = planted();
     const before = fs.readFileSync(outside, 'utf8');
@@ -228,5 +233,24 @@ describe('config/manager refuses a symlinked config.json (#345)', () => {
       set(root, 'mode', 'platform-aware');
       expect(() => get(root, '__proto__')).toThrow(ForbiddenSegmentError);
     });
+  });
+});
+
+describe('config/manager assertReadable', () => {
+  it('passes, returning nothing, for an absent config', () => {
+    expect(assertReadable(tmpRoot())).toBeUndefined();
+  });
+
+  it('passes, returning nothing, for a readable config', () => {
+    const root = tmpRoot();
+    set(root, 'project_name', 'App');
+    expect(assertReadable(root)).toBeUndefined();
+  });
+
+  it('throws SyntaxError for a config.json that is not JSON', () => {
+    const root = tmpRoot();
+    fs.mkdirSync(path.join(root, '.glight'));
+    fs.writeFileSync(configPath(root), '{ not json');
+    expect(() => assertReadable(root)).toThrow(SyntaxError);
   });
 });

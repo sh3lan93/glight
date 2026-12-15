@@ -114,12 +114,12 @@ function scaffold(projectRoot) {
   }
 
   // lstat, not existsSync: a symlinked config.json, dangling or not, counts as
-  // present, and the load below refuses it (UnsafePathError) rather than the
-  // skeleton write replacing it unseen. The same load fails setup on a
-  // config.json that is not JSON, as it did before 3.0.
+  // present, and assertReadable refuses it (UnsafePathError) rather than the
+  // skeleton write replacing it unseen. It also fails setup on a config.json
+  // that is not JSON, as setup did before 3.0.
   const cfgPath = manager.configPath(projectRoot);
   if (present(cfgPath)) {
-    manager.load(projectRoot);
+    manager.assertReadable(projectRoot);
     return { created, upgraded, configWritten: false };
   }
   // Fresh skeleton — single source of truth for the day-one config shape.
