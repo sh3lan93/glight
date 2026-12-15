@@ -61,6 +61,17 @@ describe('guide/placeholders', () => {
       .toBe('com.x.ios');
   });
 
+  // #547: setup discovery persists the detected framework; guides read it back.
+  it('framework renders the configured value, or names its key when unset', () => {
+    const root = tmpProject({ framework: 'compose-multiplatform' });
+    expect(interpolate('{{framework}}', { projectRoot: root, mode: 'platform-agnostic' }))
+      .toBe('compose-multiplatform');
+
+    const unset = tmpProject({});
+    expect(interpolate('{{framework}}', { projectRoot: unset, mode: 'platform-agnostic' }))
+      .toBe('not configured — glight config set framework');
+  });
+
   it('reads nested app.* / knowledge.* config shape (setup.toml shape)', () => {
     const root = tmpProject({
       mode: 'platform-aware',
@@ -69,14 +80,6 @@ describe('guide/placeholders', () => {
     });
     expect(interpolate('{{project_name}}', { projectRoot: root, mode: 'platform-aware' })).toBe('NestedName');
     expect(interpolate('{{app_package}}', { projectRoot: root, mode: 'platform-aware' })).toBe('com.nested.app');
-  });
-
-  // #548: the generate guide's Project Context names the framework.
-  it('resolves {{framework}} from the top-level framework key', () => {
-    const root = tmpProject({ framework: 'react-native' });
-    expect(interpolate('{{framework}}', { projectRoot: root, mode: 'platform-agnostic' })).toBe('react-native');
-    const unset = tmpProject({});
-    expect(interpolate('{{framework}}', { projectRoot: unset, mode: 'platform-agnostic' })).toBe('not configured — glight config set framework');
   });
 
   it('uses the fallback for missing keys and leaves no {{ token behind', () => {

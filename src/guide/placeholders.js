@@ -57,13 +57,14 @@ function fallbackFor(spec) {
 //                  (used by automation_extras / additional_resources, which in
 //                  the original prose are inline tails like ", plus adb").
 const PLACEHOLDER_KEYS = {
-  // ---- read by generate.md, emitted in every mode, and by the variant
-  // guides that remain until #547 / #549 ----
+  // ---- read by generate.md and setup.md, emitted in every mode, and by the
+  // execute variants that remain until #549 ----
   project_name: { keys: ['project_name', 'knowledge.project_name'] },
   loading_indicators: { keys: ['loading_indicators', 'knowledge.loading_indicators'] },
   protected_directories: {
     keys: ['protected_directories', 'knowledge.protected_directories'],
   },
+  framework: { keys: ['framework'] },
   // `optional: true` -> renders as nothing when unset (see FALLBACK above).
   additional_resources: {
     keys: ['additional_resources', 'knowledge.additional_resources'],
@@ -76,8 +77,6 @@ const PLACEHOLDER_KEYS = {
   },
   // The Project Context block (#548), ported from the aware "Tech Stack &
   // Environment" block without build command or automation extras.
-  // `framework` is top-level only: no nested knowledge.* shape ever carried it.
-  framework: { keys: ['framework'] },
   app_package: { keys: ['android_package', 'app.android_package', 'ios_bundle_id', 'app.ios_bundle_id'] },
   architecture: { keys: ['architecture', 'knowledge.architecture'] },
   platform_details: { keys: ['platform_details', 'knowledge.platform_details', 'platform'] },

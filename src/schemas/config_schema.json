@@ -30,10 +30,7 @@
     },
     "project_name": { "$ref": "#/definitions/nullableString" },
     "platform": { "type": "string", "description": "Detected platform (platform-aware mode)." },
-    "framework": {
-      "type": "string",
-      "description": "The framework the app is built with, named in the generate guide's Project Context. A free string, for example flutter, react-native, compose-multiplatform, kotlin-multiplatform or native."
-    },
+    "framework": { "type": "string", "description": "The framework the app is built with, written by setup discovery (`glight guide setup`). A free string: the guide suggests flutter, react-native, compose-multiplatform, kotlin-multiplatform and native (one value for native Gradle and native Xcode apps); any other framework is stored as the user names it." },
     "platform_details": { "type": "string" },
     "build_system": { "type": "string" },
     "build_command": { "type": "string" },
