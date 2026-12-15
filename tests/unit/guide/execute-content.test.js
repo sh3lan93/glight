@@ -142,7 +142,7 @@ describe('guide emitter — real execute content', () => {
       '- **Platform details:** {{platform_details}}',
       '- **Architecture:** {{architecture}}',
       '- **Build system:** {{build_system}}',
-      '- **App identifier:** {{app_package}}',
+      "- **App identifier:** {{app_package}} (the first one set in `.glight/config.json`; a cross-platform app has two — `android_package` / `ios_bundle_id` — so always use the one for the connected device's platform)",
       '- **Environments:** {{environments}}',
     ]) {
       expect(ctx.split('\n')).toContain(line);
@@ -198,6 +198,19 @@ describe('guide emitter — real execute content', () => {
     expect(withCfg).toContain('- **Framework:** flutter');
     expect(withCfg).toContain('- **App identifier:** com.acme.payments');
     expect(withCfg).not.toContain('{{');
+  });
+
+  // Review round 1 on #561: with both ids set, {{app_package}} resolves to the
+  // first key only, so the line must not present it as the id for every run.
+  it('tells the agent to pick the app identifier for the connected device when both are set', () => {
+    const root = tmpProject({
+      android_package: 'com.acme.payments',
+      ios_bundle_id: 'com.acme.payments.ios',
+    });
+    const withCfg = emitGuide('execute', { mode: 'platform-agnostic', projectRoot: root });
+    const line = withCfg.split('\n').find((l) => l.startsWith('- **App identifier:**'));
+    expect(line).toContain('`android_package` / `ios_bundle_id`');
+    expect(line).toMatch(/connected device's platform/);
   });
 
   it('names the key to set when the framework is unset', () => {

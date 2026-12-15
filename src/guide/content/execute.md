@@ -51,7 +51,7 @@ Record each observation with `glight result add-step --observation <type>:<messa
 - **Platform details:** {{platform_details}}
 - **Architecture:** {{architecture}}
 - **Build system:** {{build_system}}
-- **App identifier:** {{app_package}}
+- **App identifier:** {{app_package}} (the first one set in `.glight/config.json`; a cross-platform app has two — `android_package` / `ios_bundle_id` — so always use the one for the connected device's platform)
 - **Environments:** {{environments}}
 
 ## Execution Workflow
