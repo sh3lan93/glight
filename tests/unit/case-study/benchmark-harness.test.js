@@ -157,10 +157,10 @@ describe('prepareProject', () => {
   test('runs init, setup and devices use in order in the project, timing each', () => {
     const f = fake();
     const env = { PATH: '/x' };
-    const res = harness.prepareProject({ cwd: '/p', env, glightDevice: 'Pixel_9' }, f.run);
+    const res = harness.prepareProject({ cwd: '/p', env, glightDevice: 'Pixel_9', glightVersion: '3.0.0' }, f.run);
     expect(f.calls.map((c) => [c.cmd, ...c.args])).toEqual([
       ['glight', 'init', '--agent', 'claude'],
-      ['glight', 'setup', '--mode', 'agnostic'],
+      ['glight', 'setup'],
       ['glight', 'devices', 'use', 'Pixel_9'],
     ]);
     for (const c of f.calls) expect(c.opts).toEqual({ cwd: '/p', env });
@@ -169,13 +169,32 @@ describe('prepareProject', () => {
 
   test('stops at the first step that exits non-zero, naming it and its output', () => {
     const f = fake(1);
-    const res = harness.prepareProject({ cwd: '/p', env: {}, glightDevice: 'd' }, f.run);
+    const res = harness.prepareProject({ cwd: '/p', env: {}, glightDevice: 'd', glightVersion: '2.0.1' }, f.run);
     expect(f.calls).toHaveLength(2);
     expect(res).toEqual({
       timings: { init: 1.25, setup: 2.5, devices_use: null },
       failed: { args: ['setup', '--mode', 'agnostic'], status: 2, output: 'out err' },
     });
   });
+
+  // #552: 3.0 removed `setup --mode`; a recorded 2.x run is replayed on 2.x,
+  // which still takes it.
+  const setupOf = (glightVersion) => {
+    const f = fake();
+    harness.prepareProject({ cwd: '/p', env: {}, glightDevice: 'd', glightVersion }, f.run);
+    return f.calls[1].args;
+  };
+
+  test.each(['2.0.1', '2.3.0', '1.4.2', '0.43.6', '2.9.9-rc.1'])('below 3.0.0 (%s) setup passes --mode agnostic', (v) => {
+    expect(setupOf(v)).toEqual(['setup', '--mode', 'agnostic']);
+  });
+
+  test.each(['3.0.0', '3.0.0-rc.5', '3.1.0', '4.0.0', 'latest', undefined, null])(
+    'from 3.0.0, or a version that does not parse (%s), setup passes no --mode',
+    (v) => {
+      expect(setupOf(v)).toEqual(['setup']);
+    }
+  );
 });
 
 describe('localPaths and writeScrubbed', () => {

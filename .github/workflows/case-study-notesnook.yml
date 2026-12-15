@@ -84,6 +84,8 @@ jobs:
       - name: Create the glight workspace on this engine
         env:
           ENGINE: ${{ matrix.engine }}
+        # `--mode agnostic` stays while GLIGHT_VERSION pins a 2.x glight-cli:
+        # 3.0 removed the flag (#552). Drop it when the pin moves to 3.x.
         run: |
           glight setup --mode agnostic
           glight config set engine "$ENGINE"

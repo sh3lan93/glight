@@ -352,7 +352,7 @@ const ARM_ADAPTERS = {
       writeShim(r);
       const genv = { ...env, PATH: `${r.shim}${path.delimiter}${path.join(r.npm, 'bin')}${path.delimiter}${env.PATH}` };
       const versions = { glight_version: sh(path.join(r.npm, 'bin', 'glight'), ['--version'], { env: genv }).stdout.trim() || null };
-      const prep = prepareProject({ cwd: r.project, env: genv, glightDevice: opts.glightDevice });
+      const prep = prepareProject({ cwd: r.project, env: genv, glightDevice: opts.glightDevice, glightVersion: versions.glight_version });
       for (const [key, seconds] of Object.entries(prep.timings)) timings[key] = round1(seconds);
       const problem = prep.failed ? `glight ${prep.failed.args.join(' ')} exited ${prep.failed.status}` : null;
       return { t0, env: genv, timings, versions, problem, mcpConfigPath: path.join(r.project, '.mcp.json') };

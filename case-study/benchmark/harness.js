@@ -35,11 +35,15 @@
 //                           stopGlight, then `pm clear` the flow's app. Returns
 //                           null, or the problem when pm clear did not report
 //                           Success.
-//   prepareProject({cwd, env, glightDevice})
+//   prepareProject({cwd, env, glightDevice, glightVersion})
 //                           the project setup both scripts run, in order:
-//                           `glight init --agent claude`, `glight setup --mode
-//                           agnostic`, `glight devices use <glightDevice>`,
-//                           stopping at the first that exits non-zero.
+//                           `glight init --agent claude`, `glight setup`,
+//                           `glight devices use <glightDevice>`, stopping at
+//                           the first that exits non-zero. `glightVersion` is
+//                           the installed glight-cli: below 3.0.0 setup gets
+//                           `--mode agnostic` (the recorded runs used it; 3.0
+//                           removed the flag, #552). A version that does not
+//                           parse (`latest`) is taken as current: no flag.
 //                           Returns { timings: { init, setup, devices_use }
 //                           (wall seconds, unrounded; null for a step not
 //                           run), failed: null | { args, status, output } }
@@ -94,6 +98,7 @@ const path = require('path');
 
 const lib = require('./lib');
 const { DAEMON_NAME } = require('../../src/brand');
+const { parseVersion } = require('../../scripts/version-order');
 
 const REPO = path.resolve(__dirname, '../..');
 
@@ -160,10 +165,17 @@ function resetDevice({ device, flow, cwd, env }, run = sh) {
   return clear.status === 0 && /Success/.test(clear.stdout) ? null : `pm clear failed: ${(clear.stdout + clear.stderr).trim()}`;
 }
 
-function prepareProject({ cwd, env, glightDevice }, run = sh) {
+// 3.0 removed `setup --mode` (#552); a 2.x install still takes it. A 3.0.0
+// prerelease is 3.x: only the major number counts.
+function setupArgs(glightVersion) {
+  const parsed = parseVersion(glightVersion);
+  return parsed && parsed.core[0] < 3 ? ['setup', '--mode', 'agnostic'] : ['setup'];
+}
+
+function prepareProject({ cwd, env, glightDevice, glightVersion }, run = sh) {
   const steps = [
     ['init', ['init', '--agent', 'claude']],
-    ['setup', ['setup', '--mode', 'agnostic']],
+    ['setup', setupArgs(glightVersion)],
     ['devices_use', ['devices', 'use', glightDevice]],
   ];
   const timings = { init: null, setup: null, devices_use: null };
