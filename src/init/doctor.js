@@ -16,7 +16,8 @@
 
 const { HOSTS } = require('./host-plan');
 const { initCommands } = require('./stale-notice');
-const { previousLeftoverChecks, canMigrate, pass, warn } = require('../migrate/leftovers');
+const { pass, warn } = require('./checks');
+const { previousLeftoverChecks, canMigrate } = require('../migrate/leftovers');
 const manager = require('../config/manager');
 const { staleConfigKeys } = require('../config/stale-keys');
 
