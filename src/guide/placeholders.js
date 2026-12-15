@@ -59,6 +59,8 @@ function fallbackFor(spec) {
 const PLACEHOLDER_KEYS = {
   // ---- shared (aware + agnostic) ----
   project_name: { keys: ['project_name', 'knowledge.project_name'] },
+  // Top-level only (#549): setup writes it flat; there is no knowledge.framework.
+  framework: { keys: ['framework'] },
   loading_indicators: { keys: ['loading_indicators', 'knowledge.loading_indicators'] },
   protected_directories: {
     keys: ['protected_directories', 'knowledge.protected_directories'],

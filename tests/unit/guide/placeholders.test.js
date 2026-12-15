@@ -118,6 +118,37 @@ describe('guide/placeholders', () => {
     expect(interpolate('{{additional_resources}}', opts)).toBe('\n- extra doc');
   });
 
+  // #549: `framework` is a top-level free string (no enum), so a value the
+  // suggestion list does not name still renders as written.
+  describe('framework (#549)', () => {
+    it('renders the top-level framework key', () => {
+      const root = tmpProject({ framework: 'flutter' });
+      expect(interpolate('**Framework:** {{framework}}', { projectRoot: root })).toBe('**Framework:** flutter');
+    });
+
+    it('renders any string, not only the suggested values', () => {
+      const root = tmpProject({ framework: 'ionic' });
+      expect(interpolate('{{framework}}', { projectRoot: root })).toBe('ionic');
+    });
+
+    it('falls back to naming the key when unset', () => {
+      const root = tmpProject({});
+      expect(interpolate('{{framework}}', { projectRoot: root })).toBe(
+        `${FALLBACK} — glight config set framework`,
+      );
+    });
+
+    it('is declared in the config schema as a top-level string with no enum', () => {
+      const schema = require('../../../src/schemas/config_schema.json');
+      const decl = schema.properties.framework;
+      expect(decl).toBeDefined();
+      expect(decl.type).toBe('string');
+      expect(decl.enum).toBeUndefined();
+      expect(schema.properties.knowledge && schema.properties.knowledge.properties
+        && schema.properties.knowledge.properties.framework).toBeFalsy();
+    });
+  });
+
   it('never leaves a {{ token for any known placeholder, even with empty config', () => {
     const root = tmpProject({});
     const tpl = Object.keys(PLACEHOLDER_KEYS).map((k) => `{{${k}}}`).join(' ');
