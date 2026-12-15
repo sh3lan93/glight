@@ -28,6 +28,7 @@ const path = require('path');
 const yaml = require('js-yaml');
 
 const { REPO_ROOT, repoFiles } = require('./docs-corpus');
+const { headings } = require('./markdown');
 
 const TITLE_MAX = 60;
 const DESCRIPTION_MAX = 160;
@@ -86,9 +87,10 @@ function frontMatter(source) {
   return { meta: m ? yaml.load(m[1]) || {} : {}, body: m ? source.slice(m[0].length) : source };
 }
 
+// Fence-aware, so a shell comment in a code block is not read as the title.
 function firstHeading(body) {
-  const m = body.match(/^# (.+)$/m);
-  return m ? m[1].replace(/`/g, '').trim() : null;
+  const h1 = headings(body).find((h) => h.level === 1);
+  return h1 ? h1.text.replace(/`/g, '').trim() : null;
 }
 
 function rendered(rel, nav) {
