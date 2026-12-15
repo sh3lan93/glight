@@ -19,9 +19,6 @@ const path = require('path');
 
 const { interpolate } = require('./placeholders');
 const { EXIT } = require('../output/envelope');
-// Re-exported for tests/lint/semantic-actions.test.js, which reads the
-// semantic actions from here.
-const { SEMANTIC_ACTIONS } = require('../device/semantic-press');
 const { ownValue } = require('../util/own-key');
 
 // Each topic's prose lives in one markdown content file, `<topic>.md`, carrying
@@ -133,4 +130,4 @@ function emitBootstrap() {
   return lines.join('\n');
 }
 
-module.exports = { emitGuide, guideSourceFiles, emitSchema, emitBootstrap, TOPICS, SEMANTIC_ACTIONS, SCHEMA_NAMES };
+module.exports = { emitGuide, guideSourceFiles, emitSchema, emitBootstrap, TOPICS, SCHEMA_NAMES };

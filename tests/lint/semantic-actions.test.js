@@ -1,12 +1,11 @@
 'use strict';
 
 // The semantic actions are declared once, in src/device/semantic-press
-// (ACTION_METHOD); the catalog, the guide emitter and the agnostic guides must
-// name the same set (#378).
+// (ACTION_METHOD); the catalog and the execute and generate guides must name
+// the same set (#378).
 
 const { ACTION_METHOD, SEMANTIC_ACTIONS } = require('../../src/device/semantic-press');
 const { actionsByResolution } = require('../../src/device/action-catalog');
-const emitter = require('../../src/guide/emitter');
 const { guideSources } = require('../helpers/guide-sources');
 
 // Every guide source an agent can be handed: one file per topic (#555, #552).
@@ -20,10 +19,6 @@ describe('semantic actions agree', () => {
 
   test('ACTION_METHOD and the catalog declare the same set', () => {
     expect(sorted(Object.keys(ACTION_METHOD))).toEqual(sorted(actionsByResolution('semantic')));
-  });
-
-  test('the guide emitter lists the same set', () => {
-    expect(sorted(emitter.SEMANTIC_ACTIONS)).toEqual(sorted(actionsByResolution('semantic')));
   });
 
   test('both execute and generate have a source', () => {
