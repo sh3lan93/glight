@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-13" />
+  <meta property="article:modified_time" content="2026-12-15" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.3","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Setup Guide","description":"How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags.","url":"https://sh3lan93.github.io/glight/guides/setup/","mainEntityOfPage":"https://sh3lan93.github.io/glight/guides/setup/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-13"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Setup Guide","description":"How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags.","url":"https://sh3lan93.github.io/glight/guides/setup/","mainEntityOfPage":"https://sh3lan93.github.io/glight/guides/setup/","author":{"@type":"Organization","name":"Mobile QA Skills Contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://sh3lan93.github.io/glight/guides/"},{"@type":"ListItem","position":3,"name":"Setup Command","item":"https://sh3lan93.github.io/glight/guides/setup/"}]}</script>
 </head>
   
@@ -2649,10 +2649,6 @@ glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set
 <td>e.g. <code>Gradle (AGP)</code>, <code>Xcode</code>, <code>Flutter CLI + Gradle + Xcode</code></td>
 </tr>
 <tr>
-<td><code>build_command</code></td>
-<td>Default debug/dev build command</td>
-</tr>
-<tr>
 <td><code>architecture</code></td>
 <td>e.g. <code>MVVM with Clean Architecture</code>, <code>BLoC</code></td>
 </tr>
@@ -2683,14 +2679,12 @@ glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"platform-aware"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"project_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MyShoppingApp"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"platform"</span><span class="p">:</span><span class="w"> </span><span class="s2">"android"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"android_package"</span><span class="p">:</span><span class="w"> </span><span class="s2">"com.example.myapp"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"environments"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"debug"</span><span class="p">,</span><span class="w"> </span><span class="s2">"release"</span><span class="p">,</span><span class="w"> </span><span class="s2">"staging"</span><span class="p">],</span>
 <span class="w">  </span><span class="nt">"default_environment"</span><span class="p">:</span><span class="w"> </span><span class="s2">"staging"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"platform_details"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Android (minSdk 24, targetSdk 34)"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"architecture"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MVVM with Clean Architecture"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"build_system"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Gradle (AGP)"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"build_command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"./gradlew assembleDebug"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"business_domain"</span><span class="p">:</span><span class="w"> </span><span class="s2">"E-commerce mobile shopping app with checkout flow"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"business_critical_paths"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"onboarding"</span><span class="p">,</span><span class="w"> </span><span class="s2">"login"</span><span class="p">,</span><span class="w"> </span><span class="s2">"checkout"</span><span class="p">,</span><span class="w"> </span><span class="s2">"payment"</span><span class="p">],</span>
 <span class="w">  </span><span class="nt">"loading_indicators"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"CircularProgressIndicator"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ShimmerEffect"</span><span class="p">],</span>
@@ -2698,7 +2692,7 @@ glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set
 <span class="p">}</span>
 </code></pre></div>
 <p>Read or update any field directly:</p>
-<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>config<span class="w"> </span>get<span class="w"> </span>platform
+<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>config<span class="w"> </span>get<span class="w"> </span>project_name
 glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>default_environment<span class="w"> </span>staging
 </code></pre></div>
 <p>Configs that predate the <code>mode</code> field are treated as <code>platform-aware</code>.</p>
@@ -2752,7 +2746,7 @@ glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 13, 2026 10:33:44 UTC">December 13, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:23:28 UTC">December 15, 2026</span>
   </span>
 
     
