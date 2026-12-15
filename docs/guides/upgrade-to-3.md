@@ -1,6 +1,6 @@
 ---
 title: "Upgrade to 3.0"
-description: "Move a Greenlight 2.x project to 3.0 in three steps: drop glight setup --mode from your scripts, unset the config keys glight doctor lists, and re-run glight init."
+description: "Move a Greenlight 2.x project to 3.0 in three steps: drop --mode from setup scripts, unset the config keys glight doctor lists, and re-run glight init."
 ---
 
 # Upgrade to 3.0

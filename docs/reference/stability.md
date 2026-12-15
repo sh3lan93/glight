@@ -1,6 +1,6 @@
 ---
 title: "Stability Promise"
-description: "What Greenlight freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, the two recorded exceptions, and which test enforces each promise."
+description: "What Greenlight freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and the two recorded exceptions."
 ---
 
 # Stability Promise

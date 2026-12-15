@@ -1,5 +1,5 @@
 ---
-title: "Run mobile tests in CI: a GitHub Actions workflow guide"
+title: "Mobile tests in CI with GitHub Actions"
 description: "Copy a GitHub Actions workflow that boots an Android emulator, runs Greenlight with JUnit and HTML reports, and handles exit codes 0, 6, 7 and ANR dialogs."
 ---
 

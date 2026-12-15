@@ -1,6 +1,6 @@
 ---
-title: "Flutter automated testing: widget tests vs device replay"
-description: "Flutter automated testing has three layers: flutter test, integration_test, and black-box replay. See where Greenlight fits and the pinned Flutter 3.35.6 limits."
+title: "Flutter automated testing: widget vs replay"
+description: "Flutter automated testing has three layers: flutter test, integration_test and black-box replay. See where Greenlight fits and the pinned Flutter 3.35.6 limits."
 ---
 
 # Flutter automated testing: widget tests vs device replay

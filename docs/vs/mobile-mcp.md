@@ -1,6 +1,6 @@
 ---
-title: "Greenlight vs raw mobile-mcp: what the layer on top adds"
-description: "Greenlight is built on mobile-mcp. Compare an agent driving raw mobile-mcp with Greenlight's saved scenarios: regression checks in CI, the result contract, and measured cost."
+title: "Greenlight vs raw mobile-mcp"
+description: "Greenlight is built on mobile-mcp. Compare an agent driving raw mobile-mcp with Greenlight's saved scenarios: CI regression checks, a result contract and cost."
 ---
 
 # Greenlight vs raw mobile-mcp

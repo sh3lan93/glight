@@ -1,5 +1,5 @@
 ---
-title: "React Native test automation: a Notesnook case study"
+title: "Notesnook case study: React Native testing"
 description: "React Native test automation on a real encrypted notes app: 11 agent-free scenarios, 55/55 runs passed on the default engine, 0 flaky, every failure explained."
 ---
 

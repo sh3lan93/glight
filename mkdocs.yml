@@ -1,5 +1,5 @@
 site_name: Greenlight
-site_description: Intelligent mobile QA automation for any AI coding agent via the glight CLI - auto-generate test scenarios and execute them with AI-powered assertions on real devices and emulators
+site_description: "Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators"
 site_url: https://sh3lan93.github.io/glight/
 repo_url: https://github.com/sh3lan93/glight
 repo_name: sh3lan93/glight
@@ -60,7 +60,7 @@ theme:
     - content.code.annotate
 
 extra:
-  author: Mobile QA Skills Contributors
+  author: Greenlight contributors
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/sh3lan93/glight
