@@ -10,11 +10,11 @@
 // Each host appears at most once. A file marker wins over the environment, and
 // the first marker found, in AGENT_MARKERS order, is the one reported.
 
-const fs = require('fs');
 const path = require('path');
 
 const { HOSTS, SKILL_DEST } = require('./host-plan');
 const { ownValue } = require('../util/own-key');
+const { pathPresent } = require('../util/path-present');
 
 // Keys must equal HOSTS, in HOSTS order (tests/unit/init/detect-agents.test.js).
 // These are files and folders the AGENT itself reads, not where init writes:
@@ -42,25 +42,10 @@ const AGENT_ENV = Object.freeze({
   agents: Object.freeze({ name: 'CODEX_THREAD_ID', matches: (v) => typeof v === 'string' && v !== '' }),
 });
 
-// lstat errors that mean "not there". Narrower than ADVISORY_FS_CODES on
-// purpose: an unreadable root (EACCES, EPERM) must fail init, not read as
-// "no agent detected".
-const ABSENT_CODES = new Set(['ENOENT', 'ENOTDIR']);
-
-function exists(p) {
-  try {
-    fs.lstatSync(p);
-    return true;
-  } catch (err) {
-    if (err && ABSENT_CODES.has(err.code)) return false;
-    throw err;
-  }
-}
-
 function detectAgents(projectRoot, env = process.env) {
   const found = [];
   for (const agent of HOSTS) {
-    const marker = ownValue(AGENT_MARKERS, agent, []).find((rel) => exists(path.join(projectRoot, rel)));
+    const marker = ownValue(AGENT_MARKERS, agent, []).find((rel) => pathPresent(path.join(projectRoot, rel)));
     if (marker) {
       found.push({ agent, by: 'file', marker });
       continue;
