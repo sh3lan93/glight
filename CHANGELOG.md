@@ -56,8 +56,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   written with no OS names: the project context also names the framework,
   platform details, architecture, build system, app identifier and
   environments; pre-flight compares the device, OS version and environment
-  the scenario was recorded on with the current ones (recording each
-  difference as a `state_context` observation) and verifies state
+  the scenario was recorded on with the current ones (listing each
+  difference under "State context" in the run summary) and verifies state
   preconditions such as no network or dark mode; and a new last section
   shows an example summary. Execution never builds: with no installed app,
   the agent asks you to install it. The build-and-install fallback and the
