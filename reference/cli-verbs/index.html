@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-13" />
+  <meta property="article:modified_time" content="2026-12-15" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every glight CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/glight/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/cli-verbs/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-13"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every glight CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/glight/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/cli-verbs/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"CLI Verbs","item":"https://sh3lan93.github.io/glight/reference/cli-verbs/"}]}</script>
 </head>
   
@@ -1170,6 +1170,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1357,10 +1385,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#semantic-actions-platform-agnostic-mode" class="md-nav__link">
+  <a href="#semantic-actions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Semantic actions (platform-agnostic mode)
+        Semantic actions
       
     </span>
   </a>
@@ -2210,10 +2238,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#semantic-actions-platform-agnostic-mode" class="md-nav__link">
+  <a href="#semantic-actions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Semantic actions (platform-agnostic mode)
+        Semantic actions
       
     </span>
   </a>
@@ -2551,14 +2579,14 @@ ok: 3 element(s)
 </ul>
 <p><code>glight terminate &lt;appId&gt;</code> stops the app on its own and returns <code>{"terminated": "&lt;appId&gt;"}</code>.</p>
 </div>
-<h3 id="semantic-actions-platform-agnostic-mode">Semantic actions (platform-agnostic mode)<a class="headerlink" href="#semantic-actions-platform-agnostic-mode" title="Permanent link">&para;</a></h3>
-<p>In platform-agnostic mode, <code>glight press</code> also resolves <strong>semantic actions</strong> to per-platform mechanics at replay time:</p>
+<h3 id="semantic-actions">Semantic actions<a class="headerlink" href="#semantic-actions" title="Permanent link">&para;</a></h3>
+<p><code>glight press</code> also resolves <strong>semantic actions</strong> to per-platform mechanics at replay time:</p>
 <ul>
 <li><code>press_back</code></li>
 <li><code>dismiss_keyboard</code></li>
 <li><code>grant_permission</code></li>
 <li><code>deny_permission</code></li>
-<li><code>clear_text</code> (new in 0.41.0; works in both modes)</li>
+<li><code>clear_text</code> (new in 0.41.0)</li>
 </ul>
 <p>An unresolvable semantic action fails honestly with a <code>device</code> error rather than a silent no-op. Hardware buttons (<code>BACK</code> / <code>HOME</code> / <code>ENTER</code>) keep their passthrough behavior.</p>
 <p>A semantic press returns what was done in <code>resolved</code>: <code>{"pressed": "press_back", "resolved": {"platform": "android", "mechanism": "button:BACK", "verified": false}}</code>.</p>
@@ -2942,8 +2970,8 @@ glight<span class="w"> </span><span class="nb">type</span><span class="w"> </spa
 </thead>
 <tbody>
 <tr>
-<td><code>glight setup [--mode aware\|agnostic]</code></td>
-<td>Scaffold <code>.glight/</code> (subdirs <code>scenarios/</code>, <code>screenshots/</code>, <code>results/</code>, <code>memory/</code>) and write <code>config.json</code></td>
+<td><code>glight setup</code></td>
+<td>Scaffold <code>.glight/</code> (subdirs <code>scenarios/</code>, <code>screenshots/</code>, <code>results/</code>, <code>memory/</code>, plus <code>.gitignore</code>) and write a starter <code>config.json</code>. Returns <code>{created, upgraded, telemetry, next}</code></td>
 </tr>
 <tr>
 <td><code>glight config get &lt;key&gt;</code></td>
@@ -2959,7 +2987,7 @@ glight<span class="w"> </span><span class="nb">type</span><span class="w"> </spa
 </tr>
 </tbody>
 </table>
-<p>The mode is chosen at setup and stored as <code>mode</code> in <code>config.json</code>: <code>--mode aware</code> → <code>platform-aware</code> (single-OS / OS-specific UI tests); <code>--mode agnostic</code> → <code>platform-agnostic</code> (one scenario runs across platforms such as Flutter / RN / KMP / CMP). Configs predating the field are treated as <code>platform-aware</code>. A new workspace without <code>--mode</code> gets <code>platform-aware</code>; re-running <code>setup</code> on an existing workspace keeps its mode unless <code>--mode</code> is given, and <code>data.mode_changed</code> is <code>{from, to}</code> when that switches it (else <code>null</code>).</p>
+<p><code>setup</code> takes no flags. Re-running it never rewrites an existing <code>config.json</code>: <code>data.created</code> lists what it made and <code>data.upgraded</code> a <code>.gitignore</code> it brought up to date.</p>
 <h3 id="migrating-a-1x-workspace">Migrating a 1.x workspace<a class="headerlink" href="#migrating-a-1x-workspace" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -3314,7 +3342,7 @@ mechanics.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 13, 2026 10:33:44 UTC">December 13, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
   </span>
 
     

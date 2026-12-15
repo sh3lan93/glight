@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Generate Command","description":"Generate test scenarios from natural language descriptions using Greenlight's AI-powered test generation.","url":"https://sh3lan93.github.io/glight/guides/generate/","mainEntityOfPage":"https://sh3lan93.github.io/glight/guides/generate/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://sh3lan93.github.io/glight/guides/"},{"@type":"ListItem","position":3,"name":"Generate Command","item":"https://sh3lan93.github.io/glight/guides/generate/"}]}</script>
 </head>
@@ -1636,6 +1636,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2882,7 +2910,7 @@
 <p>Confirm with <code>glight devices</code> (lists reachable devices)</p>
 </li>
 <li>
-<p><strong>App is installed</strong> (or name a prebuilt artifact, or — in platform-aware projects — allow the agent to build)</p>
+<p><strong>App is installed</strong> (or name a prebuilt artifact for the agent to install; the agent never builds the app)</p>
 </li>
 <li>Required for element resolution and screenshot capture</li>
 </ol>
@@ -2906,9 +2934,8 @@
   Ready to generate!
 </code></pre></div>
 <p>If the app isn't installed, name a prebuilt artifact path when you start and the
-agent installs it with <code>glight install</code>. Without an artifact, a <strong>platform-aware</strong>
-project builds the app; a <strong>platform-agnostic</strong>
-project never builds and asks you to install the app yourself.</p>
+agent installs it with <code>glight install</code>. Without an artifact, the agent never
+builds the app: it asks you to install it yourself.</p>
 <hr />
 <h2 id="the-generation-workflow">The Generation Workflow<a class="headerlink" href="#the-generation-workflow" title="Permanent link">&para;</a></h2>
 <h3 id="step-0-consult-cross-session-memory">Step 0: Consult cross-session memory<a class="headerlink" href="#step-0-consult-cross-session-memory" title="Permanent link">&para;</a></h3>
@@ -3319,7 +3346,7 @@ Bad:  "Wait 3 seconds"
 <p>Scenarios carry a <code>$schema_version</code> field (note the leading <code>$</code>). Two values are valid:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span><span class="w"> </span><span class="nt">"$schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.1"</span><span class="w"> </span><span class="p">}</span>
 </code></pre></div>
-<p><code>2.0</code> is the baseline. <strong><code>2.1</code> is current and additive</strong> — it adds the <code>mode</code> metadata field and the platform-agnostic semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>) without removing anything. Existing <code>2.0</code> scenarios remain valid, so there is no forced migration; new scenarios should use <code>2.1</code>.</p>
+<p><code>2.0</code> is the baseline. <strong><code>2.1</code> is additive</strong> — it adds the semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>) without removing anything. Existing <code>2.0</code> scenarios remain valid, so there is no forced migration; new scenarios should use <code>2.1</code>.</p>
 <p>Either version provides features like variables, retry policies, and comprehensive assertions.</p>
 <h3 id="step-ids-named-strings">Step IDs (Named Strings)<a class="headerlink" href="#step-ids-named-strings" title="Permanent link">&para;</a></h3>
 <p><code>steps</code> is an ordered array; each step carries a descriptive <code>id</code> (plus <code>action</code> and <code>description</code>):
@@ -3406,7 +3433,7 @@ Bad:  "Wait 3 seconds"
 - Insufficient disk space</p>
 <p><strong>Solution:</strong>
 - Verify the device is still connected: <code>glight devices</code>
-- Restart the app: re-run <code>/glight-generate</code> (or <code>glight guide generate</code>) and the agent will rebuild/reinstall
+- Restart the app: re-run <code>/glight-generate</code> (or <code>glight guide generate</code>) and the agent relaunches the app (name a prebuilt artifact if it needs reinstalling; the agent never builds it)
 - Check free disk space</p>
 <h3 id="too-many-steps-generated">"Too Many Steps Generated"<a class="headerlink" href="#too-many-steps-generated" title="Permanent link">&para;</a></h3>
 <p><strong>Problem:</strong> Generator created more steps than you described.</p>
@@ -3503,7 +3530,7 @@ Bad:  "Wait 3 seconds"
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:23:28 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
   </span>
 
     

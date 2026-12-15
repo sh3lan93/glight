@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Maestro alternative for agent-written tests","description":"Compare Greenlight and Maestro honestly: Maestro's mature YAML tooling versus agent-authored JSON, semantic cross-platform actions, and agent-free CI replay.","url":"https://sh3lan93.github.io/glight/vs/maestro/","mainEntityOfPage":"https://sh3lan93.github.io/glight/vs/maestro/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Vs","item":"https://sh3lan93.github.io/glight/vs/"},{"@type":"ListItem","position":3,"name":"Greenlight vs Maestro","item":"https://sh3lan93.github.io/glight/vs/maestro/"}]}</script>
 </head>
@@ -1392,6 +1392,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2396,7 +2424,7 @@
 <p>A <code>glight</code> scenario is JSON with named step IDs, 20 action types, 27 assertion types, variables captured from the screen, retry policies, conditions, and nested sub-steps. The runner understands all of it. A step can retry on failure, run only when a prior step was skipped, or repeat a sub-flow after a tap.</p>
 <p>That structure is harder to read than a short YAML flow. It pays off when a flow has branches, retries, or data dependencies that would otherwise become custom code around the test file. Maestro users can reach for helper code for the same jobs; the tradeoff is where the logic lives, not whether it is possible.</p>
 <h3 id="semantic-actions-across-android-and-ios">Semantic actions across Android and iOS<a class="headerlink" href="#semantic-actions-across-android-and-ios" title="Permanent link">&para;</a></h3>
-<p>In <code>glight</code>'s platform-agnostic mode, OS-shaped gestures become semantic actions: <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, and <code>clear_text</code>. One scenario file can run on both platforms, with each action resolved to the right native mechanism at replay time. The Reel Tracker showcase app in this repository replays the same JSON on an Android emulator and an iOS simulator.</p>
+<p>In <code>glight</code>, OS-shaped gestures become semantic actions: <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, and <code>clear_text</code>. One scenario file can run on both platforms, with each action resolved to the right native mechanism at replay time. The Reel Tracker showcase app in this repository replays the same JSON on an Android emulator and an iOS simulator.</p>
 <p>Maestro also targets multiple platforms. The <code>glight</code> difference is the explicit semantic layer: the scenario says "go back", not "tap the Android back button" or "swipe from the left edge", and the CLI reports what it resolved, for example <code>{"platform": "android", "mechanism": "button:BACK"}</code>.</p>
 <h3 id="an-explicit-line-between-judgment-and-determinism">An explicit line between judgment and determinism<a class="headerlink" href="#an-explicit-line-between-judgment-and-determinism" title="Permanent link">&para;</a></h3>
 <p><code>glight</code> splits its 27 assertion types into three groups:</p>
@@ -2467,7 +2495,7 @@
 <tr>
 <td>Cross-platform gestures</td>
 <td>Platform-specific steps</td>
-<td>Semantic actions resolved at replay time in agnostic mode</td>
+<td>Semantic actions resolved at replay time</td>
 </tr>
 <tr>
 <td>Agent integration</td>

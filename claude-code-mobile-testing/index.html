@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Claude Code mobile testing with Greenlight","description":"Claude Code mobile testing with Greenlight: install the CLI, add Agent Skills and MCP, generate a scenario, and replay it on a device with no test code.","url":"https://sh3lan93.github.io/glight/claude-code-mobile-testing/","mainEntityOfPage":"https://sh3lan93.github.io/glight/claude-code-mobile-testing/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Claude Code","item":"https://sh3lan93.github.io/glight/claude-code-mobile-testing/"}]}</script>
 </head>
@@ -1342,6 +1342,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2331,14 +2359,17 @@ glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"
 <span class="w">      </span><span class="s2">"/Users/you/projects/shop/.glight/config.json"</span>
 <span class="w">    </span><span class="p">],</span>
 <span class="w">    </span><span class="nt">"upgraded"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
-<span class="w">    </span><span class="nt">"configWritten"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"platform-aware"</span><span class="p">,</span>
-<span class="w">    </span><span class="nt">"modeChanged"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">    </span><span class="nt">"telemetry"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"not_configured"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"notice"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Telemetry is off by default and nothing is sent until you turn it on. …"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"next"</span><span class="p">:</span><span class="w"> </span><span class="s2">"run `glight guide setup`"</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="w">  </span><span class="nt">"schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.1"</span>
 <span class="p">}</span>
 </code></pre></div>
-<p><code>glight setup</code> is mechanical. For a cross-platform app, scaffold with <code>glight setup --mode agnostic</code> so OS gestures become semantic actions. The setup skill can then inspect the codebase and fill in <code>config.json</code> through <code>glight config set</code>, but scaffolding alone is enough to author a test.</p>
+<p><code>glight setup</code> is mechanical. The same workspace serves a single-OS app and a cross-platform one: OS gestures such as back and keyboard dismissal are always recorded as semantic actions. The setup skill can then inspect the codebase and fill in <code>config.json</code> through <code>glight config set</code>, but scaffolding alone is enough to author a test.</p>
 <h2 id="4-confirm-claude-code-can-see-a-device">4. Confirm Claude Code can see a device<a class="headerlink" href="#4-confirm-claude-code-can-see-a-device" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>devices
 </code></pre></div>
@@ -2539,7 +2570,7 @@ glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"
 <p><strong><code>/glight-generate</code> does not appear.</strong> Start Claude Code from the project root, check that <code>.claude/commands/</code> and <code>.claude/skills/</code> exist, then run <code>glight doctor</code>. It reports every installed host, which files are stale, and the exact <code>glight init</code> command to refresh. Re-run <code>glight init --agent claude</code> after upgrading <code>glight</code>; generated host files are not covered by the stability promise.</p>
 <p><strong><code>glight: command not found</code>.</strong> Re-run <code>npm i -g glight-cli</code>, confirm <code>$(npm prefix -g)/bin</code> is on <code>PATH</code>, and open a new terminal.</p>
 <p><strong>No device listed.</strong> Boot an emulator or simulator, or authorize the USB device. For Android, check <code>adb devices</code>. For iOS, check <code>xcrun simctl list devices</code>. Then run <code>glight devices</code> again.</p>
-<p><strong>Generation cannot find the app package.</strong> The app must be installed, or you must name a prebuilt artifact. A platform-aware project can build the app; a platform-agnostic project asks you to install the app yourself. You can install an APK, <code>.app</code>, or <code>.ipa</code> directly with <code>glight install &lt;path&gt;</code>.</p>
+<p><strong>Generation cannot find the app package.</strong> The app must be installed, or you must name a prebuilt artifact. Generation never builds the app; without an artifact, it asks you to install the app yourself. You can install an APK, <code>.app</code>, or <code>.ipa</code> directly with <code>glight install &lt;path&gt;</code>.</p>
 <p><strong>A step fails with "element not found".</strong> Run <code>glight elements</code> on the screen in question, take a screenshot with <code>glight screenshot /tmp/screen.png</code>, and add a <code>wait_for_element</code> before the action. On Flutter apps, some text-field labels are missing from the default engine (<a href="https://github.com/sh3lan93/glight/issues/251">#251</a>); target the field by coordinates or try the legacy engine on Android. Do not paper over a missing wait with a longer fixed delay.</p>
 <p><strong>A run exits <code>7</code> during execute.</strong> That is expected when a scenario uses an agent-judged assertion. Let Claude finish the pending verdicts. If you want CI to replay the same scenario with no agent, replace those assertions with mechanical ones or a <code>screenshot_match</code> baseline.</p>
 <h2 id="next-steps">Next steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>

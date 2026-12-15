@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Contributing","description":"Contributing guide for Greenlight - development setup, code standards, testing workflow, PR guidelines, and project architecture.","url":"https://sh3lan93.github.io/glight/contributing/","mainEntityOfPage":"https://sh3lan93.github.io/glight/contributing/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Contributing","item":"https://sh3lan93.github.io/glight/contributing/"}]}</script>
 </head>
@@ -1157,6 +1157,34 @@
     
   
     Upgrade to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
   
 
     
@@ -3247,8 +3275,7 @@ glight<span class="w"> </span>devices<span class="w">               </span><span
 ├── src/
 │   ├── cli.js                   # verb registration + handlers
 │   ├── guide/content/           # workflow prose pulled by `glight guide &lt;topic&gt;`
-│   │   ├── &lt;topic&gt;.aware.md      #   platform-aware variant
-│   │   ├── &lt;topic&gt;.agnostic.md   #   platform-agnostic variant
+│   │   ├── &lt;topic&gt;.md            #   one guide file per topic
 │   │   └── &lt;topic&gt;.invariants.md #   placeholder-free, OS-free skill core
 │   ├── schemas/                 # scenario_schema.json (v2.1), result_schema.json
 │   ├── device/                  # mobile-mcp wrapper (one persistent session daemon)
@@ -3267,7 +3294,7 @@ glight<span class="w"> </span>devices<span class="w">               </span><span
 <p><code>src/device/</code> wraps the mobile-mcp engine via one persistent session daemon.</p>
 </li>
 <li>
-<p><strong>Guide content</strong> (<code>src/guide/content/&lt;topic&gt;.&lt;aware|agnostic&gt;.md</code>)</p>
+<p><strong>Guide content</strong> (<code>src/guide/content/&lt;topic&gt;.md</code>)</p>
 </li>
 <li>Contains the test generation/execution reasoning, pulled on demand via <code>glight guide &lt;topic&gt;</code>.</li>
 <li>
@@ -3294,7 +3321,7 @@ glight<span class="w"> </span>devices<span class="w">               </span><span
 <h3 id="feature-types">Feature Types<a class="headerlink" href="#feature-types" title="Permanent link">&para;</a></h3>
 <h4 id="1-guide-content-changes">1. Guide Content Changes<a class="headerlink" href="#1-guide-content-changes" title="Permanent link">&para;</a></h4>
 <p>Modifying the generate/execute/setup workflow prose:</p>
-<div class="highlight"><pre><span></span><code><span class="c1"># Edit the workflow prose (generate is one file; other topics have both mode variants)</span>
+<div class="highlight"><pre><span></span><code><span class="c1"># Edit the workflow prose (one file per topic)</span>
 vim<span class="w"> </span>src/guide/content/generate.md
 
 <span class="c1"># Inspect the emitted guide</span>
@@ -3307,10 +3334,10 @@ glight<span class="w"> </span>guide<span class="w"> </span>execute<span class="w
 </code></pre></div>
 <p><strong>Guidelines:</strong>
 - Keep prompts clear and concise
-- Every guide topic has two mode variants — <code>&lt;topic&gt;.aware.md</code> and <code>&lt;topic&gt;.agnostic.md</code>
+- Every guide topic is one file, <code>&lt;topic&gt;.md</code>; a topic exposed as a skill also has <code>&lt;topic&gt;.invariants.md</code>
 - Reference <code>{{placeholders}}</code> for project context
 - <strong>Never name raw <code>mobile_*</code> tools</strong> — the agent drives the device only through <code>glight</code> verbs (this is a lint failure)
-- <strong>Agnostic variants name no OS</strong> — map gestures to the semantic actions instead
+- <strong>Guide content names no OS</strong> — map gestures to the semantic actions instead
 - Test with multiple project types (Android, iOS, Flutter, etc.)</p>
 <h4 id="2-schema-changes">2. Schema Changes<a class="headerlink" href="#2-schema-changes" title="Permanent link">&para;</a></h4>
 <p>Modifying test scenario or result format:</p>
@@ -3321,7 +3348,7 @@ vim<span class="w"> </span>src/schemas/scenario_schema.json
 glight<span class="w"> </span>validate<span class="w"> </span>path/to/scenario.json
 
 <span class="c1"># Update the execute guide to support new fields</span>
-vim<span class="w"> </span>src/guide/content/execute.aware.md
+vim<span class="w"> </span>src/guide/content/execute.md
 </code></pre></div>
 <p><strong>Guidelines:</strong>
 - Use JSON Schema format
@@ -3337,7 +3364,7 @@ vim<span class="w"> </span>src/cli.js
 <span class="c1"># For complex changes, test multiple scenarios</span>
 <span class="c1"># - Different platforms (Android, iOS, Flutter, etc.)</span>
 <span class="c1"># - Different project structures</span>
-<span class="c1"># - Different modes (platform-aware, platform-agnostic)</span>
+<span class="c1"># - Single-OS and cross-platform scenarios</span>
 </code></pre></div>
 <p><strong>Guidelines:</strong>
 - Changes must not break existing projects (preserve the <code>.glight/</code> workspace layout)
@@ -3371,7 +3398,7 @@ npm<span class="w"> </span>run<span class="w"> </span>lint:guides<span class="w"
 <ul>
 <li>has no surviving <code>{{placeholders}}</code>,</li>
 <li>leaks no <code>mobile_*</code> engine tool names, and</li>
-<li>(agnostic variants) names no OS.</li>
+<li>names no OS.</li>
 </ul>
 <h3 id="manual-testing">Manual Testing<a class="headerlink" href="#manual-testing" title="Permanent link">&para;</a></h3>
 <p><strong>Test a guide-content change end to end:</strong></p>
@@ -3500,7 +3527,7 @@ Closes <span class="ni">#123</span>
 - Include code examples in JSON blocks
 - Reference <code>{{placeholders}}</code> in text; they are filled at emit time
 - Never name raw <code>mobile_*</code> tools — drive the device through <code>glight</code> verbs
-- Agnostic variants name no OS — use the semantic actions
+- Guide content names no OS — use the semantic actions
 - Keep lines readable (80-100 chars)</p>
 <h3 id="schemas-json">Schemas (JSON)<a class="headerlink" href="#schemas-json" title="Permanent link">&para;</a></h3>
 <p><strong>Structure:</strong>
@@ -3768,7 +3795,7 @@ gh<span class="w"> </span>pr<span class="w"> </span>merge<span class="w"> </span
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 14:23:52 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
   </span>
 
     

@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Benchmark: agent cost to write a mobile test","description":"Measured cost, tokens and time for an AI agent to write a mobile test with Greenlight, vs raw mobile-mcp and Maestro MCP, plus time from install to first pass.","url":"https://sh3lan93.github.io/glight/case-studies/benchmark/","mainEntityOfPage":"https://sh3lan93.github.io/glight/case-studies/benchmark/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Case Studies","item":"https://sh3lan93.github.io/glight/case-studies/"},{"@type":"ListItem","position":3,"name":"Benchmark: cost and time to first test","item":"https://sh3lan93.github.io/glight/case-studies/benchmark/"}]}</script>
 </head>
@@ -1157,6 +1157,34 @@
     
   
     Upgrade to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
   
 
     
@@ -2279,7 +2307,8 @@ Claude Code reports them.</p>
 <li><strong>Greenlight.</strong> The documented path from the
   <a href="../../getting-started/quick-start/">Quick Start</a>: <code>npm i -g glight-cli</code>
   (into an empty npm prefix with an empty npm cache), <code>glight init --agent
-  claude</code>, <code>glight setup --mode agnostic</code>, <code>glight devices use &lt;id&gt;</code>, then
+  claude</code>, <code>glight setup</code> (on 2.0.1, with the mode flag 2.x setup took;
+  3.0 removed it), <code>glight devices use &lt;id&gt;</code>, then
   <code>/glight-generate</code> with the flow written as numbered steps. The run passes
   when a <code>glight run</code> of the saved scenario exits 0; if the agent never ran
   it green, the harness replays it once itself.</li>

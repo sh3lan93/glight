@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="What Greenlight 2.0 freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and which test enforces it.">
+        <meta name="description" content="What Greenlight freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and the two recorded exceptions.">
       
       
       
@@ -68,7 +68,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Stability Promise" />
-  <meta property="og:description" content="What Greenlight 2.0 freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and which test enforces it." />
+  <meta property="og:description" content="What Greenlight freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and the two recorded exceptions." />
   <meta property="og:url" content="https://sh3lan93.github.io/glight/reference/stability/" />
   <meta property="og:site_name" content="Greenlight" />
   <!-- A raster 1200x630 card. The previous og:image was assets/logo.svg, and
@@ -84,7 +84,7 @@
        small and unreadable under `summary`. -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Stability Promise" />
-  <meta name="twitter:description" content="What Greenlight 2.0 freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and which test enforces it." />
+  <meta name="twitter:description" content="What Greenlight freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and the two recorded exceptions." />
   <meta name="twitter:image" content="https://sh3lan93.github.io/glight/assets/og-card.png" />
   <meta name="twitter:image:alt" content="Greenlight: AI-driven mobile QA automation." />
 
@@ -95,8 +95,8 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Stability Promise","description":"What Greenlight 2.0 freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and which test enforces it.","url":"https://sh3lan93.github.io/glight/reference/stability/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/stability/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Stability Promise","description":"What Greenlight freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and the two recorded exceptions.","url":"https://sh3lan93.github.io/glight/reference/stability/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/stability/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"Stability Promise","item":"https://sh3lan93.github.io/glight/reference/stability/"}]}</script>
 </head>
   
@@ -1170,6 +1170,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1519,15 +1547,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-20-freezes" class="md-nav__link">
+  <a href="#what-is-frozen" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What 2.0 freezes
+        What is frozen
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="What 2.0 freezes">
+    <nav class="md-nav" aria-label="What is frozen">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -1595,6 +1623,17 @@
     <span class="md-ellipsis">
       
         The 1.x names were removed in 2.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#workspace-mode-was-removed-in-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Workspace mode was removed in 3.0
       
     </span>
   </a>
@@ -2120,15 +2159,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-20-freezes" class="md-nav__link">
+  <a href="#what-is-frozen" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What 2.0 freezes
+        What is frozen
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="What 2.0 freezes">
+    <nav class="md-nav" aria-label="What is frozen">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2203,6 +2242,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#workspace-mode-was-removed-in-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Workspace mode was removed in 3.0
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#releases" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2258,9 +2308,10 @@
 <h1 id="stability-promise">Stability Promise<a class="headerlink" href="#stability-promise" title="Permanent link">&para;</a></h1>
 <p>Greenlight follows <a href="https://semver.org/">semantic versioning</a>, and has since 1.0. This page lists the surfaces that version number makes promises about, the rule that decides whether a change to one of them is breaking, and the test that fails the build when a change breaks that rule.</p>
 <p>2.0 is the release that renamed the tool from <code>mobile-automator</code> to Greenlight. It changed names and nothing else: every verb, option, exit code and schema of 1.x is in 2.0. <a href="#the-1x-names-were-removed-in-20">The 1.x names were removed in 2.0</a> says how that rename was made and what it means for this promise.</p>
+<p>3.0 removed the workspace mode: a workspace has one behaviour, and the surfaces that chose or recorded a mode are gone. <a href="#workspace-mode-was-removed-in-30">Workspace mode was removed in 3.0</a> lists them and says why they went without a deprecation release.</p>
 <p>Before 1.0, any release could break any surface, and every release is marked as a GitHub prerelease.</p>
-<h2 id="what-20-freezes">What 2.0 freezes<a class="headerlink" href="#what-20-freezes" title="Permanent link">&para;</a></h2>
-<p>These surfaces only grow within a major version. Anything they accept or produce in 2.0 keeps working in every later 2.x release.</p>
+<h2 id="what-is-frozen">What is frozen<a class="headerlink" href="#what-is-frozen" title="Permanent link">&para;</a></h2>
+<p>These surfaces only grow within a major version. Anything they accept or produce in 3.0 keeps working in every later 3.x release.</p>
 <table>
 <thead>
 <tr>
@@ -2308,7 +2359,7 @@
 </tbody>
 </table>
 <h3 id="data-payloads"><code>data</code> payloads<a class="headerlink" href="#data-payloads" title="Permanent link">&para;</a></h3>
-<p>The keys a verb documents in <code>data</code> on the <a href="../cli-verbs/">CLI Verbs</a> page are additive only: a 2.x release may add a key, never remove or rename one. Only the keys of <code>glight run</code>'s and <code>glight suite</code>'s <code>data</code> are checked by a test. The other verbs keep this promise by review, <code>glight subscenario list</code>, <code>glight validate --expanded</code>, <code>glight migrate</code> and the <code>checks[]</code> of <code>glight doctor</code> among them.</p>
+<p>The keys a verb documents in <code>data</code> on the <a href="../cli-verbs/">CLI Verbs</a> page are additive only: a release within a major may add a key, never remove or rename one. Only the keys of <code>glight run</code>'s and <code>glight suite</code>'s <code>data</code> are checked by a test. The other verbs keep this promise by review, <code>glight subscenario list</code>, <code>glight validate --expanded</code>, <code>glight migrate</code> and the <code>checks[]</code> of <code>glight doctor</code> among them.</p>
 <h2 id="what-counts-as-a-breaking-change">What counts as a breaking change<a class="headerlink" href="#what-counts-as-a-breaking-change" title="Permanent link">&para;</a></h2>
 <p>One rule covers every surface:</p>
 <blockquote>
@@ -2373,8 +2424,8 @@
 </table>
 <p>Scenario files, subscenario files and <code>config.json</code> are input, so a field may stop being required. Result files are output that readers rely on, so a required field stays required and an optional one does not become required.</p>
 <h2 id="minor-and-patch-releases">Minor and patch releases<a class="headerlink" href="#minor-and-patch-releases" title="Permanent link">&para;</a></h2>
-<p>A <strong>minor</strong> release (2.x.0) may add to any frozen surface: new verbs, options, error kinds, schema fields, enum values, <code>data</code> keys, workspace paths and config keys. It may also deprecate something (see <a href="#deprecation">Deprecation</a>).</p>
-<p>A <strong>patch</strong> release (2.x.y) fixes bugs without adding to a frozen surface. A fix may change behaviour that contradicted the documentation, such as a verb that exited <code>0</code> where the docs say <code>6</code>.</p>
+<p>A <strong>minor</strong> release (3.x.0) may add to any frozen surface: new verbs, options, error kinds, schema fields, enum values, <code>data</code> keys, workspace paths and config keys. It may also deprecate something (see <a href="#deprecation">Deprecation</a>).</p>
+<p>A <strong>patch</strong> release (3.x.y) fixes bugs without adding to a frozen surface. A fix may change behaviour that contradicted the documentation, such as a verb that exited <code>0</code> where the docs say <code>6</code>.</p>
 <h2 id="what-is-not-covered">What is not covered<a class="headerlink" href="#what-is-not-covered" title="Permanent link">&para;</a></h2>
 <p>These can change in any release:</p>
 <ul>
@@ -2393,7 +2444,7 @@
 <li>It keeps working for the rest of that major version.</li>
 <li>The next major release may remove it.</li>
 </ol>
-<p>This rule applies in full from 2.0. The one time it was not followed is described next.</p>
+<p>This rule applies in full from 2.0. It was set aside twice, knowingly and each time as a one-time exception: for the 1.x names in 2.0 and for the workspace mode in 3.0. Both are described next.</p>
 <h2 id="the-1x-names-were-removed-in-20">The 1.x names were removed in 2.0<a class="headerlink" href="#the-1x-names-were-removed-in-20" title="Permanent link">&para;</a></h2>
 <p>2.0 removed every 1.x name without the deprecation step above. No 1.x release deprecated them, and 2.0 has no alias, shim or fallback for any of them.</p>
 <p>The reason: on 2026-12-05, when the rename was decided, the maintainer was the tool's only user, so a deprecation period would have protected nobody. Keeping the promise to the letter would have meant a 1.x release that accepted both sets of names, two published packages and tests for both, with no one to benefit. The promise was broken once, knowingly, and it is stated here so that nobody has to find it out from a failing command.</p>
@@ -2438,6 +2489,47 @@
 <li>One 1.x variable is still honoured: <code>MAUTO_TELEMETRY=0</code> keeps telemetry off, so an opt-out made before the rename keeps holding. No other 1.x name is read.</li>
 </ul>
 <p><a href="../../guides/upgrade-to-2/">Upgrade to 2.0</a> has the steps.</p>
+<h2 id="workspace-mode-was-removed-in-30">Workspace mode was removed in 3.0<a class="headerlink" href="#workspace-mode-was-removed-in-30" title="Permanent link">&para;</a></h2>
+<p>3.0 removed the workspace mode and the config keys only the platform-aware guides read, without the deprecation step above. No 2.x release deprecated them. It is a one-time exception, decided on 2026-12-15 for the same reason as the rename: the project had a single user and no external adopters, so a 2.x release that warned about the mode would have protected nobody.</p>
+<p>What was removed:</p>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Removed in 3.0</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>config.json</code> key</td>
+<td><code>mode</code>, with its values <code>platform-aware</code> and <code>platform-agnostic</code></td>
+</tr>
+<tr>
+<td>Command line</td>
+<td><code>glight setup --mode</code>. Passing it fails <code>error.kind: "invalid_input"</code> (exit <code>3</code>) with a hint that says to drop the flag</td>
+</tr>
+<tr>
+<td><code>glight setup</code> <code>data</code></td>
+<td><code>data.mode</code> and <code>data.mode_changed</code></td>
+</tr>
+<tr>
+<td><code>config.json</code> keys</td>
+<td><code>platform</code>, <code>build_command</code> and <code>automation_extras</code>, and the nested <code>knowledge.build_command</code> and <code>knowledge.automation_extras</code></td>
+</tr>
+<tr>
+<td>Result schema</td>
+<td><code>executor.mode</code></td>
+</tr>
+</tbody>
+</table>
+<p>What still works:</p>
+<ul>
+<li>A <code>config.json</code> that still has any of these keys validates, because the config schema accepts unknown keys, and the keys are ignored. <code>glight doctor</code> lists them in its <code>stale_config_keys</code> check (<code>status: "warn"</code>, the keys in <code>found</code>) and names <code>glight config unset &lt;key&gt;</code> for each; doctor stays <code>ok</code>.</li>
+<li>A result file written by 2.x with <code>executor.mode</code> validates, because <code>executor</code> accepts extra keys, and the HTML report renders it without showing the mode.</li>
+<li>Scenarios and subscenarios are unchanged: every 2.x scenario is valid in 3.0. The <code>.glight/</code> layout, the envelope, the error kinds and exit codes are as they were in 2.x.</li>
+</ul>
+<p>Every workspace gets the one behaviour the platform-agnostic mode had: gestures are recorded as the semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>), and <code>glight guide</code> emits one guide per topic.</p>
+<p><a href="../../guides/upgrade-to-3/">Upgrade to 3.0</a> has the steps.</p>
 <h2 id="releases">Releases<a class="headerlink" href="#releases" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Before 1.0, every GitHub Release is a prerelease.</li>
@@ -2445,7 +2537,7 @@
 <li>npm's <code>latest</code> tag only ever gets a version with no suffix. Prereleases are tagged in git and are not published to npm.</li>
 </ul>
 <h2 id="how-this-is-enforced">How this is enforced<a class="headerlink" href="#how-this-is-enforced" title="Permanent link">&para;</a></h2>
-<p>Each promise has a test that fails the build when a change breaks it. The baselines under <code>tests/fixtures/</code> are copies of the surface at the release that froze it; a later release may add to them, never take from them. The schema baselines are the 1.x ones, carried into 2.0 unchanged. The command-line baseline was cut again for 2.0 as <code>cli_surface_v2.json</code>, and differs from the 1.x one in the program name alone.</p>
+<p>Each promise has a test that fails the build when a change breaks it. The baselines under <code>tests/fixtures/</code> are copies of the surface at the release that froze it. Within a major version a release may only add to them. A baseline is cut again only at a major version that removes something, through the deprecation path or a recorded exception. 3.0 cut three: <code>cli_surface_v3.json</code> (without <code>setup --mode</code>), <code>config_schema_v3.json</code> (without <code>mode</code>, <code>platform</code>, <code>build_command</code> and <code>automation_extras</code>) and <code>result_schema_v3.json</code> (without <code>executor.mode</code>). The earlier files stay on disk but no longer guard anything. The scenario and subscenario baselines are unchanged since they were frozen.</p>
 <table>
 <thead>
 <tr>
@@ -2460,7 +2552,7 @@
 </tr>
 <tr>
 <td>Command line</td>
-<td><a href="https://github.com/sh3lan93/glight/blob/main/tests/lint/cli-surface-additive.test.js"><code>tests/lint/cli-surface-additive.test.js</code></a> against <code>tests/fixtures/cli_surface_v2.json</code>, regenerated by <a href="https://github.com/sh3lan93/glight/blob/main/scripts/cli-surface-baseline.js"><code>scripts/cli-surface-baseline.js</code></a>, which refuses to drop an entry</td>
+<td><a href="https://github.com/sh3lan93/glight/blob/main/tests/lint/cli-surface-additive.test.js"><code>tests/lint/cli-surface-additive.test.js</code></a> against <code>tests/fixtures/cli_surface_v3.json</code>, regenerated by <a href="https://github.com/sh3lan93/glight/blob/main/scripts/cli-surface-baseline.js"><code>scripts/cli-surface-baseline.js</code></a>, which refuses to drop an entry</td>
 </tr>
 <tr>
 <td>Envelope shape</td>
@@ -2509,6 +2601,7 @@
 <ul>
 <li><a href="../cli-verbs/">CLI Verbs</a>: every verb, its options, and the error-kind table</li>
 <li><a href="../../guides/upgrade-to-2/">Upgrade to 2.0</a>: moving a 1.x project to the 2.0 names</li>
+<li><a href="../../guides/upgrade-to-3/">Upgrade to 3.0</a>: moving a 2.x project off the workspace mode</li>
 <li><a href="../schema/">Test Scenario Schema</a>, <a href="../subscenarios/">Subscenarios</a> and <a href="../result-schema/">Test Result Schema</a></li>
 <li><a href="../../changelog/">Changelog</a></li>
 </ul>
@@ -2532,7 +2625,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:23:28 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
   </span>
 
     

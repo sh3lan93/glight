@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Appium alternative: element-first testing","description":"Compare Greenlight and Appium: keep the accessibility tree, drop the WebDriver server, driver matrix, and capability wrangling. Includes a migration path.","url":"https://sh3lan93.github.io/glight/vs/appium/","mainEntityOfPage":"https://sh3lan93.github.io/glight/vs/appium/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Vs","item":"https://sh3lan93.github.io/glight/vs/"},{"@type":"ListItem","position":3,"name":"Greenlight vs Appium","item":"https://sh3lan93.github.io/glight/vs/appium/"}]}</script>
 </head>
@@ -1342,6 +1342,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2280,7 +2308,7 @@
 <h2 id="what-you-keep">What you keep<a class="headerlink" href="#what-you-keep" title="Permanent link">&para;</a></h2>
 <p>The core idea transfers: inspect the UI tree, find an element, act on it, assert on the result.</p>
 <ul>
-<li><strong>The element list.</strong> <code>glight elements</code> returns the on-screen elements with text, label, type, bounds, and center. It is the same kind of information an Appium accessibility lookup gives you, in a smaller, platform-agnostic shape.</li>
+<li><strong>The element list.</strong> <code>glight elements</code> returns the on-screen elements with text, label, type, bounds, and center. It is the same kind of information an Appium accessibility lookup gives you, in a smaller shape that is the same on both platforms.</li>
 <li><strong>Visible text and accessibility labels.</strong> Those are the most durable selectors in both tools. They survive refactors that break resource IDs and XPath.</li>
 <li><strong>Real devices and emulators.</strong> <code>glight</code> drives both through the same verbs. iOS simulators are the verified iOS target in this repository; real iOS devices are not verified, which is covered below.</li>
 </ul>
@@ -2289,7 +2317,7 @@
 <li><strong>The WebDriver server.</strong> There is no Appium server to start, no <code>/wd/hub</code> endpoint, no session URL. <code>glight</code> talks to a bundled device engine through a persistent local session daemon.</li>
 <li><strong>The driver matrix.</strong> You do not choose UiAutomator2 or XCUITest in a capability. <code>glight</code> selects the platform mechanics; the workspace has one <code>engine</code> setting (<code>mobilecli</code> by default, <code>legacy</code> as an alternative), and that is a device-reading choice, not a per-test driver.</li>
 <li><strong>Capability wrangling.</strong> No <code>platformName</code>, <code>automationName</code>, <code>deviceName</code>, <code>app</code>, or vendor-specific capability object in the test. The app package and environment live in scenario metadata and workspace config.</li>
-<li><strong>Per-platform test code.</strong> In platform-agnostic mode, one scenario runs on Android and iOS. OS-shaped actions such as back, keyboard dismissal, and permission handling resolve at replay time.</li>
+<li><strong>Per-platform test code.</strong> One scenario runs on Android and iOS. OS-shaped actions such as back, keyboard dismissal, and permission handling resolve at replay time.</li>
 <li><strong>Resource IDs and XPath as the primary selector.</strong> <code>glight</code> targets a semantic description and resolves it to the first matching element whose bounds intersect the screen. That is intentionally less expressive than XPath. It is also what makes the scenario portable.</li>
 </ul>
 <h2 id="the-same-test-in-both-models">The same test in both models<a class="headerlink" href="#the-same-test-in-both-models" title="Permanent link">&para;</a></h2>
@@ -2389,7 +2417,7 @@
 <tr>
 <td>Cross-platform suite</td>
 <td>Separate code paths, often separate suites</td>
-<td>One scenario in platform-agnostic mode, with semantic actions</td>
+<td>One scenario, with semantic actions</td>
 </tr>
 <tr>
 <td>Debugging</td>

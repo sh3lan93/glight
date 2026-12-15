@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags.">
+        <meta name="description" content="How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json.">
       
       
       
@@ -68,7 +68,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Setup Guide" />
-  <meta property="og:description" content="How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags." />
+  <meta property="og:description" content="How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json." />
   <meta property="og:url" content="https://sh3lan93.github.io/glight/guides/setup/" />
   <meta property="og:site_name" content="Greenlight" />
   <!-- A raster 1200x630 card. The previous og:image was assets/logo.svg, and
@@ -84,7 +84,7 @@
        small and unreadable under `summary`. -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Setup Guide" />
-  <meta name="twitter:description" content="How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags." />
+  <meta name="twitter:description" content="How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json." />
   <meta name="twitter:image" content="https://sh3lan93.github.io/glight/assets/og-card.png" />
   <meta name="twitter:image:alt" content="Greenlight: AI-driven mobile QA automation." />
 
@@ -95,8 +95,8 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Setup Guide","description":"How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json, with modes and flags.","url":"https://sh3lan93.github.io/glight/guides/setup/","mainEntityOfPage":"https://sh3lan93.github.io/glight/guides/setup/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Setup Guide","description":"How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json.","url":"https://sh3lan93.github.io/glight/guides/setup/","mainEntityOfPage":"https://sh3lan93.github.io/glight/guides/setup/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://sh3lan93.github.io/glight/guides/"},{"@type":"ListItem","position":3,"name":"Setup Command","item":"https://sh3lan93.github.io/glight/guides/setup/"}]}</script>
 </head>
   
@@ -1148,23 +1148,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Scaffold the workspace with glight setup">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#choosing-a-mode" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Choosing a mode
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
         <li class="md-nav__item">
@@ -1180,10 +1163,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#platform-detection" class="md-nav__link">
+  <a href="#framework-detection" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Platform detection
+        Framework detection
       
     </span>
   </a>
@@ -1296,10 +1279,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#platform-detection-inconclusive" class="md-nav__link">
+  <a href="#framework-detection-inconclusive" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Platform detection inconclusive
+        Framework detection inconclusive
       
     </span>
   </a>
@@ -1311,17 +1294,6 @@
     <span class="md-ellipsis">
       
         Package ID not found
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#wrong-mode" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Wrong mode
       
     </span>
   </a>
@@ -1446,6 +1418,34 @@
     
   
     Upgrade to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
   
 
     
@@ -2261,23 +2261,6 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Scaffold the workspace with glight setup">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#choosing-a-mode" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Choosing a mode
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
 </li>
       
         <li class="md-nav__item">
@@ -2293,10 +2276,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#platform-detection" class="md-nav__link">
+  <a href="#framework-detection" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Platform detection
+        Framework detection
       
     </span>
   </a>
@@ -2409,10 +2392,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#platform-detection-inconclusive" class="md-nav__link">
+  <a href="#framework-detection-inconclusive" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Platform detection inconclusive
+        Framework detection inconclusive
       
     </span>
   </a>
@@ -2424,17 +2407,6 @@
     <span class="md-ellipsis">
       
         Package ID not found
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#wrong-mode" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Wrong mode
       
     </span>
   </a>
@@ -2500,13 +2472,13 @@
 
 
 <h1 id="setup-guide">Setup Guide<a class="headerlink" href="#setup-guide" title="Permanent link">&para;</a></h1>
-<p>Setup has two halves. The <code>glight setup</code> verb is mechanical: it scaffolds the <code>.glight/</code> workspace and writes a starter <code>config.json</code>. The setup workflow (<code>glight guide setup</code>) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with <code>glight config set</code>. This page covers the verb's flags and behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see <a href="../../getting-started/quick-start/">Quick Start</a>.</p>
+<p>Setup has two halves. The <code>glight setup</code> verb is mechanical: it scaffolds the <code>.glight/</code> workspace and writes a starter <code>config.json</code>. The setup workflow (<code>glight guide setup</code>) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with <code>glight config set</code>. This page covers the verb's behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see <a href="../../getting-started/quick-start/">Quick Start</a>.</p>
 <h2 id="at-a-glance">At a glance<a class="headerlink" href="#at-a-glance" title="Permanent link">&para;</a></h2>
 <p>Run once per mobile project:</p>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>i<span class="w"> </span>-g<span class="w"> </span>glight-cli
 <span class="nb">cd</span><span class="w"> </span>/path/to/your/mobile-app
 glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"> </span>claude<span class="w">      </span><span class="c1"># or: cursor | gemini | copilot | agents | all</span>
-glight<span class="w"> </span>setup<span class="w">                    </span><span class="c1"># add --mode agnostic for cross-platform apps</span>
+glight<span class="w"> </span>setup
 glight<span class="w"> </span>devices<span class="w">                  </span><span class="c1"># confirm a device is reachable</span>
 </code></pre></div>
 <p><code>init</code> wires the CLI into your agent and is covered in the <a href="../../getting-started/installation/">installation guide</a>. <code>setup</code> and the project analysis are below.</p>
@@ -2527,36 +2499,16 @@ glight<span class="w"> </span>devices<span class="w">                  </span><s
 <p>Setup also writes <code>.glight/.gitignore</code>. It ignores <code>results/</code> and <code>memory/run-history.md</code>, which hold values read off the app's screen, along with session state, logs and run screenshots; <code>scenarios/</code>, <code>config.json</code>, the reference screenshots and the other memory files stay tracked.</p>
 <p>The starter <code>config.json</code> written on first run:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"platform-aware"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"project_name"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"environments"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
-<span class="w">  </span><span class="nt">"default_environment"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<span class="w">  </span><span class="nt">"default_environment"</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"telemetry"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span>
+<span class="w">  </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="choosing-a-mode">Choosing a mode<a class="headerlink" href="#choosing-a-mode" title="Permanent link">&para;</a></h3>
-<p>The mode is selected with <code>--mode</code> and stored in <code>config.json</code>. It governs how OS gestures are expressed in scenarios:</p>
-<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>setup<span class="w"> </span>--mode<span class="w"> </span>aware<span class="w">       </span><span class="c1"># default for a new workspace — single-OS / OS-specific UI tests</span>
-glight<span class="w"> </span>setup<span class="w"> </span>--mode<span class="w"> </span>agnostic<span class="w">    </span><span class="c1"># cross-platform (Flutter / RN / KMP / CMP)</span>
-</code></pre></div>
-<table>
-<thead>
-<tr>
-<th>Mode</th>
-<th>Use for</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>platform-aware</code></td>
-<td>Single-OS or OS-specific UI tests</td>
-</tr>
-<tr>
-<td><code>platform-agnostic</code></td>
-<td>Cross-platform apps</td>
-</tr>
-</tbody>
-</table>
-<p>Agnostic mode maps OS gestures to semantic actions — <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code> — that resolve to per-platform mechanics at replay time. Re-running <code>glight setup</code> on an existing workspace preserves every field, <code>mode</code> included. Pass <code>--mode</code> only to switch: the envelope then reports <code>data.mode_changed: {from, to}</code> (it is <code>null</code> when the mode did not change).</p>
+<p><code>telemetry.enabled</code> is written as a visible <code>false</code>: telemetry stays off until you run <code>glight telemetry enable</code>. The verb takes no flags. Its envelope lists what it made in <code>data.created</code> and any <code>.gitignore</code> it brought up to date in <code>data.upgraded</code>, reports the telemetry decision in <code>data.telemetry</code>, and points to the next step in <code>data.next</code> (<code>glight guide setup</code>).</p>
+<p>Upgrading from 2.x? See <a href="../upgrade-to-3/">Upgrade to 3.0</a>.</p>
 <hr />
 <h2 id="analyze-the-project-into-configjson">Analyze the project into <code>config.json</code><a class="headerlink" href="#analyze-the-project-into-configjson" title="Permanent link">&para;</a></h2>
 <p>Scaffolding is the mechanical half. The valuable half is <strong>project analysis</strong>: your agent inspects the codebase, infers each fact, confirms anything uncertain with you, and persists every finding with <code>glight config set &lt;key&gt; &lt;value&gt;</code>. Read a value back with <code>glight config get &lt;key&gt;</code>.</p>
@@ -2564,10 +2516,11 @@ glight<span class="w"> </span>setup<span class="w"> </span>--mode<span class="w"
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>guide<span class="w"> </span>setup
 </code></pre></div>
 <p>The agent works through the following analysis, persisting each result to <code>config.json</code>:</p>
-<h3 id="platform-detection">Platform detection<a class="headerlink" href="#platform-detection" title="Permanent link">&para;</a></h3>
-<p>The agent inspects project files (honoring <code>.gitignore</code>) to determine the platform — Flutter, React Native, Kotlin Multiplatform, Compose Multiplatform, Android Native, or iOS Native — and persists it:</p>
-<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>platform<span class="w"> </span>&lt;platform&gt;
+<h3 id="framework-detection">Framework detection<a class="headerlink" href="#framework-detection" title="Permanent link">&para;</a></h3>
+<p>The agent inspects project files (honoring <code>.gitignore</code>) to determine the framework the app is built with — <code>flutter</code>, <code>react-native</code>, <code>compose-multiplatform</code>, <code>kotlin-multiplatform</code> or <code>native</code> — confirms it with you, and persists it:</p>
+<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>framework<span class="w"> </span>&lt;framework&gt;
 </code></pre></div>
+<p>The value is a free string: a framework not on that list is stored as you name it.</p>
 <h3 id="environment-discovery">Environment discovery<a class="headerlink" href="#environment-discovery" title="Permanent link">&para;</a></h3>
 <p>It scans build configuration for named environments (Gradle <code>productFlavors</code> × <code>buildTypes</code>, Xcode schemes/configs, Flutter flavors / <code>--dart-define</code>, React Native <code>.env*</code> files), deduplicates, and persists a comma-separated list:</p>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>environments<span class="w"> </span>&lt;env1,env2,...&gt;
@@ -2627,7 +2580,7 @@ glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set
 </code></pre></div>
 <p>With the key set, every <code>glight run</code> and <code>glight result finalize</code> keeps the newest 20 finalized runs of each scenario (newest by the start time in the run id, <code>run_YYYYMMDD_HHMMSS</code> in UTC, or by the result file's time for a run id in another form) and removes the older ones: the result file, the run's screenshots, its failure captures and <code>results/&lt;run_id&gt;/</code>. The run being finalized is never removed, and neither are runs still in progress, reference screenshots (<code>screenshots/reference/</code>) or <code>glight assert</code> captures. <code>glight setup</code> does not write the key. To prune by hand, or to see what would go first, use <a href="../../reference/cli-verbs/#author-verify-verbs"><code>glight result prune</code></a> (<code>--dry-run</code> lists without removing).</p>
 <h3 id="project-knowledge">Project knowledge<a class="headerlink" href="#project-knowledge" title="Permanent link">&para;</a></h3>
-<p>The agent infers and persists the deeper context that makes generated tests project-aware:</p>
+<p>The agent infers and persists the deeper context that makes generated tests fit this project:</p>
 <table>
 <thead>
 <tr>
@@ -2677,8 +2630,8 @@ glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set
 <h2 id="configuration-file-configjson">Configuration File (config.json)<a class="headerlink" href="#configuration-file-configjson" title="Permanent link">&para;</a></h2>
 <p>After analysis, <code>.glight/config.json</code> looks something like:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
-<span class="w">  </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"platform-aware"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"project_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MyShoppingApp"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"framework"</span><span class="p">:</span><span class="w"> </span><span class="s2">"native"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"android_package"</span><span class="p">:</span><span class="w"> </span><span class="s2">"com.example.myapp"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"environments"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"debug"</span><span class="p">,</span><span class="w"> </span><span class="s2">"release"</span><span class="p">,</span><span class="w"> </span><span class="s2">"staging"</span><span class="p">],</span>
 <span class="w">  </span><span class="nt">"default_environment"</span><span class="p">:</span><span class="w"> </span><span class="s2">"staging"</span><span class="p">,</span>
@@ -2688,27 +2641,24 @@ glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set
 <span class="w">  </span><span class="nt">"business_domain"</span><span class="p">:</span><span class="w"> </span><span class="s2">"E-commerce mobile shopping app with checkout flow"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"business_critical_paths"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"onboarding"</span><span class="p">,</span><span class="w"> </span><span class="s2">"login"</span><span class="p">,</span><span class="w"> </span><span class="s2">"checkout"</span><span class="p">,</span><span class="w"> </span><span class="s2">"payment"</span><span class="p">],</span>
 <span class="w">  </span><span class="nt">"loading_indicators"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"CircularProgressIndicator"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ShimmerEffect"</span><span class="p">],</span>
-<span class="w">  </span><span class="nt">"protected_directories"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"app/src/"</span><span class="p">,</span><span class="w"> </span><span class="s2">"lib/"</span><span class="p">]</span>
+<span class="w">  </span><span class="nt">"protected_directories"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"app/src/"</span><span class="p">,</span><span class="w"> </span><span class="s2">"lib/"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"telemetry"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
 <p>Read or update any field directly:</p>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>config<span class="w"> </span>get<span class="w"> </span>project_name
 glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>default_environment<span class="w"> </span>staging
 </code></pre></div>
-<p>Configs that predate the <code>mode</code> field are treated as <code>platform-aware</code>.</p>
 <hr />
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
-<h3 id="platform-detection-inconclusive">Platform detection inconclusive<a class="headerlink" href="#platform-detection-inconclusive" title="Permanent link">&para;</a></h3>
-<p><strong>Problem:</strong> The agent can't determine your project's platform.</p>
-<p><strong>Solution:</strong> Confirm you're in the project root and that platform-distinctive files exist (e.g. <code>pubspec.yaml</code> for Flutter, <code>build.gradle</code> for Android). Then set it explicitly: <code>glight config set platform &lt;platform&gt;</code>.</p>
+<h3 id="framework-detection-inconclusive">Framework detection inconclusive<a class="headerlink" href="#framework-detection-inconclusive" title="Permanent link">&para;</a></h3>
+<p><strong>Problem:</strong> The agent can't determine your project's framework.</p>
+<p><strong>Solution:</strong> Confirm you're in the project root and that framework-distinctive files exist (e.g. <code>pubspec.yaml</code> for Flutter, <code>build.gradle</code> for Android). Then set it explicitly: <code>glight config set framework &lt;framework&gt;</code>.</p>
 <h3 id="package-id-not-found">Package ID not found<a class="headerlink" href="#package-id-not-found" title="Permanent link">&para;</a></h3>
 <p><strong>Problem:</strong> The agent can't extract your app's bundle ID / package name.</p>
 <p><strong>Solution:</strong> Set it manually — <code>glight config set android_package com.example.myapp</code> (Android, from <code>applicationId</code>) or <code>glight config set ios_bundle_id com.example.MyApp</code> (iOS, from <code>PRODUCT_BUNDLE_IDENTIFIER</code> / <code>CFBundleIdentifier</code>).</p>
-<h3 id="wrong-mode">Wrong mode<a class="headerlink" href="#wrong-mode" title="Permanent link">&para;</a></h3>
-<p><strong>Problem:</strong> You scaffolded in the wrong mode.</p>
-<p><strong>Solution:</strong> Re-run <code>glight setup --mode aware</code> or <code>glight setup --mode agnostic</code>. It only updates the stored <code>mode</code>, preserving every other field.</p>
 <h3 id="re-running-setup">Re-running setup<a class="headerlink" href="#re-running-setup" title="Permanent link">&para;</a></h3>
-<p><code>glight setup</code> is idempotent — re-run it any time. It never clobbers existing config fields, keeps the workspace's mode unless you pass <code>--mode</code>, and ensures the workspace directories exist.</p>
+<p><code>glight setup</code> is idempotent — re-run it any time. It never rewrites an existing <code>config.json</code>, ensures the workspace directories exist, and upgrades a <code>.gitignore</code> you never edited.</p>
 <hr />
 <h2 id="after-setup">After Setup<a class="headerlink" href="#after-setup" title="Permanent link">&para;</a></h2>
 <p>Once setup and analysis are complete:</p>
@@ -2746,7 +2696,7 @@ glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:23:28 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
   </span>
 
     

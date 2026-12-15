@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-12" />
+  <meta property="article:modified_time" content="2026-12-15" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Test Scenario Schema","description":"Test Scenario Schema reference - named step IDs, 20 action types, 27 assertion types, variables, retry policies, and conditional logic.","url":"https://sh3lan93.github.io/glight/reference/schema/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/schema/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-12"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Test Scenario Schema","description":"Test Scenario Schema reference - named step IDs, 20 action types, 27 assertion types, variables, retry policies, and conditional logic.","url":"https://sh3lan93.github.io/glight/reference/schema/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/schema/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"Test Scenario Schema","item":"https://sh3lan93.github.io/glight/reference/schema/"}]}</script>
 </head>
   
@@ -1157,6 +1157,34 @@
     
   
     Upgrade to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
   
 
     
@@ -3041,7 +3069,7 @@
 <li><strong>Conditional execution</strong> — Optional steps, conditional branching, retry policies</li>
 <li><strong>Structured preconditions</strong> — Setup actions and device state requirements</li>
 </ul>
-<p><strong>Schema version identifier:</strong> Every scenario carries a <code>$schema_version</code> field (note the leading <code>$</code>). It accepts <code>"2.0"</code>, <code>"2.1"</code> or <code>"2.2"</code> and defaults to <code>"2.0"</code>. <strong>2.1 is the current version</strong> and is purely additive over 2.0 — it adds platform-agnostic semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>). Existing <code>"2.0"</code> scenarios remain valid; new scenarios should use <code>"2.1"</code>. <code>"2.2"</code> is additive over 2.1 and adds the <code>run_scenario</code> step, which calls a subscenario (see below).</p>
+<p><strong>Schema version identifier:</strong> Every scenario carries a <code>$schema_version</code> field (note the leading <code>$</code>). It accepts <code>"2.0"</code>, <code>"2.1"</code> or <code>"2.2"</code> and defaults to <code>"2.0"</code>. 2.1 is purely additive over 2.0 — it adds the semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>). Existing <code>"2.0"</code> scenarios remain valid; new scenarios should use <code>"2.1"</code>. <code>"2.2"</code> is additive over 2.1 and adds the <code>run_scenario</code> step, which calls a subscenario (see below).</p>
 <h2 id="schema-structure-overview">Schema Structure Overview<a class="headerlink" href="#schema-structure-overview" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>Test Scenario
 ├─ Metadata
@@ -3195,7 +3223,7 @@
 <li>Unique within the scenario; used for screenshot naming and <code>after_step</code> references</li>
 </ul>
 <h3 id="action-types-20-total">Action Types (20 total)<a class="headerlink" href="#action-types-20-total" title="Permanent link">&para;</a></h3>
-<p>Each step's <code>action</code> field is one of these values: the <strong>15 core actions</strong> documented below, plus <strong>semantic actions</strong> for workspaces whose <code>mode</code> (<code>.glight/config.json</code>, set by <code>glight setup</code>; a scenario has no <code>mode</code> field) is <code>platform-agnostic</code> — <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, and <code>clear_text</code> — which resolve to the right per-platform mechanics at replay time. <code>clear_text</code> works in <code>platform-aware</code> workspaces too.</p>
+<p>Each step's <code>action</code> field is one of these values: the <strong>15 core actions</strong> documented below, plus the <strong>semantic actions</strong> <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, and <code>clear_text</code>, which resolve to the right per-platform mechanics at replay time.</p>
 <p><code>clear_text</code> (since 0.41.0) empties the focused text field. It takes no <code>target</code> and no <code>value</code>: tap the field in an earlier step, and follow with <code>type</code> to replace its text. The step passes only when the field is seen empty, and fails when no focused text field is visible. <code>$schema_version</code> stays <code>"2.1"</code>, so versions before 0.41.0 reject a scenario that uses it. Known limits are in <a href="https://github.com/sh3lan93/glight/blob/main/TROUBLESHOOTING.md#-clear_text-fails">clear_text fails</a>.</p>
 <div class="highlight"><pre><span></span><code><span class="p">[</span>
 <span class="w">  </span><span class="p">{</span>
@@ -4159,7 +4187,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 22:29:57 UTC">December 12, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
   </span>
 
     

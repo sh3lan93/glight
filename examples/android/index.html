@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-12" />
+  <meta property="article:modified_time" content="2026-12-15" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Android Examples","description":"Android test scenario examples - login flow, RecyclerView scrolling, permission dialogs, toast notifications, and error handling patterns.","url":"https://sh3lan93.github.io/glight/examples/android/","mainEntityOfPage":"https://sh3lan93.github.io/glight/examples/android/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-12"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Android Examples","description":"Android test scenario examples - login flow, RecyclerView scrolling, permission dialogs, toast notifications, and error handling patterns.","url":"https://sh3lan93.github.io/glight/examples/android/","mainEntityOfPage":"https://sh3lan93.github.io/glight/examples/android/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Examples","item":"https://sh3lan93.github.io/glight/examples/"},{"@type":"ListItem","position":3,"name":"Android Examples","item":"https://sh3lan93.github.io/glight/examples/android/"}]}</script>
 </head>
   
@@ -1157,6 +1157,34 @@
     
   
     Upgrade to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
   
 
     
@@ -2591,7 +2619,7 @@
 
 <h1 id="android-examples">Android Examples<a class="headerlink" href="#android-examples" title="Permanent link">&para;</a></h1>
 <p>Complete test scenario examples for Android applications. Each example demonstrates key patterns and best practices.</p>
-<p>All scenarios below use scenario schema <strong>2.1</strong> (the current version — additive over 2.0, adding the <code>mode</code> metadata field and the platform-agnostic semantic actions). Existing 2.0 scenarios remain valid. Every example on this page validates with <code>glight validate &lt;file&gt;</code>.</p>
+<p>All scenarios below use scenario schema <strong>2.1</strong>, which is additive over 2.0: it adds the semantic actions. Existing 2.0 scenarios remain valid. Every example on this page validates with <code>glight validate &lt;file&gt;</code>.</p>
 <h2 id="table-of-contents">Table of Contents<a class="headerlink" href="#table-of-contents" title="Permanent link">&para;</a></h2>
 <ol>
 <li><a href="#login-flow">Login Flow</a> — Email validation, loading states, error handling</li>
@@ -2761,7 +2789,7 @@
 <span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"User grants camera permission to enable the photo capture feature"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"platform"</span><span class="p">:</span><span class="w"> </span><span class="s2">"android"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"app_package"</span><span class="p">:</span><span class="w"> </span><span class="s2">"com.example.photoapp"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"app_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"3.0.0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"environment"</span><span class="p">:</span><span class="w"> </span><span class="s2">"staging"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"app_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.4.1"</span><span class="p">,</span><span class="w"> </span><span class="nt">"environment"</span><span class="p">:</span><span class="w"> </span><span class="s2">"staging"</span><span class="w"> </span><span class="p">},</span>
 <span class="w">  </span><span class="nt">"tags"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"permissions"</span><span class="p">,</span><span class="w"> </span><span class="s2">"camera"</span><span class="p">,</span><span class="w"> </span><span class="s2">"system-dialog"</span><span class="p">],</span>
 <span class="w">  </span><span class="nt">"preconditions"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"app_state"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fresh_install"</span><span class="p">,</span>
@@ -2788,7 +2816,7 @@
 <span class="p">}</span>
 </code></pre></div>
 <blockquote>
-<p><strong>Semantic action:</strong> This scenario uses the <code>grant_permission</code> action, one of the platform-agnostic semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>). In a <code>platform-agnostic</code> scenario these resolve to the correct per-platform mechanics at replay time — the same step works on Android and iOS. Swap it for <code>deny_permission</code> to exercise the rejection flow.</p>
+<p><strong>Semantic action:</strong> This scenario uses the <code>grant_permission</code> action, one of the semantic actions (<code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, <code>clear_text</code>). These resolve to the correct per-platform mechanics at replay time — the same step works on Android and iOS. Swap it for <code>deny_permission</code> to exercise the rejection flow.</p>
 </blockquote>
 <h3 id="what-this-tests_2">What This Tests<a class="headerlink" href="#what-this-tests_2" title="Permanent link">&para;</a></h3>
 <ul>
@@ -2976,7 +3004,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 22:03:55 UTC">December 12, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
   </span>
 
     

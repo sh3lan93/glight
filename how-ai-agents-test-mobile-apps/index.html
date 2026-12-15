@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How do AI agents test mobile apps?","description":"How do AI agents test mobile apps? They inspect the UI through tools, act, and judge only what tools cannot. See the agent, CLI, engine, and device split.","url":"https://sh3lan93.github.io/glight/how-ai-agents-test-mobile-apps/","mainEntityOfPage":"https://sh3lan93.github.io/glight/how-ai-agents-test-mobile-apps/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"How AI agents test mobile apps","item":"https://sh3lan93.github.io/glight/how-ai-agents-test-mobile-apps/"}]}</script>
 </head>
@@ -1298,6 +1298,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2216,7 +2244,7 @@ Device, emulator, or simulator
 <p>The CLI owns determinism:</p>
 <ul>
 <li><strong>Target resolution.</strong> A target is visible text or an accessibility label, never a resource ID. The runner uses the first matching element whose bounds intersect the screen. An element listed off-screen is not a candidate.</li>
-<li><strong>Device actions.</strong> Tap, long-press, double-tap, type, swipe, scroll, press, launch, terminate, install, uninstall, open a URL, set orientation. In platform-agnostic mode, semantic actions such as <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, and <code>clear_text</code> resolve to the right native mechanics.</li>
+<li><strong>Device actions.</strong> Tap, long-press, double-tap, type, swipe, scroll, press, launch, terminate, install, uninstall, open a URL, set orientation. Semantic actions such as <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, and <code>clear_text</code> resolve to the right native mechanics.</li>
 <li><strong>Waits and control flow.</strong> <code>wait_for_element</code>, <code>wait_for_element_gone</code>, <code>wait_for_loading_complete</code>, retry policies, conditions, variables captured from the screen, and nested sub-steps.</li>
 <li><strong>Eighteen mechanical assertions.</strong> Element existence, visibility, exact text, substrings, regex patterns, counts, list state, screen titles, accessibility labels, permission dialogs, and variable comparisons. The CLI reads the element list and returns pass or fail.</li>
 <li><strong>One pixel assertion.</strong> <code>screenshot_match</code> captures a stable screenshot and compares it with a stored baseline. It is a pixel diff, not a judgment. Masks exclude regions that legitimately change.</li>

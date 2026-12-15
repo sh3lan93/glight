@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How Skills Work","description":"How Greenlight skills work: native Agent Skills installed per host by glight init, with guide content and placeholders resolved at emit time.","url":"https://sh3lan93.github.io/glight/concepts/skills/","mainEntityOfPage":"https://sh3lan93.github.io/glight/concepts/skills/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Concepts","item":"https://sh3lan93.github.io/glight/concepts/"},{"@type":"ListItem","position":3,"name":"How Skills Work","item":"https://sh3lan93.github.io/glight/concepts/skills/"}]}</script>
 </head>
@@ -1285,10 +1285,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#modes" class="md-nav__link">
+  <a href="#semantic-actions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Modes
+        Semantic actions
       
     </span>
   </a>
@@ -1640,6 +1640,34 @@
     
   
     Upgrade to 2.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
   
 
     
@@ -2730,10 +2758,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#modes" class="md-nav__link">
+  <a href="#semantic-actions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Modes
+        Semantic actions
       
     </span>
   </a>
@@ -2902,13 +2930,13 @@
 <h3 id="guide-content-lives-in-the-package">Guide content lives in the package<a class="headerlink" href="#guide-content-lives-in-the-package" title="Permanent link">&para;</a></h3>
 <p>The reasoning prose lives in the installed package under <code>src/guide/content/</code>:</p>
 <div class="highlight"><pre><span></span><code>src/guide/content/
-├── generate.md
-├── execute.aware.md       ├── execute.agnostic.md
-└── setup.md
+├── generate.md            ├── generate.invariants.md
+├── execute.md             ├── execute.invariants.md
+└── setup.md               └── setup.invariants.md
 </code></pre></div>
-<p>A topic is either one <code>&lt;topic&gt;.md</code>, emitted in every mode (generate, setup), or an <code>.aware.md</code> (platform-aware) and <code>.agnostic.md</code> (platform-agnostic) pair (execute). A topic exposed as a skill also has a placeholder-free, OS-free <code>&lt;topic&gt;.invariants.md</code>.</p>
+<p>Each topic is one <code>&lt;topic&gt;.md</code>, emitted the same way for every workspace. A topic exposed as a skill also has a placeholder-free, OS-free <code>&lt;topic&gt;.invariants.md</code>.</p>
 <h2 id="customization-via-placeholders">Customization via Placeholders<a class="headerlink" href="#customization-via-placeholders" title="Permanent link">&para;</a></h2>
-<p>Guide content carries <code>{{placeholder}}</code> tokens. These are <strong>filled at emit time</strong> — when the agent runs <code>glight guide &lt;topic&gt;</code>, <code>src/guide/placeholders.js</code> interpolates the tokens from <code>.glight/config.json</code>. A fallback guarantees no <code>{{</code> survives in emitted output, and lint guards enforce that no <code>mobile_*</code> tool names leak and that agnostic content names no OS.</p>
+<p>Guide content carries <code>{{placeholder}}</code> tokens. These are <strong>filled at emit time</strong> — when the agent runs <code>glight guide &lt;topic&gt;</code>, <code>src/guide/placeholders.js</code> interpolates the tokens from <code>.glight/config.json</code>. A fallback guarantees no <code>{{</code> survives in emitted output, and lint guards enforce that no <code>mobile_*</code> tool names leak and that guide content names no OS.</p>
 <h3 id="example-generate-guide-content">Example: Generate guide content<a class="headerlink" href="#example-generate-guide-content" title="Permanent link">&para;</a></h3>
 <p>In the source content:
 <div class="highlight"><pre><span></span><code><span class="gh"># Generating tests for {{project_name}}</span>
@@ -2970,7 +2998,6 @@ CircularProgressIndicator, Shimmer
 <span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Log in with a valid email and password and land on the home screen"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"platform"</span><span class="p">:</span><span class="w"> </span><span class="s2">"android"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"app_package"</span><span class="p">:</span><span class="w"> </span><span class="s2">"com.example.app"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"platform-aware"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"tags"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"authentication"</span><span class="p">,</span><span class="w"> </span><span class="s2">"critical"</span><span class="p">],</span>
 <span class="w">  </span><span class="nt">"metadata"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="nt">"app_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.4.1"</span><span class="p">,</span>
@@ -3115,11 +3142,11 @@ Native Agent Skill written into the host's conventions
 Skill ready: it knows when to pull a guide
 </code></pre></div>
 <h3 id="2-setup-glight-setup">2. Setup (<code>glight setup</code>)<a class="headerlink" href="#2-setup-glight-setup" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>User runs glight setup [--mode agnostic]
+<div class="highlight"><pre><span></span><code>User runs glight setup
     ↓
-Project knowledge recorded into .glight/config.json
+.glight/ workspace and a skeleton config.json scaffolded
     ↓
-Mode stored (platform-aware default, or platform-agnostic)
+Project knowledge recorded into .glight/config.json (glight guide setup)
 </code></pre></div>
 <h3 id="3-usage-generate-execute">3. Usage (generate / execute)<a class="headerlink" href="#3-usage-generate-execute" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>Agent runs glight guide generate  (or execute)
@@ -3140,9 +3167,9 @@ Scenario validated / result finalized into the workspace
 <p>The full project configuration lives in <code>.glight/config.json</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"project_name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"My Shopping App"</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">"mode"</span><span class="p">:</span><span class="w"> </span><span class="s2">"platform-aware"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"framework"</span><span class="p">:</span><span class="w"> </span><span class="s2">"flutter"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"environments"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"production"</span><span class="p">,</span><span class="w"> </span><span class="s2">"staging"</span><span class="p">,</span><span class="w"> </span><span class="s2">"development"</span><span class="p">],</span>
-<span class="w">  </span><span class="nt">"app_package"</span><span class="p">:</span><span class="w"> </span><span class="s2">"com.example.shopping"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"android_package"</span><span class="p">:</span><span class="w"> </span><span class="s2">"com.example.shopping"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"architecture"</span><span class="p">:</span><span class="w"> </span><span class="s2">"MVVM with Clean Architecture"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"business_domain"</span><span class="p">:</span><span class="w"> </span><span class="s2">"E-commerce platform for fashion retail"</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"business_critical_paths"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"onboarding"</span><span class="p">,</span><span class="w"> </span><span class="s2">"login"</span><span class="p">,</span><span class="w"> </span><span class="s2">"checkout"</span><span class="p">,</span><span class="w"> </span><span class="s2">"payment"</span><span class="p">],</span>
@@ -3153,18 +3180,15 @@ Scenario validated / result finalized into the workspace
 <span class="p">}</span>
 </code></pre></div>
 <p>These values are interpolated into guide content at emit time, so the agent's reasoning adapts to your platform, environments, and architecture.</p>
-<h2 id="modes">Modes<a class="headerlink" href="#modes" title="Permanent link">&para;</a></h2>
-<p>The <code>mode</code> field in <code>config.json</code> selects how gestures are handled. It is set at <code>glight setup</code>:</p>
+<h2 id="semantic-actions">Semantic actions<a class="headerlink" href="#semantic-actions" title="Permanent link">&para;</a></h2>
+<p>OS-shaped gestures are recorded as semantic actions, and each one resolves to the right mechanics for the device's platform at replay time. The same step works on Android and iOS, so one scenario can cover both (Flutter, React Native, Kotlin Multiplatform, Compose Multiplatform):</p>
 <ul>
-<li><strong>platform-aware</strong> (default) — single-OS or OS-specific UI tests</li>
-<li><strong>platform-agnostic</strong> (<code>glight setup --mode agnostic</code>) — cross-platform tests (Flutter/RN/KMP/CMP) that map OS gestures to semantic actions resolved per platform at replay time:</li>
 <li><code>press_back</code></li>
 <li><code>dismiss_keyboard</code></li>
 <li><code>grant_permission</code></li>
 <li><code>deny_permission</code></li>
 <li><code>clear_text</code></li>
 </ul>
-<p>Each guide topic has both an <code>.aware.md</code> and an <code>.agnostic.md</code> variant in <code>src/guide/content/</code>; the mode decides which one is emitted.</p>
 <h2 id="why-pulled-guides-instead-of-code">Why Pulled Guides Instead of Code?<a class="headerlink" href="#why-pulled-guides-instead-of-code" title="Permanent link">&para;</a></h2>
 <p>Traditional test frameworks require you to write tests in code or DSLs. Pulled-on-demand guidance has significant advantages:</p>
 <table>
@@ -3384,7 +3408,7 @@ glight<span class="w"> </span>schema<span class="w"> </span>scenario
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:23:28 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
   </span>
 
     

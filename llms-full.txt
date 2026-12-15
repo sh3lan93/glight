@@ -27,7 +27,7 @@ Key Features
 Brain / Hands Architecture: The agent (brain) decides what to do; glight (hands) performs deterministic actions via mobile-mcp
 Any Agent: Claude Code, Cursor, Gemini CLI, GitHub Copilot, and OpenAI Agents get one-command setup via glight init; any MCP-capable agent connects via glight mcp
 Any App Framework: Drives the app through the device's accessibility tree, so native, Flutter, React Native and Compose Multiplatform apps use the same verbs (what is verified)
-Platform-Agnostic by Default: One scenario runs on Android and iOS, with OS gestures mapped to semantic actions
+One Scenario, Both Platforms: One scenario runs on Android and iOS, with OS gestures mapped to semantic actions
 Schema: 20 action types, 27 assertion types, and advanced retry/condition logic
 Result Observations: Captures flakiness, regressions, and state context for smarter debugging
 Cross-Session Memory: The agent remembers app-knowledge, preferences, and run-history across sessions (glight memory)
@@ -42,7 +42,7 @@ Or run it ad hoc with npx glight-cli <verb>.
 2. Wire it into your project
 Navigate to your mobile project and run:
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup                    # add --mode agnostic for cross-platform apps
+glight setup
 
 init installs native Agent Skills (and, for Claude Code/Cursor, slash-commands/rules + the glight MCP entry). setup scaffolds the .glight/ workspace and writes its config.
 3. Check your device
@@ -83,7 +83,7 @@ Supported Platforms
 What's Included
 
 One-Command Setup: glight init ships native Agent Skills for Claude Code, Cursor, Gemini CLI, GitHub Copilot, and OpenAI Agents
-Platform Modes: platform-aware (default) and platform-agnostic (--mode agnostic) with semantic actions for cross-platform scenarios
+Semantic Actions: press_back, dismiss_keyboard, grant_permission, deny_permission and clear_text resolve to each platform's mechanics at replay time, so one scenario covers Android and iOS
 Schema: 20 action types, 27 assertion types, advanced retry/condition logic
 Result Observations: Captures flakiness, regressions, and execution context
 Cross-Session Memory: The agent remembers app-knowledge, preferences, and run-history across sessions via glight memory — so it gets smarter about your app over time
@@ -135,7 +135,7 @@ Ready to automate? Install glight, then run glight init in your mobile project!
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -208,14 +208,17 @@ glight setup
       "/Users/you/projects/shop/.glight/config.json"
     ],
     "upgraded": [],
-    "configWritten": true,
-    "mode": "platform-aware",
-    "modeChanged": null
+    "telemetry": {
+      "enabled": false,
+      "reason": "not_configured",
+      "notice": "Telemetry is off by default and nothing is sent until you turn it on. …"
+    },
+    "next": "run `glight guide setup`"
   },
   "schema_version": "2.1"
 }
 
-glight setup is mechanical. For a cross-platform app, scaffold with glight setup --mode agnostic so OS gestures become semantic actions. The setup skill can then inspect the codebase and fill in config.json through glight config set, but scaffolding alone is enough to author a test.
+glight setup is mechanical. The same workspace serves a single-OS app and a cross-platform one: OS gestures such as back and keyboard dismissal are always recorded as semantic actions. The setup skill can then inspect the codebase and fill in config.json through glight config set, but scaffolding alone is enough to author a test.
 4. Confirm Claude Code can see a device
 glight devices
 
@@ -392,7 +395,7 @@ Troubleshooting
 /glight-generate does not appear. Start Claude Code from the project root, check that .claude/commands/ and .claude/skills/ exist, then run glight doctor. It reports every installed host, which files are stale, and the exact glight init command to refresh. Re-run glight init --agent claude after upgrading glight; generated host files are not covered by the stability promise.
 glight: command not found. Re-run npm i -g glight-cli, confirm $(npm prefix -g)/bin is on PATH, and open a new terminal.
 No device listed. Boot an emulator or simulator, or authorize the USB device. For Android, check adb devices. For iOS, check xcrun simctl list devices. Then run glight devices again.
-Generation cannot find the app package. The app must be installed, or you must name a prebuilt artifact. A platform-aware project can build the app; a platform-agnostic project asks you to install the app yourself. You can install an APK, .app, or .ipa directly with glight install <path>.
+Generation cannot find the app package. The app must be installed, or you must name a prebuilt artifact. Generation never builds the app; without an artifact, it asks you to install the app yourself. You can install an APK, .app, or .ipa directly with glight install <path>.
 A step fails with "element not found". Run glight elements on the screen in question, take a screenshot with glight screenshot /tmp/screen.png, and add a wait_for_element before the action. On Flutter apps, some text-field labels are missing from the default engine (#251); target the field by coordinates or try the legacy engine on Android. Do not paper over a missing wait with a longer fixed delay.
 A run exits 7 during execute. That is expected when a scenario uses an agent-judged assertion. Let Claude finish the pending verdicts. If you want CI to replay the same scenario with no agent, replace those assertions with mechanical ones or a screenshot_match baseline.
 Next steps
@@ -462,7 +465,7 @@ What the CLI decides
 The CLI owns determinism:
 
 Target resolution. A target is visible text or an accessibility label, never a resource ID. The runner uses the first matching element whose bounds intersect the screen. An element listed off-screen is not a candidate.
-Device actions. Tap, long-press, double-tap, type, swipe, scroll, press, launch, terminate, install, uninstall, open a URL, set orientation. In platform-agnostic mode, semantic actions such as press_back, dismiss_keyboard, grant_permission, deny_permission, and clear_text resolve to the right native mechanics.
+Device actions. Tap, long-press, double-tap, type, swipe, scroll, press, launch, terminate, install, uninstall, open a URL, set orientation. Semantic actions such as press_back, dismiss_keyboard, grant_permission, deny_permission, and clear_text resolve to the right native mechanics.
 Waits and control flow. wait_for_element, wait_for_element_gone, wait_for_loading_complete, retry policies, conditions, variables captured from the screen, and nested sub-steps.
 Eighteen mechanical assertions. Element existence, visibility, exact text, substrings, regex patterns, counts, list state, screen titles, accessibility labels, permission dialogs, and variable comparisons. The CLI reads the element list and returns pass or fail.
 One pixel assertion. screenshot_match captures a stable screenshot and compares it with a stored baseline. It is a pixel diff, not a judgment. Masks exclude regions that legitimately change.
@@ -598,7 +601,7 @@ Register the server with the command glight and the single argument mcp:
 }
 
 glight init --agent claude or glight init --agent cursor writes this entry into .mcp.json or .cursor/mcp.json for you, merging it with any servers already there. For any other MCP host, add the same entry to that host's MCP configuration by hand.
-Run the server from the mobile project root. It reads .glight/config.json when the workspace exists, so the generate and execute prompts match the project's platform-aware or platform-agnostic mode. Outside a workspace it still serves the guides, but there is no project mode to apply.
+Run the server from the mobile project root. It reads .glight/config.json when the workspace exists, so the generate and execute prompts carry the project's values, such as its app identifiers and environments. Outside a workspace it still serves the guides, with those values left unset.
 A quick check: ask the host to list prompts. You should see exactly three, with no arguments:
 
 Prompt
@@ -607,7 +610,7 @@ Returns
 
 generate
 none
-The generate workflow for the workspace mode
+The scenario-authoring workflow
 
 execute
 none
@@ -731,13 +734,13 @@ glight init --agent claude      # or: cursor | gemini | copilot | agents | all
 
 init installs native Agent Skills into your host's skills directory and writes the agent command files + MCP server entry (.claude/commands/ + .mcp.json for Claude Code; .cursor/ for Cursor).
 Step 3: Run Setup
-glight setup                    # add --mode agnostic for cross-platform apps
+glight setup
 
-setup scaffolds the .glight/ workspace and writes its config. Add --mode agnostic for cross-platform apps (Flutter/RN/KMP/CMP) so one scenario runs on Android and iOS.
+setup scaffolds the .glight/ workspace and writes its config. One scenario runs on Android and iOS: OS gestures such as going back or dismissing the keyboard are recorded as semantic actions and resolved per platform at replay time.
 What Gets Created
 After setup completes:
 .glight/
-├── config.json              # mode, environments, project config
+├── config.json              # environments, project config
 ├── scenarios/               # test scenario files (JSON, schema 2.1)
 ├── screenshots/             # reference screenshots
 └── results/                 # test execution results
@@ -775,7 +778,7 @@ The agent replays the scenario and:
 
 Lists available scenarios
 Confirms device connection
-Installs a named artifact if you gave one; otherwise builds and installs (platform-aware) or asks you to install the app yourself (platform-agnostic)
+Installs a named artifact if you gave one; otherwise checks the app is installed and, if it is not, asks you to install it (it never builds the app)
 Replays the scenario with glight run <scenario>, then judges any assertion the CLI could not decide
 Captures observations (flakiness, regressions, state context)
 Generates a detailed result report
@@ -840,10 +843,9 @@ The app must be:
 Built successfully in the project
 Installed on the connected device/simulator
 
-To reuse a build you already have, name the artifact path when you start the run
-and the agent installs it instead of rebuilding. Without an artifact, a
-platform-aware project builds and installs as needed; a platform-agnostic
-project asks you to install the app yourself.
+Name the path of a build you already have when you start the run and the agent
+installs it with glight install. Without an artifact, the agent asks you to
+install the app yourself: generate and execute never build the app.
 Tests fail with "element not found"
 Common causes:
 
@@ -873,7 +875,7 @@ Congratulations! You've completed your first mobile test. Now explore the full d
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -930,10 +932,10 @@ You should see the list of glight verbs.
 From the root of any mobile project:
 cd /path/to/your/mobile-app
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup                    # add --mode agnostic for cross-platform apps
+glight setup
 
 init installs native Agent Skills into the host's skills directory (.claude/skills/, .cursor/skills/, .gemini/skills/, .github/skills/, .agents/skills/) and, for Claude Code and Cursor, also writes slash-commands/rules and the glight MCP entry (.mcp.json).
-setup scaffolds the .glight/ workspace and writes .glight/config.json. Add --mode agnostic for cross-platform apps (Flutter/RN/KMP/CMP).
+setup scaffolds the .glight/ workspace and writes .glight/config.json.
 
 4. Verify Your Device Is Visible
 glight devices                  # lists devices; glight devices use <id> to pin one
@@ -1037,7 +1039,7 @@ Need more help? See the Troubleshooting Guide for additional solutions.
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -1050,7 +1052,7 @@ React Native test automation usually splits into three layers. Jest tests exerci
 glight is the third kind. It does not import your React Native modules, instrument the bridge, or need a test build. It installs the app you ship, lists the elements on screen, and acts on what a user can see. This page shows what that looks like on a real React Native app: Notesnook, an end-to-end encrypted notes app with a WebView editor.
 The app and the suite
 Notesnook 3.4.18 is a published Android release APK, SHA-256 pinned. Nothing in the app was modified, rebuilt, or instrumented. Scenarios use only on-screen text and accessibility labels, never Android view IDs.
-The suite has 11 platform-agnostic scenarios and 55 assertions:
+The suite has 11 cross-platform scenarios and 55 assertions:
 
 Scenario
 What it checks
@@ -1113,10 +1115,10 @@ Setting up an RN project
 From the React Native project root:
 npm i -g glight-cli
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup --mode agnostic
+glight setup
 glight devices
 
-Use --mode agnostic when one scenario should run on both Android and iOS. The mode maps OS gestures such as back and keyboard dismissal to semantic actions. Notesnook is Android-only in the case study, but its scenarios are cross-platform and use those actions.
+One scenario can run on both Android and iOS: OS gestures such as back and keyboard dismissal are recorded as semantic actions and resolve per platform at replay time. Notesnook is Android-only in the case study, but its scenarios are cross-platform and use those actions.
 Then ask the agent to author a flow:
 /glight-generate
 
@@ -1185,7 +1187,7 @@ What is easy in React Native
 
 Text and labels are usually present. React Native maps Text, TextInput, and accessibility props into the platform tree. A target like "Search in Notes" resolves without a test ID.
 The release build is the test target. There is no test build to produce and no instrumentation to keep in sync.
-One scenario covers both platforms. In agnostic mode, the same JSON launches the Android package and the iOS bundle when both use the same application identifier.
+One scenario covers both platforms. The same JSON launches the Android package and the iOS bundle when both use the same application identifier.
 Errors are visible. A red screen or an error boundary is on screen, so a screenshot shows it without a bridge hook.
 
 What is hard, and how the case study handled it
@@ -1277,7 +1279,7 @@ What Greenlight adds
 
 No test code in the app. The app under test is the app you install. No test target, dependency, or entry point.
 Agent authoring. A coding agent explores the running app with glight elements, resolves targets, and writes a JSON scenario. You describe the flow in English.
-One scenario for Android and iOS. In platform-agnostic mode, press_back, dismiss_keyboard, grant_permission, deny_permission, and clear_text resolve to the right native mechanics at replay time.
+One scenario for Android and iOS. The semantic actions press_back, dismiss_keyboard, grant_permission, deny_permission, and clear_text resolve to the right native mechanics at replay time.
 Agent-free CI replay. Mechanical assertions and recorded screenshot_match baselines replay to a verdict without an agent. Assertions that need judgment end the run at exit 7 instead of passing silently.
 Structured control flow. Retries, conditions, variables captured from the screen, and nested sub-steps are part of the scenario schema.
 
@@ -1316,7 +1318,7 @@ Without fvm, install Flutter 3.35.6 yourself. A different Flutter version is all
 Create the workspace
 From sample-app/:
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup --mode agnostic
+glight setup
 glight devices
 
 Copy a shipped scenario into the workspace and validate it:
@@ -1469,9 +1471,8 @@ jobs:
         run: mkdir -p reports
 
       # Remove this step if .glight/ is committed.
-      # Use the mode the scenarios were authored for.
       - name: Create the glight workspace
-        run: glight setup --mode agnostic
+        run: glight setup
 
       - name: Enable KVM
         run: |
@@ -1580,7 +1581,7 @@ xcodebuild -project ios/MyApp.xcodeproj -scheme MyApp -configuration Debug \
 xcrun simctl boot "iPhone 16" || true
 xcrun simctl install booted "build/ios/Build/Products/Debug-iphonesimulator/MyApp.app"
 mkdir -p reports
-glight setup --mode agnostic
+glight setup
 glight suite .glight/scenarios --junit reports/suite.xml --html reports/suite.html
 
 iOS simulators are the verified iOS target: CI drives them weekly, but those runs are not a required check. Real iOS devices are not verified by any CI job or recorded manual run. If your release gate needs real devices, plan for that gap explicitly. See iOS support and verification.
@@ -1651,7 +1652,7 @@ Structured JSON with real control flow
 A glight scenario is JSON with named step IDs, 20 action types, 27 assertion types, variables captured from the screen, retry policies, conditions, and nested sub-steps. The runner understands all of it. A step can retry on failure, run only when a prior step was skipped, or repeat a sub-flow after a tap.
 That structure is harder to read than a short YAML flow. It pays off when a flow has branches, retries, or data dependencies that would otherwise become custom code around the test file. Maestro users can reach for helper code for the same jobs; the tradeoff is where the logic lives, not whether it is possible.
 Semantic actions across Android and iOS
-In glight's platform-agnostic mode, OS-shaped gestures become semantic actions: press_back, dismiss_keyboard, grant_permission, deny_permission, and clear_text. One scenario file can run on both platforms, with each action resolved to the right native mechanism at replay time. The Reel Tracker showcase app in this repository replays the same JSON on an Android emulator and an iOS simulator.
+In glight, OS-shaped gestures become semantic actions: press_back, dismiss_keyboard, grant_permission, deny_permission, and clear_text. One scenario file can run on both platforms, with each action resolved to the right native mechanism at replay time. The Reel Tracker showcase app in this repository replays the same JSON on an Android emulator and an iOS simulator.
 Maestro also targets multiple platforms. The glight difference is the explicit semantic layer: the scenario says "go back", not "tap the Android back button" or "swipe from the left edge", and the CLI reports what it resolved, for example {"platform": "android", "mechanism": "button:BACK"}.
 An explicit line between judgment and determinism
 glight splits its 27 assertion types into three groups:
@@ -1706,7 +1707,7 @@ Built into the schema: retries, conditions, sub-steps, variables
 
 Cross-platform gestures
 Platform-specific steps
-Semantic actions resolved at replay time in agnostic mode
+Semantic actions resolved at replay time
 
 Agent integration
 Its own MCP server, maestro mcp; the agent runs inline YAML
@@ -1812,7 +1813,7 @@ If those are the properties your team depends on, Appium is a reasonable default
 What you keep
 The core idea transfers: inspect the UI tree, find an element, act on it, assert on the result.
 
-The element list. glight elements returns the on-screen elements with text, label, type, bounds, and center. It is the same kind of information an Appium accessibility lookup gives you, in a smaller, platform-agnostic shape.
+The element list. glight elements returns the on-screen elements with text, label, type, bounds, and center. It is the same kind of information an Appium accessibility lookup gives you, in a smaller shape that is the same on both platforms.
 Visible text and accessibility labels. Those are the most durable selectors in both tools. They survive refactors that break resource IDs and XPath.
 Real devices and emulators. glight drives both through the same verbs. iOS simulators are the verified iOS target in this repository; real iOS devices are not verified, which is covered below.
 
@@ -1821,7 +1822,7 @@ What you drop
 The WebDriver server. There is no Appium server to start, no /wd/hub endpoint, no session URL. glight talks to a bundled device engine through a persistent local session daemon.
 The driver matrix. You do not choose UiAutomator2 or XCUITest in a capability. glight selects the platform mechanics; the workspace has one engine setting (mobilecli by default, legacy as an alternative), and that is a device-reading choice, not a per-test driver.
 Capability wrangling. No platformName, automationName, deviceName, app, or vendor-specific capability object in the test. The app package and environment live in scenario metadata and workspace config.
-Per-platform test code. In platform-agnostic mode, one scenario runs on Android and iOS. OS-shaped actions such as back, keyboard dismissal, and permission handling resolve at replay time.
+Per-platform test code. One scenario runs on Android and iOS. OS-shaped actions such as back, keyboard dismissal, and permission handling resolve at replay time.
 Resource IDs and XPath as the primary selector. glight targets a semantic description and resolves it to the first matching element whose bounds intersect the screen. That is intentionally less expressive than XPath. It is also what makes the scenario portable.
 
 The same test in both models
@@ -1910,7 +1911,7 @@ Whatever the test code and assertion library provide
 
 Cross-platform suite
 Separate code paths, often separate suites
-One scenario in platform-agnostic mode, with semantic actions
+One scenario, with semantic actions
 
 Debugging
 Appium logs, inspector tools, screenshots
@@ -2068,7 +2069,7 @@ scenarios use only on-screen text and accessibility labels, never Android
 view ids. Everything is in
 case-study/notesnook/.
 The suite
-Eleven platform-agnostic scenarios (schema 2.1), each self-contained: it
+Eleven cross-platform scenarios (schema 2.1), each self-contained: it
 creates what it needs and removes it again, so they run one after another on
 one install.
 
@@ -2516,14 +2517,14 @@ If the app cannot be stopped, the launch fails with a device error whose hint su
 
 glight terminate <appId> stops the app on its own and returns {"terminated": "<appId>"}.
 
-Semantic actions (platform-agnostic mode)
-In platform-agnostic mode, glight press also resolves semantic actions to per-platform mechanics at replay time:
+Semantic actions
+glight press also resolves semantic actions to per-platform mechanics at replay time:
 
 press_back
 dismiss_keyboard
 grant_permission
 deny_permission
-clear_text (new in 0.41.0; works in both modes)
+clear_text (new in 0.41.0)
 
 An unresolvable semantic action fails honestly with a device error rather than a silent no-op. Hardware buttons (BACK / HOME / ENTER) keep their passthrough behavior.
 A semantic press returns what was done in resolved: {"pressed": "press_back", "resolved": {"platform": "android", "mechanism": "button:BACK", "verified": false}}.
@@ -2814,8 +2815,8 @@ Scaffold and configure the .glight/ workspace.
 Verb
 Description
 
-glight setup [--mode aware\|agnostic]
-Scaffold .glight/ (subdirs scenarios/, screenshots/, results/, memory/) and write config.json
+glight setup
+Scaffold .glight/ (subdirs scenarios/, screenshots/, results/, memory/, plus .gitignore) and write a starter config.json. Returns {created, upgraded, telemetry, next}
 
 glight config get <key>
 Read a config value by dotted path
@@ -2826,7 +2827,7 @@ Write a config value by dotted path. config set engine <mobilecli\|legacy> also 
 glight config unset <key>
 Remove a config value by dotted path; it then reads as its schema default, if any. data is {key, removed, declared, default}: removed is false (and the file is left as is) when the key was already absent, declared says whether glight schema config knows the key, and default is its schema default or null. config unset engine is a switch to the default engine, so like config set engine it clears the pinned device when the engine changes (adding previous and device_selection_cleared to data)
 
-The mode is chosen at setup and stored as mode in config.json: --mode aware → platform-aware (single-OS / OS-specific UI tests); --mode agnostic → platform-agnostic (one scenario runs across platforms such as Flutter / RN / KMP / CMP). Configs predating the field are treated as platform-aware. A new workspace without --mode gets platform-aware; re-running setup on an existing workspace keeps its mode unless --mode is given, and data.mode_changed is {from, to} when that switches it (else null).
+setup takes no flags. Re-running it never rewrites an existing config.json: data.created lists what it made and data.upgraded a .gitignore it brought up to date.
 Migrating a 1.x workspace
 
 Verb
@@ -3071,7 +3072,7 @@ Internal Engine (mobile-mcp) — the primitives glight verbs wrap
     
       
     
-    December 13, 2026
+    December 15, 2026
 
 ---
 
@@ -3754,7 +3755,7 @@ Variables & capture — Extract dynamic values during execution for later assert
 Conditional execution — Optional steps, conditional branching, retry policies
 Structured preconditions — Setup actions and device state requirements
 
-Schema version identifier: Every scenario carries a $schema_version field (note the leading $). It accepts "2.0", "2.1" or "2.2" and defaults to "2.0". 2.1 is the current version and is purely additive over 2.0 — it adds platform-agnostic semantic actions (press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text). Existing "2.0" scenarios remain valid; new scenarios should use "2.1". "2.2" is additive over 2.1 and adds the run_scenario step, which calls a subscenario (see below).
+Schema version identifier: Every scenario carries a $schema_version field (note the leading $). It accepts "2.0", "2.1" or "2.2" and defaults to "2.0". 2.1 is purely additive over 2.0 — it adds the semantic actions (press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text). Existing "2.0" scenarios remain valid; new scenarios should use "2.1". "2.2" is additive over 2.1 and adds the run_scenario step, which calls a subscenario (see below).
 Schema Structure Overview
 Test Scenario
 ├─ Metadata
@@ -3890,7 +3891,7 @@ Examples: tap_login, wait_for_home, type_email_address
 Unique within the scenario; used for screenshot naming and after_step references
 
 Action Types (20 total)
-Each step's action field is one of these values: the 15 core actions documented below, plus semantic actions for workspaces whose mode (.glight/config.json, set by glight setup; a scenario has no mode field) is platform-agnostic — press_back, dismiss_keyboard, grant_permission, deny_permission, and clear_text — which resolve to the right per-platform mechanics at replay time. clear_text works in platform-aware workspaces too.
+Each step's action field is one of these values: the 15 core actions documented below, plus the semantic actions press_back, dismiss_keyboard, grant_permission, deny_permission, and clear_text, which resolve to the right per-platform mechanics at replay time.
 clear_text (since 0.41.0) empties the focused text field. It takes no target and no value: tap the field in an earlier step, and follow with type to replace its text. The step passes only when the field is seen empty, and fails when no focused text field is visible. $schema_version stays "2.1", so versions before 0.41.0 reject a scenario that uses it. Known limits are in clear_text fails.
 [
   {
@@ -4749,7 +4750,7 @@ Subscenarios — Reusable blocks of steps called with run_scenario
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -5621,19 +5622,8 @@ See our examples for Android and iOS patterns.
 Does Greenlight run on Windows?
 Answer: Not natively. There are two different "platforms" here: the target platform (the app under test — Android or iOS) and the host OS (the machine running glight). glight runs on macOS and Linux hosts; on native Windows npm refuses the install, because the device session relies on POSIX primitives that Windows does not have.
 On Windows, install and run glight inside WSL2. Android apps developed on Windows are testable that way, as long as the device or emulator is reachable from inside WSL (see Installation). iOS testing needs a macOS host regardless.
-When should I use agnostic vs aware mode?
-Answer: Choose platform-agnostic when your app ships to both Android and iOS from a shared codebase (Flutter, React Native, Kotlin Multiplatform, Compose Multiplatform) and you want a single set of test scenarios that run on either platform without modification.
-Choose platform-aware when:
-- Your project targets only one OS (pure Android or pure iOS native app)
-- Your tests intentionally exercise OS-specific behaviour or UI patterns
-- You have a legacy project already configured in aware mode and you don't need cross-platform portability
-In practice: if you are using Flutter, React Native, KMP, or CMP, start with agnostic. For native Android-only or iOS-only apps, use aware.
-How do I choose a mode for a new project?
-Answer: Set the mode when you scaffold the workspace with glight setup:
-glight setup                 # platform-aware (default)
-glight setup --mode agnostic # platform-agnostic
-
-The chosen mode is stored as mode in .glight/config.json (read it back with glight config get mode). In agnostic mode, OS-shaped gestures become semantic actions — press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text — resolved to the right native primitive at runtime, so one scenario covers both platforms.
+Do I need separate scenarios for Android and iOS?
+Answer: No. One scenario runs on both. OS-shaped gestures are recorded as semantic actions — press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text — and resolved to the right native primitive at replay time. Set a scenario's platform field to "android" or "ios" only when it tests behaviour one OS has and the other does not.
 What is the $schema_version field?
 Answer: Every test scenario JSON file includes a $schema_version field as its first field: "2.1" for a new scenario, or "2.2" when it calls a subscenario. This enables version detection for schema evolution. All scenarios must include this field.
 Does the agent remember anything between sessions?
@@ -5668,7 +5658,7 @@ Or run it ad hoc with npx glight-cli <verb>. To run unreleased changes, clone th
 Then, from your mobile project, wire it into your agent and scaffold the workspace:
 cd /path/to/mobile-project
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup                    # add --mode agnostic for cross-platform apps
+glight setup
 glight devices                  # confirm a device is visible
 
 See the installation guide for full details.
@@ -5686,7 +5676,7 @@ Answer: If glight setup fails:
 Check the error message — Note what went wrong (e.g., a missing package ID, no detectable platform)
 Fix the issue — Provide the value when prompted, or pass it explicitly
 Re-run glight setup — It rescaffolds the workspace
-Verify completion — Check that .glight/config.json was created (glight config get mode)
+Verify completion — Check that .glight/config.json was created (glight config get project_name reads it)
 
 The workspace state lives entirely in .glight/config.json; there is no separate resume file to clean up.
 "Platform detection failed" — What should I do?
@@ -5729,7 +5719,7 @@ ls -la .claude/skills/
 ls -la .cursor/skills/
 ls -la .gemini/skills/
 
-4. Verify the workspace config — glight config get mode should return your mode
+4. Verify the workspace config — glight config get project_name should return ok: true (it fails environment when no workspace is found)
 5. For Claude Code / Cursor, confirm init also wrote the command files and MCP entry:
    ls -la .claude/commands/ .mcp.json
 
@@ -5771,8 +5761,7 @@ Common edits:
 - Adjust timeout values
 - Add wait steps before actions
 Can I generate tests for multiple platforms?
-Answer: Yes. If you set up in platform-agnostic mode (glight setup --mode agnostic), a single scenario runs on both Android and iOS — OS gestures resolve to the semantic actions at replay time.
-In platform-aware mode, generate a scenario on each platform separately and mark the platform field ("android" or "ios") to capture platform-specific behaviors.
+Answer: Yes. A single scenario runs on both Android and iOS — OS gestures resolve to the semantic actions at replay time. For behaviour only one OS has, generate a scenario on that platform and set its platform field ("android" or "ios").
 How do I parameterize tests (different data)?
 Answer: Read the data from environment variables with ${env.NAME}. Any step value or target, assertion text field or subscenario with value can read one:
 {
@@ -5810,7 +5799,7 @@ Any other agent: glight mcp (MCP prompts) or glight guide execute + call verbs d
 The agent then:
 1. Selects a scenario — from .glight/scenarios/
 2. Confirms the device — uses the pinned/visible device (glight devices)
-3. Confirms app installation — installs a named artifact if you gave one; otherwise builds it in platform-aware projects, or asks you to install it yourself in platform-agnostic projects
+3. Confirms app installation — installs a named artifact if you gave one; otherwise asks you to install the app yourself (it never builds the app)
 4. Runs the test — replays the scenario with glight run, then judges any assertion the CLI could not decide
 No agent at hand? Run glight run .glight/scenarios/<scenario>.json yourself; see How do I integrate with CI/CD? for the exit codes.
 Results saved to: .glight/results/<run_id>.json
@@ -5999,7 +5988,7 @@ A tool, device, input or environment error, not a verdict about your app (see er
 Job fails
 
 No separate status parsing is needed: the result file and the reports are written for exit 0, 6 and 7 alike, and for an engine timeout (2) once the first step started. The JSON envelope on stdout carries the same summary (data.status, data.failures, data.pending). After a timeout data.status reads error or failed, so tell it apart by the exit code or error.kind.
-Keeping a CI scenario deterministic: a scenario whose assertions are all mechanical types never ends incomplete. Agent-judged types (for example visual_state or toast_visible) are left needs_agent, which ends the run incomplete; keep them out of CI scenarios, or run those scenarios through your agent instead. screenshot_match is deterministic once its baseline exists: record it locally with glight run <scenario> --update-references when the screen is known to be correct, and commit the images under .glight/screenshots/reference/. Workspaces created by glight setup 0.40.3 or later track screenshots/reference/ and still ignore the rest of screenshots/. For an older workspace, re-run glight setup: it upgrades a .gitignore you never edited and keeps the workspace's mode (since 0.40.10; on earlier versions pass the mode you use, --mode <aware|agnostic>). If you edited that file, replace screenshots/ with screenshots/* and !screenshots/reference/ yourself.
+Keeping a CI scenario deterministic: a scenario whose assertions are all mechanical types never ends incomplete. Agent-judged types (for example visual_state or toast_visible) are left needs_agent, which ends the run incomplete; keep them out of CI scenarios, or run those scenarios through your agent instead. screenshot_match is deterministic once its baseline exists: record it locally with glight run <scenario> --update-references when the screen is known to be correct, and commit the images under .glight/screenshots/reference/. Workspaces created by glight setup 0.40.3 or later track screenshots/reference/ and still ignore the rest of screenshots/. For an older workspace, re-run glight setup: it upgrades a .gitignore you never edited and leaves the rest of the workspace as it is. If you edited that file, replace screenshots/ with screenshots/* and !screenshots/reference/ yourself.
 CI/CD tips:
 - Boot an emulator/simulator (or connect a device) and install your app before glight run
 - Run one glight run per scenario, each with its own --junit and --html files, or one glight suite for several scenarios with one merged report
@@ -6231,11 +6220,8 @@ Model Context Protocol — standard for tool integration; glight mcp exposes the
 Agent Skill
 A native skill glight init installs into a host's skills directory so the agent knows the generate/execute/setup workflows
 
-Mode
-platform-aware (default) or platform-agnostic, chosen at glight setup and stored in .glight/config.json
-
 Semantic action
-One of press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text — resolved to a native primitive at replay time (agnostic mode)
+One of press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text — resolved to a native primitive at replay time
 
 Placeholder
 Template variable replaced when guide content is emitted (e.g., {{app_package}})
@@ -6260,7 +6246,7 @@ Back to Docs →
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -6314,7 +6300,8 @@ Three arms.
 Greenlight. The documented path from the
   Quick Start: npm i -g glight-cli
   (into an empty npm prefix with an empty npm cache), glight init --agent
-  claude, glight setup --mode agnostic, glight devices use <id>, then
+  claude, glight setup (on 2.0.1, with the mode flag 2.x setup took;
+  3.0 removed it), glight devices use <id>, then
   /glight-generate with the flow written as numbered steps. The run passes
   when a glight run of the saved scenario exits 0; if the agent never ran
   it green, the harness replays it once itself.
@@ -7042,7 +7029,7 @@ The verb wraps that result in the JSON envelope for the agent
 State Management
 Config: stored in .glight/config.json during setup
 - Read by glight verbs and used to interpolate guide content at emit time
-- Includes project knowledge, platform, environments, and the selected mode
+- Includes project knowledge, framework, app identifiers and environments
 Scenarios: stored as JSON files in .glight/scenarios/
 - Assembled by the agent (validated with glight validate)
 - Replayed unattended by glight run, or step-by-step by the agent during execution
@@ -7051,7 +7038,7 @@ Results: stored as JSON files in .glight/results/
 - Git-ignored by the .glight/.gitignore that glight setup writes (since 2.1.0), together with memory/run-history.md: both hold values read off the app's screen
 File Structure
 .glight/                          # created in the user's project by glight setup
-├── config.json                            # project knowledge + mode
+├── config.json                            # project knowledge
 ├── scenarios/                             # test scenario JSON files
 │   ├── login_flow.json
 │   ├── checkout.json
@@ -7069,8 +7056,8 @@ File Structure
 Guide prose and schemas live in the installed package, not the workspace:
 src/
 ├── guide/content/
-│   ├── <topic>.aware.md                   # platform-aware guide prose
-│   └── <topic>.agnostic.md                # platform-agnostic guide prose
+│   ├── <topic>.md                         # guide prose, one file per topic
+│   └── <topic>.invariants.md              # skill invariants, for topics exposed as skills
 └── schemas/
     ├── scenario_schema.json               # v2.1
     └── result_schema.json
@@ -7094,7 +7081,7 @@ Reasoning is delivered via glight guide <topic> at explicit invocation, never as
 Why This Schema Design?
 The test scenario schema provides rich, expressive capabilities:
 
-20 action types — tap, swipe, scroll_to_element, wait_for_loading_complete, capture_value, and the semantic actions used by platform-agnostic mode
+20 action types — tap, swipe, scroll_to_element, wait_for_loading_complete, capture_value, and the semantic actions that resolve per platform at replay time
 27 assertion types — comprehensive coverage across text, visibility, collections, visual, navigation (18 are decided mechanically by glight assert, 1 is compared against a reference screenshot by glight assert, the rest are agent-judged; see the assertions reference)
 Advanced control — retry policies, conditions, sub-steps
 Better debugging — capture values for later assertion, detailed step context
@@ -7115,7 +7102,7 @@ Adding a verb or guide topic
 To extend the CLI:
 
 Register the verb handler in src/cli.js
-For a new guide topic, add src/guide/content/<topic>.aware.md and <topic>.agnostic.md
+For a new guide topic, add src/guide/content/<topic>.md
 Register the topic in src/guide/emitter.js, src/mcp/prompts.js, and src/init/adapters.js
 For a topic exposed as a skill, add src/guide/content/<topic>.invariants.md and register it in src/init/skill-meta.js + src/init/skill-renderer.js
 Extend the lint guards in tests/lint/
@@ -7143,7 +7130,6 @@ Here's exactly what happens when you generate and execute a login test:
 4. Scenario JSON Created:
    {
      "$schema_version": "2.1",
-     "mode": "platform-aware",
      "steps": [
        {
          "id": "tap_login",
@@ -7219,7 +7205,7 @@ Generate Guide — How test generation works
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -7359,13 +7345,13 @@ There is no template-interpolation-at-setup step that writes skill bodies, and n
 Guide content lives in the package
 The reasoning prose lives in the installed package under src/guide/content/:
 src/guide/content/
-├── generate.md
-├── execute.aware.md       ├── execute.agnostic.md
-└── setup.md
+├── generate.md            ├── generate.invariants.md
+├── execute.md             ├── execute.invariants.md
+└── setup.md               └── setup.invariants.md
 
-A topic is either one <topic>.md, emitted in every mode (generate, setup), or an .aware.md (platform-aware) and .agnostic.md (platform-agnostic) pair (execute). A topic exposed as a skill also has a placeholder-free, OS-free <topic>.invariants.md.
+Each topic is one <topic>.md, emitted the same way for every workspace. A topic exposed as a skill also has a placeholder-free, OS-free <topic>.invariants.md.
 Customization via Placeholders
-Guide content carries {{placeholder}} tokens. These are filled at emit time — when the agent runs glight guide <topic>, src/guide/placeholders.js interpolates the tokens from .glight/config.json. A fallback guarantees no {{ survives in emitted output, and lint guards enforce that no mobile_* tool names leak and that agnostic content names no OS.
+Guide content carries {{placeholder}} tokens. These are filled at emit time — when the agent runs glight guide <topic>, src/guide/placeholders.js interpolates the tokens from .glight/config.json. A fallback guarantees no {{ survives in emitted output, and lint guards enforce that no mobile_* tool names leak and that guide content names no OS.
 Example: Generate guide content
 In the source content:
 # Generating tests for {{project_name}}
@@ -7427,7 +7413,6 @@ Output
   "description": "Log in with a valid email and password and land on the home screen",
   "platform": "android",
   "app_package": "com.example.app",
-  "mode": "platform-aware",
   "tags": ["authentication", "critical"],
   "metadata": {
     "app_version": "2.4.1",
@@ -7572,11 +7557,11 @@ Native Agent Skill written into the host's conventions
 Skill ready: it knows when to pull a guide
 
 2. Setup (glight setup)
-User runs glight setup [--mode agnostic]
+User runs glight setup
     ↓
-Project knowledge recorded into .glight/config.json
+.glight/ workspace and a skeleton config.json scaffolded
     ↓
-Mode stored (platform-aware default, or platform-agnostic)
+Project knowledge recorded into .glight/config.json (glight guide setup)
 
 3. Usage (generate / execute)
 Agent runs glight guide generate  (or execute)
@@ -7597,9 +7582,9 @@ Accessing Project Knowledge
 The full project configuration lives in .glight/config.json:
 {
   "project_name": "My Shopping App",
-  "mode": "platform-aware",
+  "framework": "flutter",
   "environments": ["production", "staging", "development"],
-  "app_package": "com.example.shopping",
+  "android_package": "com.example.shopping",
   "architecture": "MVVM with Clean Architecture",
   "business_domain": "E-commerce platform for fashion retail",
   "business_critical_paths": ["onboarding", "login", "checkout", "payment"],
@@ -7610,18 +7595,15 @@ The full project configuration lives in .glight/config.json:
 }
 
 These values are interpolated into guide content at emit time, so the agent's reasoning adapts to your platform, environments, and architecture.
-Modes
-The mode field in config.json selects how gestures are handled. It is set at glight setup:
+Semantic actions
+OS-shaped gestures are recorded as semantic actions, and each one resolves to the right mechanics for the device's platform at replay time. The same step works on Android and iOS, so one scenario can cover both (Flutter, React Native, Kotlin Multiplatform, Compose Multiplatform):
 
-platform-aware (default) — single-OS or OS-specific UI tests
-platform-agnostic (glight setup --mode agnostic) — cross-platform tests (Flutter/RN/KMP/CMP) that map OS gestures to semantic actions resolved per platform at replay time:
 press_back
 dismiss_keyboard
 grant_permission
 deny_permission
 clear_text
 
-Each guide topic has both an .aware.md and an .agnostic.md variant in src/guide/content/; the mode decides which one is emitted.
 Why Pulled Guides Instead of Code?
 Traditional test frameworks require you to write tests in code or DSLs. Pulled-on-demand guidance has significant advantages:
 
@@ -7852,7 +7834,7 @@ Background sync — Backgrounding, relaunch, and refreshed content.
 
 Showcase app
 
-Reel Tracker — A real Compose Multiplatform app with 13 platform-agnostic scenarios that run on Android and iOS.
+Reel Tracker — A real Compose Multiplatform app with 13 cross-platform scenarios that run on Android and iOS.
 
 Reuse
 
@@ -7870,7 +7852,7 @@ Reuse a flow with a subscenario — Move shared steps into a subscenario, call i
     
       
     
-    December 6, 2026
+    December 15, 2026
 
 ---
 
@@ -7880,7 +7862,7 @@ URL: https://sh3lan93.github.io/glight/examples/android/
 
 Android Examples
 Complete test scenario examples for Android applications. Each example demonstrates key patterns and best practices.
-All scenarios below use scenario schema 2.1 (the current version — additive over 2.0, adding the mode metadata field and the platform-agnostic semantic actions). Existing 2.0 scenarios remain valid. Every example on this page validates with glight validate <file>.
+All scenarios below use scenario schema 2.1, which is additive over 2.0: it adds the semantic actions. Existing 2.0 scenarios remain valid. Every example on this page validates with glight validate <file>.
 Table of Contents
 
 Login Flow — Email validation, loading states, error handling
@@ -8047,7 +8029,7 @@ Scenario JSON
   "description": "User grants camera permission to enable the photo capture feature",
   "platform": "android",
   "app_package": "com.example.photoapp",
-  "metadata": { "app_version": "3.0.0", "environment": "staging" },
+  "metadata": { "app_version": "2.4.1", "environment": "staging" },
   "tags": ["permissions", "camera", "system-dialog"],
   "preconditions": {
     "app_state": "fresh_install",
@@ -8073,7 +8055,7 @@ Scenario JSON
   ]
 }
 
-Semantic action: This scenario uses the grant_permission action, one of the platform-agnostic semantic actions (press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text). In a platform-agnostic scenario these resolve to the correct per-platform mechanics at replay time — the same step works on Android and iOS. Swap it for deny_permission to exercise the rejection flow.
+Semantic action: This scenario uses the grant_permission action, one of the semantic actions (press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text). These resolve to the correct per-platform mechanics at replay time — the same step works on Android and iOS. Swap it for deny_permission to exercise the rejection flow.
 
 What This Tests
 
@@ -8250,7 +8232,7 @@ Back to Examples →
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -8260,7 +8242,7 @@ URL: https://sh3lan93.github.io/glight/examples/ios/
 
 iOS Examples
 Complete test scenario examples for iOS applications. Each example demonstrates iOS-specific patterns and best practices.
-All scenarios below use scenario schema 2.1 (the current version — additive over 2.0, adding the mode metadata field and the platform-agnostic semantic actions). Existing 2.0 scenarios remain valid. Every example on this page validates with glight validate <file>.
+All scenarios below use scenario schema 2.1, which is additive over 2.0: it adds the semantic actions. Existing 2.0 scenarios remain valid. Every example on this page validates with glight validate <file>.
 Table of Contents
 
 Login with Biometric Fallback — Face ID with password fallback
@@ -8449,7 +8431,7 @@ Scenario JSON
   ]
 }
 
-Cross-platform tip: This example targets iOS with a raw left-to-right swipe. In a platform-agnostic scenario you would instead use the press_back semantic action, which resolves to a left-edge pop swipe on iOS and the BACK button on Android — one step, both platforms.
+Cross-platform tip: This example targets iOS with a raw left-to-right swipe. In a cross-platform scenario you would instead use the press_back semantic action, which resolves to a left-edge pop swipe on iOS and the BACK button on Android — one step, both platforms.
 
 What This Tests
 
@@ -8638,7 +8620,7 @@ Back to Examples →
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -8731,7 +8713,7 @@ include the status bar and system navigation, not a cropped marketing image.
 URL: https://sh3lan93.github.io/glight/examples/showcase/
 
 Showcase App: Reel Tracker
-Reel Tracker is a small Compose Multiplatform movie tracker for Android and iOS, built on live data from TMDB. It lives in showcase-app/ in the repository. It has no UI test code — no Espresso, XCUITest, or Compose UI tests — because every on-device check is a platform-agnostic JSON scenario, and one file runs unchanged on both platforms.
+Reel Tracker is a small Compose Multiplatform movie tracker for Android and iOS, built on live data from TMDB. It lives in showcase-app/ in the repository. It has no UI test code — no Espresso, XCUITest, or Compose UI tests — because every on-device check is a cross-platform JSON scenario, and one file runs unchanged on both platforms.
 What the scenarios cover
 showcase-app/scenarios/ ships 16 scenarios. Each targets visible text and accessibility labels, never an OS element id or test tag, which is why the same file works on both platforms:
 
@@ -8791,7 +8773,7 @@ mkdir -p .glight/subscenarios && cp scenarios/subscenarios/*.json .glight/subsce
 
 The replay workflow does the same in its "Install the subscenarios" step.
 Replay a shipped scenario
-The app needs your own free TMDB key, and the walkthrough in showcase-app/README.md covers cloning, adding the key, and building for an emulator and simulator. Once the app is installed and glight setup --mode agnostic has created the workspace:
+The app needs your own free TMDB key, and the walkthrough in showcase-app/README.md covers cloning, adding the key, and building for an emulator and simulator. Once the app is installed and glight setup has created the workspace:
 cd showcase-app
 glight run scenarios/browse_popular.json --device <android-id>
 glight run scenarios/browse_popular.json --device <ios-simulator-id>
@@ -8869,7 +8851,6 @@ Replace the copied steps in the scenario with one run_scenario step, and set the
   "description": "Signs in through the shared sign_in subscenario, then opens the cart",
   "platform": "cross-platform",
   "app_package": "com.example.app",
-  "mode": "platform-agnostic",
   "metadata": { "app_version": "debug", "environment": "staging" },
   "variables": {
     "user_greeting": { "type": "string", "description": "Greeting the sign-in returns" }
@@ -8921,7 +8902,7 @@ The repository's sample app has a fixture that exercises an input, an output and
     
       
     
-    December 12, 2026
+    December 15, 2026
 
 ---
 
@@ -8960,7 +8941,7 @@ URL: https://sh3lan93.github.io/glight/guides/
 Guides
 These guides cover each glight command in depth. For the full end-to-end path — install, init, setup, device, generate, execute — use Quick Start, which is the canonical walkthrough. Come back here when you want the details of one stage.
 
-Setup Guide — What glight setup scaffolds, its --mode flag, and how the setup workflow analyzes your project into config.json.
+Setup Guide — What glight setup scaffolds and how the setup workflow analyzes your project into config.json.
 Generate Guide — How the agent turns a plain-English description into a validated JSON scenario, including element resolution and retries.
 Execute Guide — How scenarios are replayed, how mechanical and agent-judged assertions are decided, and how to read the result report.
 Upgrade to 2.0 — Moving a mobile-automator 1.x project to Greenlight: install glight-cli, run glight migrate, rename your environment variables.
@@ -8979,7 +8960,7 @@ New to the tool? Read Core Concepts for the architecture before the command deta
     
       
     
-    December 6, 2026
+    December 15, 2026
 
 ---
 
@@ -9052,7 +9033,7 @@ Confirm with glight devices (lists reachable devices)
 
 App is installed
 
-Point the agent at a prebuilt artifact to install it directly, or — in platform-aware projects — let the agent build
+Point the agent at a prebuilt artifact to install it directly; otherwise install the app yourself (the agent never builds it)
 
 Pre-Flight Checks
 When you start execution, the agent verifies:
@@ -9083,11 +9064,8 @@ When you start execution, the agent verifies:
 
   Select scenario (1-3): 1
 
-If you don't name an artifact, what happens depends on your project's mode:
-a platform-aware project builds and installs the app, while a
-platform-agnostic project
-never builds — it checks whether the app is already installed and asks you to
-install it if it isn't. To reuse a build you already have, name its path when
+If you don't name an artifact, the agent never builds the app: it checks
+whether the app is already installed and asks you to install it if it isn't. To reuse a build you already have, name its path when
 you start the run — for example, "run checkout_flow using
 build/app/outputs/flutter-apk/app-debug.apk". If a different build of the app
 is already on the device, the agent uninstalls it first and tells you that app
@@ -9800,7 +9778,7 @@ Device is connected
 
 Confirm with glight devices (lists reachable devices)
 
-App is installed (or name a prebuilt artifact, or — in platform-aware projects — allow the agent to build)
+App is installed (or name a prebuilt artifact for the agent to install; the agent never builds the app)
 
 Required for element resolution and screenshot capture
 
@@ -9823,9 +9801,8 @@ When you start generation, the agent performs these checks:
   Ready to generate!
 
 If the app isn't installed, name a prebuilt artifact path when you start and the
-agent installs it with glight install. Without an artifact, a platform-aware
-project builds the app; a platform-agnostic
-project never builds and asks you to install the app yourself.
+agent installs it with glight install. Without an artifact, the agent never
+builds the app: it asks you to install it yourself.
 
 The Generation Workflow
 Step 0: Consult cross-session memory
@@ -10211,7 +10188,7 @@ Schema Version
 Scenarios carry a $schema_version field (note the leading $). Two values are valid:
 { "$schema_version": "2.1" }
 
-2.0 is the baseline. 2.1 is current and additive — it adds the mode metadata field and the platform-agnostic semantic actions (press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text) without removing anything. Existing 2.0 scenarios remain valid, so there is no forced migration; new scenarios should use 2.1.
+2.0 is the baseline. 2.1 is additive — it adds the semantic actions (press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text) without removing anything. Existing 2.0 scenarios remain valid, so there is no forced migration; new scenarios should use 2.1.
 Either version provides features like variables, retry policies, and comprehensive assertions.
 Step IDs (Named Strings)
 steps is an ordered array; each step carries a descriptive id (plus action and description):
@@ -10283,7 +10260,7 @@ Causes:
 - Insufficient disk space
 Solution:
 - Verify the device is still connected: glight devices
-- Restart the app: re-run /glight-generate (or glight guide generate) and the agent will rebuild/reinstall
+- Restart the app: re-run /glight-generate (or glight guide generate) and the agent relaunches the app (name a prebuilt artifact if it needs reinstalling; the agent never builds it)
 - Check free disk space
 "Too Many Steps Generated"
 Problem: Generator created more steps than you described.
@@ -10381,13 +10358,13 @@ Assertion Types Reference — All assertion types available
 URL: https://sh3lan93.github.io/glight/guides/setup/
 
 Setup Guide
-Setup has two halves. The glight setup verb is mechanical: it scaffolds the .glight/ workspace and writes a starter config.json. The setup workflow (glight guide setup) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with glight config set. This page covers the verb's flags and behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see Quick Start.
+Setup has two halves. The glight setup verb is mechanical: it scaffolds the .glight/ workspace and writes a starter config.json. The setup workflow (glight guide setup) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with glight config set. This page covers the verb's behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see Quick Start.
 At a glance
 Run once per mobile project:
 npm i -g glight-cli
 cd /path/to/your/mobile-app
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup                    # add --mode agnostic for cross-platform apps
+glight setup
 glight devices                  # confirm a device is reachable
 
 init wires the CLI into your agent and is covered in the installation guide. setup and the project analysis are below.
@@ -10408,27 +10385,16 @@ Alongside scenarios/, screenshots/, and results/, setup also scaffolds a memory/
 Setup also writes .glight/.gitignore. It ignores results/ and memory/run-history.md, which hold values read off the app's screen, along with session state, logs and run screenshots; scenarios/, config.json, the reference screenshots and the other memory files stay tracked.
 The starter config.json written on first run:
 {
-  "mode": "platform-aware",
   "project_name": null,
   "environments": [],
-  "default_environment": null
+  "default_environment": null,
+  "telemetry": {
+    "enabled": false
+  }
 }
 
-Choosing a mode
-The mode is selected with --mode and stored in config.json. It governs how OS gestures are expressed in scenarios:
-glight setup --mode aware       # default for a new workspace — single-OS / OS-specific UI tests
-glight setup --mode agnostic    # cross-platform (Flutter / RN / KMP / CMP)
-
-Mode
-Use for
-
-platform-aware
-Single-OS or OS-specific UI tests
-
-platform-agnostic
-Cross-platform apps
-
-Agnostic mode maps OS gestures to semantic actions — press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text — that resolve to per-platform mechanics at replay time. Re-running glight setup on an existing workspace preserves every field, mode included. Pass --mode only to switch: the envelope then reports data.mode_changed: {from, to} (it is null when the mode did not change).
+telemetry.enabled is written as a visible false: telemetry stays off until you run glight telemetry enable. The verb takes no flags. Its envelope lists what it made in data.created and any .gitignore it brought up to date in data.upgraded, reports the telemetry decision in data.telemetry, and points to the next step in data.next (glight guide setup).
+Upgrading from 2.x? See Upgrade to 3.0.
 
 Analyze the project into config.json
 Scaffolding is the mechanical half. The valuable half is project analysis: your agent inspects the codebase, infers each fact, confirms anything uncertain with you, and persists every finding with glight config set <key> <value>. Read a value back with glight config get <key>.
@@ -10436,10 +10402,11 @@ In Claude Code this runs as the setup skill; with any agent you can drive it dir
 glight guide setup
 
 The agent works through the following analysis, persisting each result to config.json:
-Platform detection
-The agent inspects project files (honoring .gitignore) to determine the platform — Flutter, React Native, Kotlin Multiplatform, Compose Multiplatform, Android Native, or iOS Native — and persists it:
-glight config set platform <platform>
+Framework detection
+The agent inspects project files (honoring .gitignore) to determine the framework the app is built with — flutter, react-native, compose-multiplatform, kotlin-multiplatform or native — confirms it with you, and persists it:
+glight config set framework <framework>
 
+The value is a free string: a framework not on that list is stored as you name it.
 Environment discovery
 It scans build configuration for named environments (Gradle productFlavors × buildTypes, Xcode schemes/configs, Flutter flavors / --dart-define, React Native .env* files), deduplicates, and persists a comma-separated list:
 glight config set environments <env1,env2,...>
@@ -10488,7 +10455,7 @@ glight config set retention.runs_per_scenario 20
 
 With the key set, every glight run and glight result finalize keeps the newest 20 finalized runs of each scenario (newest by the start time in the run id, run_YYYYMMDD_HHMMSS in UTC, or by the result file's time for a run id in another form) and removes the older ones: the result file, the run's screenshots, its failure captures and results/<run_id>/. The run being finalized is never removed, and neither are runs still in progress, reference screenshots (screenshots/reference/) or glight assert captures. glight setup does not write the key. To prune by hand, or to see what would go first, use glight result prune (--dry-run lists without removing).
 Project knowledge
-The agent infers and persists the deeper context that makes generated tests project-aware:
+The agent infers and persists the deeper context that makes generated tests fit this project:
 
 Key
 What it captures
@@ -10524,8 +10491,8 @@ When analysis is done, the agent reads each value back with glight config get <k
 Configuration File (config.json)
 After analysis, .glight/config.json looks something like:
 {
-  "mode": "platform-aware",
   "project_name": "MyShoppingApp",
+  "framework": "native",
   "android_package": "com.example.myapp",
   "environments": ["debug", "release", "staging"],
   "default_environment": "staging",
@@ -10535,27 +10502,23 @@ After analysis, .glight/config.json looks something like:
   "business_domain": "E-commerce mobile shopping app with checkout flow",
   "business_critical_paths": ["onboarding", "login", "checkout", "payment"],
   "loading_indicators": ["CircularProgressIndicator", "ShimmerEffect"],
-  "protected_directories": ["app/src/", "lib/"]
+  "protected_directories": ["app/src/", "lib/"],
+  "telemetry": { "enabled": false }
 }
 
 Read or update any field directly:
 glight config get project_name
 glight config set default_environment staging
 
-Configs that predate the mode field are treated as platform-aware.
-
 Troubleshooting
-Platform detection inconclusive
-Problem: The agent can't determine your project's platform.
-Solution: Confirm you're in the project root and that platform-distinctive files exist (e.g. pubspec.yaml for Flutter, build.gradle for Android). Then set it explicitly: glight config set platform <platform>.
+Framework detection inconclusive
+Problem: The agent can't determine your project's framework.
+Solution: Confirm you're in the project root and that framework-distinctive files exist (e.g. pubspec.yaml for Flutter, build.gradle for Android). Then set it explicitly: glight config set framework <framework>.
 Package ID not found
 Problem: The agent can't extract your app's bundle ID / package name.
 Solution: Set it manually — glight config set android_package com.example.myapp (Android, from applicationId) or glight config set ios_bundle_id com.example.MyApp (iOS, from PRODUCT_BUNDLE_IDENTIFIER / CFBundleIdentifier).
-Wrong mode
-Problem: You scaffolded in the wrong mode.
-Solution: Re-run glight setup --mode aware or glight setup --mode agnostic. It only updates the stored mode, preserving every other field.
 Re-running setup
-glight setup is idempotent — re-run it any time. It never clobbers existing config fields, keeps the workspace's mode unless you pass --mode, and ensures the workspace directories exist.
+glight setup is idempotent — re-run it any time. It never rewrites an existing config.json, ensures the workspace directories exist, and upgrades a .gitignore you never edited.
 
 After Setup
 Once setup and analysis are complete:
@@ -10784,6 +10747,75 @@ Changelog
 
 ---
 
+## Upgrade to 3.0
+
+URL: https://sh3lan93.github.io/glight/guides/upgrade-to-3/
+
+Upgrade to 3.0
+3.0 removes the workspace mode. A 2.x workspace was either platform-aware or platform-agnostic; a 3.0 workspace has one behaviour, the one platform-agnostic had. Gestures are recorded as the semantic actions (press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text), and glight guide emits one guide per topic.
+What changed
+
+Removed
+What happens now
+
+glight setup --mode
+Fails with error.kind: "invalid_input" (exit 3) and a hint that says to drop the flag
+
+mode in config.json
+Ignored. The config still validates
+
+platform, build_command, automation_extras, knowledge.build_command and knowledge.automation_extras in config.json
+Ignored. The config still validates. Set platform_details where you relied on platform
+
+data.mode and data.mode_changed in the glight setup envelope
+Gone
+
+executor.mode in result files
+No longer written. 2.x results that have it still validate, and the HTML report renders them
+
+These went without a 2.x deprecation release. The Stability Promise says why.
+Your scenarios, subscenarios, results and the .glight/ layout need no change. Every 2.x scenario is valid in 3.0.
+The three steps
+1. Drop --mode from scripts and CI
+Search your scripts, CI workflows and Dockerfiles for glight setup --mode and remove the flag:
+glight setup        # was: glight setup --mode agnostic
+
+Until you do, that command fails with exit 3.
+2. Unset the config keys glight doctor lists
+glight doctor
+
+The stale_config_keys check in data.checks[] has status: "warn" and lists in found every key this version no longer reads. Remove each one:
+glight config unset mode
+glight config unset knowledge.build_command
+
+Doctor stays ok while the keys are there, and the keys are ignored meanwhile, so this step only tidies the config. Run glight doctor again: the check reads pass when none are left.
+3. Re-run glight init
+The skills, rules and slash commands glight init installed for your agents carry the 2.x execute invariants, which mentioned the mode. They are stale until you refresh them:
+glight init --agent <host>     # or: glight init --agent all
+
+glight doctor reports out-of-date host files: their agents appear in data.stale and the hint names the glight init command to run.
+Related
+
+Stability Promise: workspace mode was removed in 3.0
+Upgrade to 2.0
+Changelog
+
+  
+    
+  
+  
+
+  
+    
+      
+  
+    
+      
+    
+    December 15, 2026
+
+---
+
 ## Reference Documentation
 
 URL: https://sh3lan93.github.io/glight/reference/
@@ -10886,7 +10918,7 @@ Pre-1.0 manual checklist
 Run this once against an iPhone simulator before 1.0, from a scratch directory on a macOS host with Xcode. Post the results as a comment on #267 with the date, the glight --version output, the Xcode version (xcodebuild -version), the iOS runtime of the simulator and the Flutter version the app was built with (flutter --version).
 Setup: build the Sample Shop app for the simulator with the pinned Flutter 3.35.6 (sample-app/.fvmrc) and install it (see the sample app README). The expected results below are for that build; with a newer Flutter, checks 6, 11 and 12 come out as the table above says. Keep one simulator booted: with the app running on two booted simulators, the engine listed the other simulator's screen (mobilecli#629). Then create a workspace and copy the two scenarios in:
 mkdir /tmp/glight-ios-check && cd /tmp/glight-ios-check
-glight setup --mode agnostic
+glight setup
 cp <repo>/sample-app/scenarios/smoke_nav.json <repo>/sample-app/scenarios/golden_search_empty.json .glight/scenarios/
 
 The app id is io.github.sh3lan93.mobileautomator.sampleShop on both platforms.
@@ -10924,7 +10956,7 @@ Troubleshooting: known engine issues and their workarounds
     
       
     
-    December 6, 2026
+    December 15, 2026
 
 ---
 
@@ -11551,9 +11583,10 @@ URL: https://sh3lan93.github.io/glight/reference/stability/
 Stability Promise
 Greenlight follows semantic versioning, and has since 1.0. This page lists the surfaces that version number makes promises about, the rule that decides whether a change to one of them is breaking, and the test that fails the build when a change breaks that rule.
 2.0 is the release that renamed the tool from mobile-automator to Greenlight. It changed names and nothing else: every verb, option, exit code and schema of 1.x is in 2.0. The 1.x names were removed in 2.0 says how that rename was made and what it means for this promise.
+3.0 removed the workspace mode: a workspace has one behaviour, and the surfaces that chose or recorded a mode are gone. Workspace mode was removed in 3.0 lists them and says why they went without a deprecation release.
 Before 1.0, any release could break any surface, and every release is marked as a GitHub prerelease.
-What 2.0 freezes
-These surfaces only grow within a major version. Anything they accept or produce in 2.0 keeps working in every later 2.x release.
+What is frozen
+These surfaces only grow within a major version. Anything they accept or produce in 3.0 keeps working in every later 3.x release.
 
 Surface
 What is frozen
@@ -11586,7 +11619,7 @@ config.json keys
 Every key glight schema config defines, with its type and its allowed values. Unknown keys are still accepted.
 
 data payloads
-The keys a verb documents in data on the CLI Verbs page are additive only: a 2.x release may add a key, never remove or rename one. Only the keys of glight run's and glight suite's data are checked by a test. The other verbs keep this promise by review, glight subscenario list, glight validate --expanded, glight migrate and the checks[] of glight doctor among them.
+The keys a verb documents in data on the CLI Verbs page are additive only: a release within a major may add a key, never remove or rename one. Only the keys of glight run's and glight suite's data are checked by a test. The other verbs keep this promise by review, glight subscenario list, glight validate --expanded, glight migrate and the checks[] of glight doctor among them.
 What counts as a breaking change
 One rule covers every surface:
 
@@ -11636,8 +11669,8 @@ Adding a key
 
 Scenario files, subscenario files and config.json are input, so a field may stop being required. Result files are output that readers rely on, so a required field stays required and an optional one does not become required.
 Minor and patch releases
-A minor release (2.x.0) may add to any frozen surface: new verbs, options, error kinds, schema fields, enum values, data keys, workspace paths and config keys. It may also deprecate something (see Deprecation).
-A patch release (2.x.y) fixes bugs without adding to a frozen surface. A fix may change behaviour that contradicted the documentation, such as a verb that exited 0 where the docs say 6.
+A minor release (3.x.0) may add to any frozen surface: new verbs, options, error kinds, schema fields, enum values, data keys, workspace paths and config keys. It may also deprecate something (see Deprecation).
+A patch release (3.x.y) fixes bugs without adding to a frozen surface. A fix may change behaviour that contradicted the documentation, such as a verb that exited 0 where the docs say 6.
 What is not covered
 These can change in any release:
 
@@ -11656,7 +11689,7 @@ A minor release deprecates it. The CHANGELOG lists it under Deprecated, the docs
 It keeps working for the rest of that major version.
 The next major release may remove it.
 
-This rule applies in full from 2.0. The one time it was not followed is described next.
+This rule applies in full from 2.0. It was set aside twice, knowingly and each time as a one-time exception: for the 1.x names in 2.0 and for the workspace mode in 3.0. Both are described next.
 The 1.x names were removed in 2.0
 2.0 removed every 1.x name without the deprecation step above. No 1.x release deprecated them, and 2.0 has no alias, shim or fallback for any of them.
 The reason: on 2026-12-05, when the rename was decided, the maintainer was the tool's only user, so a deprecation period would have protected nobody. Keeping the promise to the letter would have meant a 1.x release that accepted both sets of names, two published packages and tests for both, with no one to benefit. The promise was broken once, knowingly, and it is stated here so that nobody has to find it out from a failing command.
@@ -11691,6 +11724,36 @@ glight doctor reports what a 1.x install left behind in data.checks[], and stays
 One 1.x variable is still honoured: MAUTO_TELEMETRY=0 keeps telemetry off, so an opt-out made before the rename keeps holding. No other 1.x name is read.
 
 Upgrade to 2.0 has the steps.
+Workspace mode was removed in 3.0
+3.0 removed the workspace mode and the config keys only the platform-aware guides read, without the deprecation step above. No 2.x release deprecated them. It is a one-time exception, decided on 2026-12-15 for the same reason as the rename: the project had a single user and no external adopters, so a 2.x release that warned about the mode would have protected nobody.
+What was removed:
+
+Surface
+Removed in 3.0
+
+config.json key
+mode, with its values platform-aware and platform-agnostic
+
+Command line
+glight setup --mode. Passing it fails error.kind: "invalid_input" (exit 3) with a hint that says to drop the flag
+
+glight setup data
+data.mode and data.mode_changed
+
+config.json keys
+platform, build_command and automation_extras, and the nested knowledge.build_command and knowledge.automation_extras
+
+Result schema
+executor.mode
+
+What still works:
+
+A config.json that still has any of these keys validates, because the config schema accepts unknown keys, and the keys are ignored. glight doctor lists them in its stale_config_keys check (status: "warn", the keys in found) and names glight config unset <key> for each; doctor stays ok.
+A result file written by 2.x with executor.mode validates, because executor accepts extra keys, and the HTML report renders it without showing the mode.
+Scenarios and subscenarios are unchanged: every 2.x scenario is valid in 3.0. The .glight/ layout, the envelope, the error kinds and exit codes are as they were in 2.x.
+
+Every workspace gets the one behaviour the platform-agnostic mode had: gestures are recorded as the semantic actions (press_back, dismiss_keyboard, grant_permission, deny_permission, clear_text), and glight guide emits one guide per topic.
+Upgrade to 3.0 has the steps.
 Releases
 
 Before 1.0, every GitHub Release is a prerelease.
@@ -11698,7 +11761,7 @@ From 1.0, a release with a - suffix (2.1.0-rc.1) is a prerelease. A release is m
 npm's latest tag only ever gets a version with no suffix. Prereleases are tagged in git and are not published to npm.
 
 How this is enforced
-Each promise has a test that fails the build when a change breaks it. The baselines under tests/fixtures/ are copies of the surface at the release that froze it; a later release may add to them, never take from them. The schema baselines are the 1.x ones, carried into 2.0 unchanged. The command-line baseline was cut again for 2.0 as cli_surface_v2.json, and differs from the 1.x one in the program name alone.
+Each promise has a test that fails the build when a change breaks it. The baselines under tests/fixtures/ are copies of the surface at the release that froze it. Within a major version a release may only add to them. A baseline is cut again only at a major version that removes something, through the deprecation path or a recorded exception. 3.0 cut three: cli_surface_v3.json (without setup --mode), config_schema_v3.json (without mode, platform, build_command and automation_extras) and result_schema_v3.json (without executor.mode). The earlier files stay on disk but no longer guard anything. The scenario and subscenario baselines are unchanged since they were frozen.
 
 Surface
 Guard
@@ -11707,7 +11770,7 @@ Installed commands
 tests/unit/brand.test.js, which fails when package.json bin is not exactly the three commands
 
 Command line
-tests/lint/cli-surface-additive.test.js against tests/fixtures/cli_surface_v2.json, regenerated by scripts/cli-surface-baseline.js, which refuses to drop an entry
+tests/lint/cli-surface-additive.test.js against tests/fixtures/cli_surface_v3.json, regenerated by scripts/cli-surface-baseline.js, which refuses to drop an entry
 
 Envelope shape
 tests/unit/output/envelope.test.js
@@ -11744,6 +11807,7 @@ Related references
 
 CLI Verbs: every verb, its options, and the error-kind table
 Upgrade to 2.0: moving a 1.x project to the 2.0 names
+Upgrade to 3.0: moving a 2.x project off the workspace mode
 Test Scenario Schema, Subscenarios and Test Result Schema
 Changelog
 
@@ -12292,7 +12356,7 @@ What the layer adds
 Apart from the saved file, Greenlight adds a contract around the device calls:
 
 A scenario schema. Steps target visible text and element roles, not coordinates or platform IDs, so a scenario survives a layout change and can run on Android and iOS. glight validate checks a scenario before it runs.
-Semantic actions. In platform-agnostic mode, press_back, dismiss_keyboard, grant_permission, deny_permission and clear_text resolve to the right mechanism on each platform at replay time.
+Semantic actions. press_back, dismiss_keyboard, grant_permission, deny_permission and clear_text resolve to the right mechanism on each platform at replay time.
 Assertions with a clear boundary. Most assertion types are decided mechanically from the element list, one is a screenshot diff against a stored baseline, and the rest are left for an agent to judge. A run that still needs judgment ends incomplete with exit 7, never a silent pass. The split is in Assertion types.
 A uniform envelope. Every verb returns {ok, data, error, hint, schema_version}, with a fixed error kind and exit code, so an agent and a CI job read the same result.
 Guidance for the agent. glight init installs skills for Claude Code, Cursor, Gemini CLI, GitHub Copilot and OpenAI Agents, and glight guide serves the same workflows to any agent with a shell.

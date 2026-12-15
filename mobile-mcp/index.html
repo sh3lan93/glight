@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Mobile MCP server: QA prompts for agents","description":"A mobile MCP server can expose workflows, not raw taps. See how glight mcp serves generate, execute, and setup prompts, and why the device stays behind the CLI.","url":"https://sh3lan93.github.io/glight/mobile-mcp/","mainEntityOfPage":"https://sh3lan93.github.io/glight/mobile-mcp/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Mobile MCP server","item":"https://sh3lan93.github.io/glight/mobile-mcp/"}]}</script>
 </head>
@@ -1320,6 +1320,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2289,7 +2317,7 @@ Device / emulator / simulator
 <span class="p">}</span>
 </code></pre></div>
 <p><code>glight init --agent claude</code> or <code>glight init --agent cursor</code> writes this entry into <code>.mcp.json</code> or <code>.cursor/mcp.json</code> for you, merging it with any servers already there. For any other MCP host, add the same entry to that host's MCP configuration by hand.</p>
-<p>Run the server from the mobile project root. It reads <code>.glight/config.json</code> when the workspace exists, so the <code>generate</code> and <code>execute</code> prompts match the project's <code>platform-aware</code> or <code>platform-agnostic</code> mode. Outside a workspace it still serves the guides, but there is no project mode to apply.</p>
+<p>Run the server from the mobile project root. It reads <code>.glight/config.json</code> when the workspace exists, so the <code>generate</code> and <code>execute</code> prompts carry the project's values, such as its app identifiers and environments. Outside a workspace it still serves the guides, with those values left unset.</p>
 <p>A quick check: ask the host to list prompts. You should see exactly three, with no arguments:</p>
 <table>
 <thead>
@@ -2303,7 +2331,7 @@ Device / emulator / simulator
 <tr>
 <td><code>generate</code></td>
 <td>none</td>
-<td>The generate workflow for the workspace mode</td>
+<td>The scenario-authoring workflow</td>
 </tr>
 <tr>
 <td><code>execute</code></td>

@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Flutter automated testing: widget vs replay","description":"Flutter automated testing has three layers: flutter test, integration_test and black-box replay. See where Greenlight fits and the pinned Flutter 3.35.6 limits.","url":"https://sh3lan93.github.io/glight/flutter-test-automation/","mainEntityOfPage":"https://sh3lan93.github.io/glight/flutter-test-automation/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Flutter","item":"https://sh3lan93.github.io/glight/flutter-test-automation/"}]}</script>
 </head>
@@ -1359,6 +1359,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2339,7 +2367,7 @@
 <ul>
 <li><strong>No test code in the app.</strong> The app under test is the app you install. No test target, dependency, or entry point.</li>
 <li><strong>Agent authoring.</strong> A coding agent explores the running app with <code>glight elements</code>, resolves targets, and writes a JSON scenario. You describe the flow in English.</li>
-<li><strong>One scenario for Android and iOS.</strong> In platform-agnostic mode, <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, and <code>clear_text</code> resolve to the right native mechanics at replay time.</li>
+<li><strong>One scenario for Android and iOS.</strong> The semantic actions <code>press_back</code>, <code>dismiss_keyboard</code>, <code>grant_permission</code>, <code>deny_permission</code>, and <code>clear_text</code> resolve to the right native mechanics at replay time.</li>
 <li><strong>Agent-free CI replay.</strong> Mechanical assertions and recorded <code>screenshot_match</code> baselines replay to a verdict without an agent. Assertions that need judgment end the run at exit <code>7</code> instead of passing silently.</li>
 <li><strong>Structured control flow.</strong> Retries, conditions, variables captured from the screen, and nested sub-steps are part of the scenario schema.</li>
 </ul>
@@ -2386,7 +2414,7 @@ adb<span class="w"> </span>install<span class="w"> </span>build/app/outputs/flut
 <h3 id="create-the-workspace">Create the workspace<a class="headerlink" href="#create-the-workspace" title="Permanent link">&para;</a></h3>
 <p>From <code>sample-app/</code>:</p>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"> </span>claude<span class="w">      </span><span class="c1"># or: cursor | gemini | copilot | agents | all</span>
-glight<span class="w"> </span>setup<span class="w"> </span>--mode<span class="w"> </span>agnostic
+glight<span class="w"> </span>setup
 glight<span class="w"> </span>devices
 </code></pre></div>
 <p>Copy a shipped scenario into the workspace and validate it:</p>

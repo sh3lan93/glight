@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"React Native test automation with Greenlight","description":"React Native test automation on a real app: 11 Greenlight scenarios against Notesnook's WebView editor, 55 of 55 runs on the default engine, zero flakes.","url":"https://sh3lan93.github.io/glight/react-native-test-automation/","mainEntityOfPage":"https://sh3lan93.github.io/glight/react-native-test-automation/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"React Native","item":"https://sh3lan93.github.io/glight/react-native-test-automation/"}]}</script>
 </head>
@@ -1320,6 +1320,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2226,7 +2254,7 @@
 <p><code>glight</code> is the third kind. It does not import your React Native modules, instrument the bridge, or need a test build. It installs the app you ship, lists the elements on screen, and acts on what a user can see. This page shows what that looks like on a real React Native app: Notesnook, an end-to-end encrypted notes app with a WebView editor.</p>
 <h2 id="the-app-and-the-suite">The app and the suite<a class="headerlink" href="#the-app-and-the-suite" title="Permanent link">&para;</a></h2>
 <p>Notesnook 3.4.18 is a published Android release APK, SHA-256 pinned. Nothing in the app was modified, rebuilt, or instrumented. Scenarios use only on-screen text and accessibility labels, never Android view IDs.</p>
-<p>The suite has 11 platform-agnostic scenarios and 55 assertions:</p>
+<p>The suite has 11 cross-platform scenarios and 55 assertions:</p>
 <table>
 <thead>
 <tr>
@@ -2314,10 +2342,10 @@
 <p>From the React Native project root:</p>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>i<span class="w"> </span>-g<span class="w"> </span>glight-cli
 glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"> </span>claude<span class="w">      </span><span class="c1"># or: cursor | gemini | copilot | agents | all</span>
-glight<span class="w"> </span>setup<span class="w"> </span>--mode<span class="w"> </span>agnostic
+glight<span class="w"> </span>setup
 glight<span class="w"> </span>devices
 </code></pre></div>
-<p>Use <code>--mode agnostic</code> when one scenario should run on both Android and iOS. The mode maps OS gestures such as back and keyboard dismissal to semantic actions. Notesnook is Android-only in the case study, but its scenarios are cross-platform and use those actions.</p>
+<p>One scenario can run on both Android and iOS: OS gestures such as back and keyboard dismissal are recorded as semantic actions and resolve per platform at replay time. Notesnook is Android-only in the case study, but its scenarios are cross-platform and use those actions.</p>
 <p>Then ask the agent to author a flow:</p>
 <div class="highlight"><pre><span></span><code>/glight-generate
 
@@ -2386,7 +2414,7 @@ and check the note is listed on the home screen.
 <ul>
 <li><strong>Text and labels are usually present.</strong> React Native maps <code>Text</code>, <code>TextInput</code>, and accessibility props into the platform tree. A target like "Search in Notes" resolves without a test ID.</li>
 <li><strong>The release build is the test target.</strong> There is no test build to produce and no instrumentation to keep in sync.</li>
-<li><strong>One scenario covers both platforms.</strong> In agnostic mode, the same JSON launches the Android package and the iOS bundle when both use the same application identifier.</li>
+<li><strong>One scenario covers both platforms.</strong> The same JSON launches the Android package and the iOS bundle when both use the same application identifier.</li>
 <li><strong>Errors are visible.</strong> A red screen or an error boundary is on screen, so a screenshot shows it without a bridge hook.</li>
 </ul>
 <h2 id="what-is-hard-and-how-the-case-study-handled-it">What is hard, and how the case study handled it<a class="headerlink" href="#what-is-hard-and-how-the-case-study-handled-it" title="Permanent link">&para;</a></h2>

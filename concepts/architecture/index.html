@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-12" />
+  <meta property="article:modified_time" content="2026-12-15" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Architecture Overview","description":"Architecture overview of Greenlight - the agent (brain), the glight CLI verbs, and the mobile-mcp automation engine it wraps.","url":"https://sh3lan93.github.io/glight/concepts/architecture/","mainEntityOfPage":"https://sh3lan93.github.io/glight/concepts/architecture/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-12"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Architecture Overview","description":"Architecture overview of Greenlight - the agent (brain), the glight CLI verbs, and the mobile-mcp automation engine it wraps.","url":"https://sh3lan93.github.io/glight/concepts/architecture/","mainEntityOfPage":"https://sh3lan93.github.io/glight/concepts/architecture/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Concepts","item":"https://sh3lan93.github.io/glight/concepts/"},{"@type":"ListItem","position":3,"name":"Architecture","item":"https://sh3lan93.github.io/glight/concepts/architecture/"}]}</script>
 </head>
   
@@ -1493,6 +1493,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/upgrade-to-3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade to 3.0
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -2698,7 +2726,7 @@ glight result finalize → .glight/results/
 <h2 id="state-management">State Management<a class="headerlink" href="#state-management" title="Permanent link">&para;</a></h2>
 <p><strong>Config</strong>: stored in <code>.glight/config.json</code> during setup
 - Read by <code>glight</code> verbs and used to interpolate guide content at emit time
-- Includes project knowledge, platform, environments, and the selected <code>mode</code></p>
+- Includes project knowledge, framework, app identifiers and environments</p>
 <p><strong>Scenarios</strong>: stored as JSON files in <code>.glight/scenarios/</code>
 - Assembled by the agent (validated with <code>glight validate</code>)
 - Replayed unattended by <code>glight run</code>, or step-by-step by the agent during execution</p>
@@ -2707,7 +2735,7 @@ glight result finalize → .glight/results/
 - Git-ignored by the <code>.glight/.gitignore</code> that <code>glight setup</code> writes (since 2.1.0), together with <code>memory/run-history.md</code>: both hold values read off the app's screen</p>
 <h2 id="file-structure">File Structure<a class="headerlink" href="#file-structure" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>.glight/                          # created in the user's project by glight setup
-├── config.json                            # project knowledge + mode
+├── config.json                            # project knowledge
 ├── scenarios/                             # test scenario JSON files
 │   ├── login_flow.json
 │   ├── checkout.json
@@ -2725,8 +2753,8 @@ glight result finalize → .glight/results/
 <p>Guide prose and schemas live in the installed package, not the workspace:</p>
 <div class="highlight"><pre><span></span><code>src/
 ├── guide/content/
-│   ├── &lt;topic&gt;.aware.md                   # platform-aware guide prose
-│   └── &lt;topic&gt;.agnostic.md                # platform-agnostic guide prose
+│   ├── &lt;topic&gt;.md                         # guide prose, one file per topic
+│   └── &lt;topic&gt;.invariants.md              # skill invariants, for topics exposed as skills
 └── schemas/
     ├── scenario_schema.json               # v2.1
     └── result_schema.json
@@ -2750,7 +2778,7 @@ glight result finalize → .glight/results/
 <h3 id="why-this-schema-design">Why This Schema Design?<a class="headerlink" href="#why-this-schema-design" title="Permanent link">&para;</a></h3>
 <p>The test scenario schema provides rich, expressive capabilities:</p>
 <ul>
-<li><strong>20 action types</strong> — tap, swipe, scroll_to_element, wait_for_loading_complete, capture_value, and the semantic actions used by platform-agnostic mode</li>
+<li><strong>20 action types</strong> — tap, swipe, scroll_to_element, wait_for_loading_complete, capture_value, and the semantic actions that resolve per platform at replay time</li>
 <li><strong>27 assertion types</strong> — comprehensive coverage across text, visibility, collections, visual, navigation (18 are decided mechanically by <code>glight assert</code>, 1 is compared against a reference screenshot by <code>glight assert</code>, the rest are agent-judged; see the <a href="../../reference/assertions/#mechanical-vs-agent-judged-assertions">assertions reference</a>)</li>
 <li><strong>Advanced control</strong> — retry policies, conditions, sub-steps</li>
 <li><strong>Better debugging</strong> — capture values for later assertion, detailed step context</li>
@@ -2771,7 +2799,7 @@ glight result finalize → .glight/results/
 <p>To extend the CLI:</p>
 <ol>
 <li>Register the verb handler in <code>src/cli.js</code></li>
-<li>For a new guide topic, add <code>src/guide/content/&lt;topic&gt;.aware.md</code> and <code>&lt;topic&gt;.agnostic.md</code></li>
+<li>For a new guide topic, add <code>src/guide/content/&lt;topic&gt;.md</code></li>
 <li>Register the topic in <code>src/guide/emitter.js</code>, <code>src/mcp/prompts.js</code>, and <code>src/init/adapters.js</code></li>
 <li>For a topic exposed as a skill, add <code>src/guide/content/&lt;topic&gt;.invariants.md</code> and register it in <code>src/init/skill-meta.js</code> + <code>src/init/skill-renderer.js</code></li>
 <li>Extend the lint guards in <code>tests/lint/</code></li>
@@ -2799,7 +2827,6 @@ glight result finalize → .glight/results/
 4. Scenario JSON Created:
    {
      "$schema_version": "2.1",
-     "mode": "platform-aware",
      "steps": [
        {
          "id": "tap_login",
@@ -2883,7 +2910,7 @@ glight result finalize → .glight/results/
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 21:07:44 UTC">December 12, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
   </span>
 
     
