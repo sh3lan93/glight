@@ -31,11 +31,10 @@ const { ownValue } = require('../util/own-key');
 //   `the app package ((not configured …))` — the same class of malformation
 //   #143 set out to remove, in a different shape.
 //
-//   OPTIONAL slots — `the `glight` CLI{{automation_extras}}.` and the trailing
-//   `{{additional_resources}}` bullet. These are additive prose; when there is
-//   nothing to add, the correct rendering is NOTHING. A diagnostic jammed onto
-//   the preceding word (`the `glight` CLI(not configured …).`) is strictly worse
-//   than silence.
+//   OPTIONAL slots — the trailing `{{additional_resources}}` bullet. These are
+//   additive prose; when there is nothing to add, the correct rendering is
+//   NOTHING. A diagnostic jammed onto the preceding text (`Read the
+//   docs.(not configured …)`) is strictly worse than silence.
 const FALLBACK = 'not configured';
 
 // The fallback also used to read `set it via glight config set <key>` with
@@ -49,16 +48,16 @@ function fallbackFor(spec) {
 }
 
 // Each entry lists candidate config keys, tried in order. The config may be in
-// the flat agnostic shape (top-level keys) or the nested aware shape written by
-// setup (app.*, knowledge.*) — we probe both so one map serves every shape.
+// the flat shape (top-level keys) or the nested legacy shape written by
+// pre-CLI setup (app.*, knowledge.*) — we probe both so one map serves every
+// shape.
 //
 // Array values are always rendered as a comma-joined list.
 // `prefix`      -> rendered as `${prefix}${value}` when a value is present
-//                  (used by automation_extras / additional_resources, which in
-//                  the original prose are inline tails like ", plus adb").
+//                  (used by additional_resources, a trailing bullet that
+//                  starts on its own line).
 const PLACEHOLDER_KEYS = {
-  // ---- read by generate.md and setup.md, emitted in every mode, and by the
-  // execute variants that remain until #549 ----
+  // ---- read by the guides ----
   project_name: { keys: ['project_name', 'knowledge.project_name'] },
   loading_indicators: { keys: ['loading_indicators', 'knowledge.loading_indicators'] },
   protected_directories: {
@@ -79,18 +78,9 @@ const PLACEHOLDER_KEYS = {
   // Environment" block without build command or automation extras.
   app_package: { keys: ['android_package', 'app.android_package', 'ios_bundle_id', 'app.ios_bundle_id'] },
   architecture: { keys: ['architecture', 'knowledge.architecture'] },
-  platform_details: { keys: ['platform_details', 'knowledge.platform_details', 'platform'] },
+  platform_details: { keys: ['platform_details', 'knowledge.platform_details'] },
   build_system: { keys: ['build_system', 'knowledge.build_system'] },
   environments: { keys: ['environments'] },
-
-  // ---- read only by execute.aware.md; they go with it (PRD #546) ----
-  build_command: { keys: ['build_command', 'knowledge.build_command'] },
-  // An inline tail (", plus adb") appended to "the `glight` CLI" — optional, so
-  // an unset value ends the sentence cleanly instead of jamming a note onto it.
-  automation_extras: {
-    keys: ['automation_extras', 'knowledge.automation_extras'],
-    optional: true,
-  },
 };
 
 function firstDefined(projectRoot, keys) {

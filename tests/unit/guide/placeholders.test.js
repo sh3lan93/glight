@@ -81,7 +81,7 @@ describe('guide/placeholders', () => {
 
   it('uses the fallback for missing keys and leaves no {{ token behind', () => {
     const root = tmpProject(null); // no config at all
-    const tpl = '{{project_name}} {{architecture}} {{build_command}} {{app_package}} {{additional_resources}}';
+    const tpl = '{{project_name}} {{architecture}} {{build_system}} {{app_package}} {{additional_resources}}';
     const out = interpolate(tpl, { projectRoot: root });
     expect(out).not.toContain('{{');
     expect(out).toContain(FALLBACK);
@@ -103,8 +103,8 @@ describe('guide/placeholders', () => {
   // so it never named the key that was actually missing.
   it('names the config key to set rather than a literal <key>', () => {
     const root = tmpProject({});
-    const out = interpolate('{{build_command}}', { projectRoot: root });
-    expect(out).toBe('not configured — glight config set build_command');
+    const out = interpolate('{{build_system}}', { projectRoot: root });
+    expect(out).toBe('not configured — glight config set build_system');
     expect(out).not.toContain('<key>');
   });
 
@@ -114,15 +114,31 @@ describe('guide/placeholders', () => {
   it('renders optional tails and sections as empty when unset', () => {
     const root = tmpProject({});
     const opts = { projectRoot: root };
-    expect(interpolate('the `glight` CLI{{automation_extras}}.', opts)).toBe('the `glight` CLI.');
+    expect(interpolate('Read the docs.{{additional_resources}}', opts)).toBe('Read the docs.');
     expect(interpolate('{{additional_resources}}', opts)).toBe('');
   });
 
   it('still applies an optional value (with its prefix) when one IS configured', () => {
-    const root = tmpProject({ automation_extras: ', plus adb', additional_resources: '- extra doc' });
+    const root = tmpProject({ additional_resources: '- extra doc' });
     const opts = { projectRoot: root };
-    expect(interpolate('the `glight` CLI{{automation_extras}}.', opts)).toBe('the `glight` CLI, plus adb.');
     expect(interpolate('{{additional_resources}}', opts)).toBe('\n- extra doc');
+    const nested = tmpProject({ knowledge: { additional_resources: '- nested doc' } });
+    expect(interpolate('{{additional_resources}}', { projectRoot: nested })).toBe('\n- nested doc');
+  });
+
+  // #553: the keys only the removed platform-aware guides read are no longer
+  // placeholders, and a leftover top-level `platform` no longer answers
+  // {{platform_details}}.
+  it('drops build_command and automation_extras, and platform_details no longer reads `platform`', () => {
+    for (const k of ['build_command', 'automation_extras']) {
+      expect({ k, known: Object.hasOwn(PLACEHOLDER_KEYS, k) }).toEqual({ k, known: false });
+    }
+    const root = tmpProject({ platform: 'android' });
+    expect(interpolate('{{platform_details}}', { projectRoot: root })).toBe(
+      'not configured — glight config set platform_details',
+    );
+    const live = tmpProject({ platform: 'android', platform_details: 'Android 14' });
+    expect(interpolate('{{platform_details}}', { projectRoot: live })).toBe('Android 14');
   });
 
   it('never leaves a {{ token for any known placeholder, even with empty config', () => {
@@ -195,9 +211,9 @@ describe('guide/placeholders', () => {
     });
 
     it('renders an optional slot set to an empty list as nothing', () => {
-      const root = tmpProject({ automation_extras: [] });
-      expect(interpolate('the `glight` CLI{{automation_extras}}.', { projectRoot: root })).toBe(
-        'the `glight` CLI.',
+      const root = tmpProject({ additional_resources: [] });
+      expect(interpolate('Read the docs.{{additional_resources}}', { projectRoot: root })).toBe(
+        'Read the docs.',
       );
     });
 
