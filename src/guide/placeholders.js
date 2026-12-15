@@ -19,8 +19,8 @@ const configManager = require('../config/manager');
 const { ownValue } = require('../util/own-key');
 
 // How an UNSET placeholder renders has to fit the sentence it lands in. A
-// single context-blind string cannot: the 13 placeholder sites in the aware
-// guides occupy at least five grammatical roles (label value, inline noun,
+// single context-blind string cannot: the placeholder sites in the guides
+// occupy at least five grammatical roles (label value, inline noun,
 // parenthetical appositive, inline tail, whole section body). There are two
 // kinds of slot, and they want opposite things.
 //
@@ -57,7 +57,8 @@ function fallbackFor(spec) {
 //                  (used by automation_extras / additional_resources, which in
 //                  the original prose are inline tails like ", plus adb").
 const PLACEHOLDER_KEYS = {
-  // ---- shared (aware + agnostic) ----
+  // ---- read by generate.md, emitted in every mode, and by the variant
+  // guides that remain until #547 / #549 ----
   project_name: { keys: ['project_name', 'knowledge.project_name'] },
   loading_indicators: { keys: ['loading_indicators', 'knowledge.loading_indicators'] },
   protected_directories: {
@@ -69,29 +70,27 @@ const PLACEHOLDER_KEYS = {
     prefix: '\n',
     optional: true,
   },
-
-  // The app's framework (#548), named in the generate guide's Project Context.
-  // Top-level only: no nested knowledge.* shape ever carried it.
+  business_domain: { keys: ['business_domain', 'knowledge.business_domain'] },
+  business_critical_paths: {
+    keys: ['business_critical_paths', 'knowledge.business_critical_paths'],
+  },
+  // The Project Context block (#548), ported from the aware "Tech Stack &
+  // Environment" block without build command or automation extras.
+  // `framework` is top-level only: no nested knowledge.* shape ever carried it.
   framework: { keys: ['framework'] },
-
-  // ---- aware only ----
   app_package: { keys: ['android_package', 'app.android_package', 'ios_bundle_id', 'app.ios_bundle_id'] },
   architecture: { keys: ['architecture', 'knowledge.architecture'] },
   platform_details: { keys: ['platform_details', 'knowledge.platform_details', 'platform'] },
   build_system: { keys: ['build_system', 'knowledge.build_system'] },
+  environments: { keys: ['environments'] },
+
+  // ---- read only by execute.aware.md; they go with it (PRD #546) ----
   build_command: { keys: ['build_command', 'knowledge.build_command'] },
   // An inline tail (", plus adb") appended to "the `glight` CLI" — optional, so
   // an unset value ends the sentence cleanly instead of jamming a note onto it.
   automation_extras: {
     keys: ['automation_extras', 'knowledge.automation_extras'],
     optional: true,
-  },
-  environments: { keys: ['environments'] },
-
-  // ---- agnostic only ----
-  business_domain: { keys: ['business_domain', 'knowledge.business_domain'] },
-  business_critical_paths: {
-    keys: ['business_critical_paths', 'knowledge.business_critical_paths'],
   },
 };
 
