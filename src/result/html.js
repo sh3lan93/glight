@@ -61,8 +61,9 @@ const { CLI_NAME } = require('../brand');
 
 const CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
 
-// The executor fields shown, in this order.
-const EXECUTOR_KEYS = ['kind', 'mauto_version', 'engine', 'platform', 'device_id', 'scenario_path', 'scenario_sha256', 'mode'];
+// The executor fields shown, in this order. A 2.x result may still carry
+// `mode`, which 3.0 no longer writes and the report does not show (#550).
+const EXECUTOR_KEYS = ['kind', 'mauto_version', 'engine', 'platform', 'device_id', 'scenario_path', 'scenario_sha256'];
 
 // An executor field whose name is not what the report shows. `mauto_version`
 // is a frozen result-schema name, so the field keeps it; the label a person

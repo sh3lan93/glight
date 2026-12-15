@@ -104,6 +104,26 @@ describe('toHtml — a run', () => {
     expect(run).toContain('<dt>executor kind</dt><dd>cli</dd>');
   });
 
+  // #550: 3.0 writes no executor.mode. A 2.x result that still carries it
+  // renders, and the report does not show it.
+  test('an old result\'s executor mode is not shown', () => {
+    const result = clone(PASSED);
+    result.executor = { ...(result.executor || {}), kind: 'runner', mauto_version: '2.3.0', mode: 'platform-aware' };
+    const [run] = runsOf(toHtml([result]).html);
+    expect(run).toContain('<dt>executor kind</dt><dd>runner</dd>');
+    expect(run).not.toContain('<dt>executor mode</dt>');
+    expect(run).not.toContain('platform-aware');
+  });
+
+  test('a result whose executor has no mode renders its executor facts', () => {
+    const result = clone(PASSED);
+    result.executor = { kind: 'agent', mauto_version: '3.0.0', engine: 'mobilecli' };
+    const [run] = runsOf(toHtml([result]).html);
+    expect(run).toContain('<dt>executor kind</dt><dd>agent</dd>');
+    expect(run).toContain('<dt>executor engine</dt><dd>mobilecli</dd>');
+    expect(run).not.toContain('<dt>executor mode</dt>');
+  });
+
   test('incomplete: needs_agent steps and assertions are pending, never passed or failed', () => {
     const [run] = runsOf(toHtml([INCOMPLETE]).html);
     expect(badgeOf(run)).toEqual(['st-pending', 'incomplete']);
@@ -117,7 +137,7 @@ describe('toHtml — a run', () => {
     const [run] = runsOf(toHtml([RICH]).html);
     for (const text of [
       'checkout_rich', 'run_20261205_090000', '42.25 s', 'smoke', 'checkout', 'Pixel 9', 'staging', '2.3.0', '36',
-      'scenarios/checkout_rich.json', 'emulator-5554', 'mobilecli', 'platform-agnostic', RICH.summary,
+      'scenarios/checkout_rich.json', 'emulator-5554', 'mobilecli', RICH.summary,
     ]) expect(run).toContain(text);
     const openCart = caseNamed(run, 'open_cart').body;
     expect(openCart).toContain('2.25 s');
