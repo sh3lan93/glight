@@ -143,7 +143,7 @@ step sign_in (run_scenario): subscenario "login", sub-step sign_in.tap_submit: â
 
 A skipped call (its `condition` is not met) runs none of its inner steps.
 
-`glight suite <path...>` runs the scenarios it selects the same way. A directory contributes only its top-level `*.json` files, so a `subscenarios/` directory is never swept in and a subscenario never runs as a test of its own. A subscenario file named directly on the command line is not a scenario, so the suite refuses it before any device work.
+`glight suite [path...]` runs the scenarios it selects the same way. A directory, and the workspace's `.glight/scenarios/` that the suite reads when no path is given, contributes only its top-level `*.json` files, so a `subscenarios/` directory is never swept in and a subscenario never runs as a test of its own. A subscenario file named directly on the command line is not a scenario, so the suite refuses it before any device work.
 
 ## Results
 

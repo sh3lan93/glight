@@ -20,8 +20,9 @@ const { workspaceDir } = require('../workspace/layout');
 const { safeDir, readWorkspaceFile } = require('../workspace/safe-fs');
 const { atomicWorkspaceWrite } = require('../util/atomic');
 const { pathPresent } = require('../util/path-present');
+const { SCENARIOS_DIRNAME } = require('../scenario/scenario-store');
 
-const SUBDIRS = ['scenarios', 'screenshots', 'results', 'memory'];
+const SUBDIRS = [SCENARIOS_DIRNAME, 'screenshots', 'results', 'memory'];
 
 // Runtime artifacts that must never reach a user's git history. `.session/`
 // holds a socket, pidfile, handle and (since #163) daemon.log, which carries

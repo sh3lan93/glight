@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.3.0-rc.1]
+
+### ✨ Added
+
+- **`glight suite` with no path runs every scenario in the workspace**
+  (run-by-id PRD [#585](https://github.com/sh3lan93/glight/issues/585),
+  [#587](https://github.com/sh3lan93/glight/issues/587)). The verb's argument
+  is now `[path...]`. With none, the suite reads the workspace's
+  `.glight/scenarios/` the way it reads a directory path (top-level `*.json`
+  only, sorted by name; `.glight/subscenarios/` is never swept in), from any
+  directory in the project, so `glight suite --include-tags smoke` selects by
+  tag with no path. A missing or empty folder, or a selection the tags leave
+  empty, is `invalid_input` (exit 3). Given paths behave exactly as before.
+  The workspace's scenarios folder now has one builder,
+  `src/scenario/scenario-store.js`.
+
 ## [3.2.0]
 
 ### 🎉 A first scenario in four steps

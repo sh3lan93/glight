@@ -248,3 +248,38 @@ describe('glight suite — a suite', () => {
     expect(JSON.parse(render(r.envelope, { human: false }))).toEqual(r.envelope);
   });
 });
+
+// #587: no path runs the workspace's .glight/scenarios/, found from a
+// subdirectory the way run() finds it (cwd + discovery, no projectRoot).
+describe('glight suite — no path', () => {
+  async function suiteFrom(cwd, args) {
+    const emitted = [];
+    const factory = jest.fn(async () => ({ bridge: makeFakeBridge({ elements: [homeElements()] }), close: async () => {} }));
+    await buildProgram({ cwd, deviceBridgeFactory: factory, emit: (r) => emitted.push(r), clock: makeFakeClock(), platform: 'darwin' })
+      .parseAsync(['node', 'glight', 'suite', ...args]);
+    expect(emitted).toHaveLength(1);
+    return { r: emitted[0], factory };
+  }
+
+  test('from a subdirectory, --include-tags selects only the tagged scenario of .glight/scenarios/', async () => {
+    write('.glight/scenarios/a_smoke.json', scenario('a_smoke', { tags: ['smoke'] }));
+    write('.glight/scenarios/b_other.json', scenario('b_other'));
+    const sub = path.join(root, 'app', 'src');
+    fs.mkdirSync(sub, { recursive: true });
+    const { r, factory } = await suiteFrom(sub, ['--include-tags', 'smoke']);
+    expect(r.exitKind).toBe('ok');
+    expect(factory).toHaveBeenCalledTimes(1);
+    expect(r.envelope.data.scenarios.map((s) => [s.scenario_id, s.file])).toEqual([
+      ['a_smoke', path.join('.glight', 'scenarios', 'a_smoke.json')],
+    ]);
+  });
+
+  test('a workspace with no scenarios is refused, exit 3, before any device work', async () => {
+    const { r, factory } = await suiteFrom(root, []);
+    expect(r.exitKind).toBe('invalid_input');
+    expect(exitCodeFor(r.exitKind)).toBe(3);
+    expect(r.envelope.error.message).toBe('no scenario selected');
+    expect(r.envelope.hint).toMatch(/\.glight\/scenarios\//);
+    expect(factory).not.toHaveBeenCalled();
+  });
+});
