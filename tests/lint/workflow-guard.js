@@ -219,22 +219,6 @@ const EXPRESSION = /\$\{\{\s*(.*?)\s*\}\}/g;
 const MATRIX_REF = /^matrix\.([A-Za-z_][A-Za-z0-9_-]*)$/;
 
 /**
- * The check-run names a job reports (#249): its `name`, or its id when it has
- * none, with every `${{ matrix.<key> }}` expanded over the cartesian product
- * of the job's `strategy.matrix` arrays, in matrix key order.
- *
- * Loud over clever: anything whose reported name GitHub computes rather than
- * the YAML spelling out throws with a named cause — `include`/`exclude`, a
- * matrix built from an expression, a referenced key that is absent or not an
- * array of scalars, a matrix key the name leaves out (GitHub would append its
- * value as `name (v)`), and any other `${{ }}` expression. A required check
- * name derived by guessing is the forever-pending check this exists to stop.
- *
- * @param {object} job
- * @param {string} id   the job's key under `jobs:`
- * @returns {string[]}
- */
-/**
  * Every leg of a job's matrix, as `{ key: value }` objects (one `{}` for a job
  * with no matrix): the cartesian product GitHub runs. Loud like
  * `expandJobNames`, which builds on it: a matrix that is not a map,
@@ -264,6 +248,22 @@ function matrixLegs(job, id) {
   );
 }
 
+/**
+ * The check-run names a job reports (#249): its `name`, or its id when it has
+ * none, with every `${{ matrix.<key> }}` expanded over the cartesian product
+ * of the job's `strategy.matrix` arrays, in matrix key order.
+ *
+ * Loud over clever: anything whose reported name GitHub computes rather than
+ * the YAML spelling out throws with a named cause — `include`/`exclude`, a
+ * matrix built from an expression, a referenced key that is absent or not an
+ * array of scalars, a matrix key the name leaves out (GitHub would append its
+ * value as `name (v)`), and any other `${{ }}` expression. A required check
+ * name derived by guessing is the forever-pending check this exists to stop.
+ *
+ * @param {object} job
+ * @param {string} id   the job's key under `jobs:`
+ * @returns {string[]}
+ */
 function expandJobNames(job, id) {
   const name = job.name == null ? id : String(job.name);
   const legs = matrixLegs(job, id);
@@ -272,9 +272,9 @@ function expandJobNames(job, id) {
   const refs = [...name.matchAll(EXPRESSION)].map(([, expr]) => {
     const m = MATRIX_REF.exec(expr);
     if (!m) throw new Error(`job "${id}": unsupported expression in name: \${{ ${expr} }}`);
-    const values = matrix && matrix[m[1]];
-    if (!Array.isArray(values) || values.some((v) => v === null || typeof v === 'object')) {
-      throw new Error(`job "${id}": name references matrix.${m[1]}, which is not an array of scalars`);
+    // matrixLegs has already checked every key's values; only absence is left.
+    if (!matrix || !Object.hasOwn(matrix, m[1])) {
+      throw new Error(`job "${id}": name references matrix.${m[1]}, which is not in the matrix`);
     }
     return m[1];
   });
