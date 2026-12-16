@@ -72,6 +72,16 @@ describe('generate guide — save what you learned', () => {
     expect(section).toMatch(/JSON array/);
   });
 
+  // Approved decision: write back to the key form that already holds the
+  // value, else the flat key. The critical paths are the one key written while
+  // a value exists, so both of their forms must have a runnable write.
+  it('writes back to the key form that already holds the value', () => {
+    const section = learnedSection(out);
+    expect(section).toMatch(/under the key form that already holds (it|a value)[^.]*flat key/i);
+    const written = configCommands(section).filter((c) => c.verb === 'set').map((c) => c.key);
+    expect(written).toEqual(expect.arrayContaining(PLACEHOLDER_KEYS.business_critical_paths.keys));
+  });
+
   it('leaves the config untouched when the user declines', () => {
     expect(learnedSection(out)).toMatch(/declines?[^.]*config[^.]*untouched/i);
   });
