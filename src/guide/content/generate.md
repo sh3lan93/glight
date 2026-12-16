@@ -335,6 +335,36 @@ After all steps are executed and recorded:
    > - Steps: [N] | Checkpoints: [N] screenshots | Assertions: [N] | Tags: [tag1, tag2]
    > - Screenshots: `.glight/screenshots/<scenario_id>/`"
 
+### 7. Save what you learned
+
+Once the scenario is saved and `glight validate` passes, offer to save what this run taught you about the app, so the next run starts with it.
+
+1. Read what the workspace already holds. Older workspaces keep these values under `knowledge.`:
+
+   ```
+   glight config get loading_indicators
+   glight config get knowledge.loading_indicators
+   glight config get business_domain
+   glight config get knowledge.business_domain
+   glight config get business_critical_paths
+   glight config get knowledge.business_critical_paths
+   ```
+
+2. Propose a concrete value only for a key that is unset or would gain an entry:
+   - `loading_indicators` — how loading looked during this run, in plain words (e.g. "grey shimmer placeholders in list rows", "a centered circular spinner"). Propose it only if you saw loading.
+   - `business_domain` — one sentence on what the app does, from the screens you drove.
+   - `business_critical_paths` — the flow this scenario covers (e.g. `checkout`), only if the list does not already name it.
+
+   A `loading_indicators` or `business_domain` that already holds a value is not proposed. A set `business_critical_paths` list still gains the flow, unless it already names it. Keep every proposed value free of OS names: describe what the user sees.
+3. Ask the user, in one message, to accept, edit or decline each proposal. Persist only what the user accepts; never overwrite a set value without asking.
+4. Persist each accepted value under the key form that already holds a value, or under the flat key when neither does:
+   - `glight config set loading_indicators "<plain-English description>"`
+   - `glight config set business_domain "<one sentence>"`
+   - `business_critical_paths` — append the new flow to the existing entries, never replace them, and pass the whole list as a JSON array: `glight config set business_critical_paths '["onboarding", "login", "checkout"]'`. When step 1 found the list only under `knowledge.`, write it back there instead: `glight config set knowledge.business_critical_paths '["onboarding", "login", "checkout"]'`. Writing the flat key beside it would hide the older list. When both forms hold a list, append to the flat one and write it, since the flat list is the one the guide reads.
+5. Read each saved key back with `glight config get <key>` to confirm it landed.
+
+If the user declines everything, run no `glight config set` and leave the config untouched.
+
 ## Implementation Logic
 
 ### Main Generation Flow
@@ -358,6 +388,8 @@ After all steps are executed and recorded:
 6. Combine steps and assertions into ordered scenario
 7. Generate scenario JSON, then `glight validate <path>` and fix every warning and
    reference finding as "Save Scenario" describes
+8. Offer to save what the run taught about the app, as "Save what you learned"
+   describes
 ```
 
 ### Detecting and Encoding Patterns

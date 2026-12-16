@@ -23,6 +23,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it back. It asks nothing else from setup. A new lint guard,
   `tests/lint/guide-app-id-first.test.js`, fails when the section moves after
   device work, loses `config get` or `config set`, or names another config key.
+- **Generate offers to save what it learned**
+  (first-scenario PRD [#571](https://github.com/sh3lan93/glight/issues/571),
+  [#575](https://github.com/sh3lan93/glight/issues/575)). `glight guide
+  generate` gains a closing step, "7. Save what you learned", after the
+  scenario is saved and validated. The agent reads `loading_indicators`,
+  `business_domain` and `business_critical_paths` (and their older
+  `knowledge.` forms), then proposes concrete values only for keys that are
+  unset or would gain an entry: how loading looked during the run, a
+  one-sentence domain, and the flow just covered. It asks first, saves only
+  what you accept, never overwrites a set value without asking, and appends
+  the flow to the critical paths as a JSON array instead of replacing them.
+  Declining leaves the config untouched. A new lint guard,
+  `tests/lint/guide-save-learned.test.js`, fails when the step moves, loses
+  the ask-before-saving, never-overwrite, append or decline rules, skips a key
+  form before writing, or names another config key.
 
 - **`glight init` creates the workspace**
   ([#572](https://github.com/sh3lan93/glight/issues/572)). After installing
