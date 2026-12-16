@@ -50,7 +50,7 @@ function prepareWorkspace({ projectRoot, workspace, env = process.env }) {
     case 'none':
       break;
     default:
-      throw new Error(`setup: unknown workspace kind "${workspace.kind}"`);
+      throw new Error(`prepareWorkspace: unknown workspace kind "${workspace.kind}"`);
   }
   const r = scaffold(projectRoot);
   // Taken AFTER scaffold, so a fresh workspace reads the `enabled: false` it
