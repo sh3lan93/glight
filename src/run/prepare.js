@@ -134,8 +134,9 @@ function prepareRunOptions(input) {
 // (scenario-store's idRefusal: one snake_case path segment) AND nothing
 // exists at it relative to `cwd` (pathPresent, which lstats: a dangling
 // link counts as something there, so it is read as a path and the loader
-// refuses it). A file named like an id therefore always wins over the workspace's scenarios/, and
-// an argument the id check refuses is never looked up there.
+// refuses it). A file named like an id therefore always wins over the
+// workspace's scenarios/, and an argument the id check refuses is never
+// looked up there.
 function isScenarioId(arg, cwd) {
   if (idRefusal(arg) !== null) return false;
   return !pathPresent(path.resolve(cwd, arg));
