@@ -35,7 +35,8 @@ const { scaffold } = require('./setup/scaffold');
 const guideEmitter = require('./guide/emitter');
 const { ADAPTERS } = require('./init/adapters');
 const { inspectHosts, ADVISORY_FS_CODES } = require('./init/host-plan');
-const { renderStaleNotice, installedBefore, refreshHint } = require('./init/stale-notice');
+const { detectAgents } = require('./init/detect-agents');
+const { renderStaleNotice, installedBefore, refreshHint, initAgentUsage, INIT_AGENT_CHOICES } = require('./init/stale-notice');
 const { doctorReport } = require('./init/doctor');
 const { MIGRATE_DESCRIPTION, migrateWorkspace } = require('./migrate/migrate');
 const { isSemanticAction, pressSemantic, oneShotWait } = require('./device/semantic-press');
@@ -1659,34 +1660,65 @@ function applyOneAdapter(adapter, agent, projectRoot) {
   }
 }
 
-function handleInit({ projectRoot, adapters = ADAPTERS, inspect = inspectHosts }, agent) {
-  const known = Object.keys(adapters);
-  if (agent === 'all') {
-    const wasInstalled = installedBefore(inspect, projectRoot);
-    // Continue-on-error: every host is attempted; the result is ONE envelope
-    // carrying a per-agent ok/failed map. `ok` only when all succeed.
-    const perAgent = known.map((a) => applyOneAdapter(adapters[a], a, projectRoot).record);
-    const failed = perAgent.filter((r) => !r.ok);
-    if (failed.length === 0) {
-      return { envelope: ok({ agents: perAgent }, refreshHint(perAgent, wasInstalled)), exitKind: 'ok' };
-    }
+// Init several hosts in one run: `--agent all`, and the agents detected when
+// --agent is left out (#569). Continue-on-error: every host is attempted; the
+// result is ONE envelope carrying a per-agent ok/failed map, `ok` only when
+// all succeed. `data` is merged into the envelope's data beside `agents`, and
+// `hint` leads the success hint, before any refresh hint.
+function initEach({ projectRoot, adapters, inspect }, agents, { data = {}, hint = null } = {}) {
+  const wasInstalled = installedBefore(inspect, projectRoot);
+  const perAgent = agents.map((a) => applyOneAdapter(adapters[a], a, projectRoot).record);
+  const failed = perAgent.filter((r) => !r.ok);
+  if (failed.length === 0) {
+    const hints = [hint, refreshHint(perAgent, wasInstalled)].filter(Boolean);
+    return { envelope: ok({ agents: perAgent, ...data }, hints.length ? hints.join('; ') : null), exitKind: 'ok' };
+  }
+  return {
+    envelope: fail(
+      'partial_failure',
+      `${failed.length}/${agents.length} agents failed to initialize`,
+      'See data.agents[].error; re-run to converge the failed agents (writers are idempotent).',
+      { agents: perAgent, ...data }
+    ),
+    exitKind: 'partial',
+  };
+}
+
+// `glight init` with no --agent (#569): install for every agent the project
+// root's marker files or the environment name (src/init/detect-agents.js).
+function initDetected(deps, env, detect) {
+  const detected = detect(deps.projectRoot, env);
+  if (detected.length === 0) {
     return {
       envelope: fail(
-        'partial_failure',
-        `${failed.length}/${known.length} agents failed to initialize`,
-        'See data.agents[].error; re-run to converge the failed agents (writers are idempotent).',
-        { agents: perAgent }
+        'invalid_input',
+        'no agent detected',
+        `No agent detected. Run: ${initAgentUsage()}`
       ),
-      exitKind: 'partial',
+      exitKind: 'invalid_input',
     };
   }
+  const named = detected.map((d) => `${d.agent} (${d.by} ${d.marker})`).join(', ');
+  return initEach(deps, detected.map((d) => d.agent), {
+    data: { detected },
+    hint: `installed for the detected agents: ${named}`,
+  });
+}
+
+function handleInit(
+  { projectRoot, adapters = ADAPTERS, inspect = inspectHosts, env = process.env, detect = detectAgents },
+  agent
+) {
+  if (agent === undefined) return initDetected({ projectRoot, adapters, inspect }, env, detect);
+  const known = Object.keys(adapters);
+  if (agent === 'all') return initEach({ projectRoot, adapters, inspect }, known);
   const adapter = ownValue(adapters, agent);
   if (!adapter) {
     return {
       envelope: fail(
         'invalid_input',
         `unknown agent "${agent}"`,
-        `supported: ${known.join(', ')}, all`
+        `supported: ${INIT_AGENT_CHOICES.join(', ')}`
       ),
       exitKind: 'invalid_input',
     };
@@ -2972,7 +3004,7 @@ function buildProgram(deps = {}) {
   program
     .command('init')
     .description('Install native Agent Skills (+ slash commands/rules + MCP entry) for an agent')
-    .requiredOption('--agent <name>', 'claude | cursor | gemini | copilot | agents | all')
+    .option('--agent <name>', `${INIT_AGENT_CHOICES.join(' | ')} (omit to detect the agents in use)`)
     .action(withEnvelope((opts) => {
       // cwd, as before discovery existed: init writes host files where the
       // user invoked it.

@@ -12,6 +12,16 @@
 // (tests/lint/stale-notice-fixture.js feeds it to them).
 
 const { HOSTS } = require('./host-plan');
+const { CLI_NAME } = require('../brand');
+
+// Every value `glight init --agent` accepts, and the one usage line that names
+// them. doctor's hint, init's unknown-agent hint and its no-agent hint (#569)
+// all read these, so a new host reaches every one of them.
+const INIT_AGENT_CHOICES = Object.freeze([...HOSTS, 'all']);
+
+function initAgentUsage() {
+  return `${CLI_NAME} init --agent <${INIT_AGENT_CHOICES.join('|')}>`;
+}
 
 function byHostOrder(a, b) {
   return HOSTS.indexOf(a) - HOSTS.indexOf(b);
@@ -82,4 +92,4 @@ function renderStaleNotice(staleHosts) {
   );
 }
 
-module.exports = { renderStaleNotice, initCommands, installedBefore, refreshHint };
+module.exports = { renderStaleNotice, initCommands, installedBefore, refreshHint, INIT_AGENT_CHOICES, initAgentUsage };

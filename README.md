@@ -88,7 +88,7 @@ flowchart LR
 
    ```bash
    cd path/to/your-app
-   glight init --agent <agent>     # see the table below; --agent all installs for every agent
+   glight init                     # detects your agent; or --agent <agent> (table below), --agent all
    glight setup
    ```
 

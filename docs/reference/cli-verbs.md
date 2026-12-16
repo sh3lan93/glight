@@ -403,7 +403,7 @@ Wire `glight` into a host AI agent.
 
 | Verb | Description |
 |------|-------------|
-| `glight init --agent <claude\|cursor\|gemini\|copilot\|agents\|all>` | Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host |
+| `glight init [--agent <claude\|cursor\|gemini\|copilot\|agents\|all>]` | Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host. Without `--agent`, for every host it detects (below) |
 | `glight mcp` | Run the MCP prompts server (stdio) that exposes the workflows as prompts |
 | `glight doctor` | Report whether this project's agent integration (what `glight init` installed) is missing or out of date. Always `ok`; `data.hosts[]` carries per-file status, `data.stale[]` names the hosts to refresh, and the hint gives the `glight init` command to run. `data.checks[]` reports what a 1.x install left behind (below) |
 
@@ -419,6 +419,20 @@ Wire `glight` into a host AI agent.
 In a project whose workspace is still `.mobile-automator/`, `doctor` inspects the directory that holds it, from any directory below it.
 
 All five hosts get native Agent Skills (one per workflow topic: generate / execute / setup). Claude and Cursor additionally get slash-commands / project rules plus a `glight` MCP server entry (`{ "command": "glight", "args": ["mcp"] }`). `init --agent all` continues on error and returns one envelope with a per-agent ok/failed map in `data.agents[]`.
+
+### How `init` detects an agent
+
+With no `--agent`, `init` installs for every host found by either of two checks, and reports which check found each one in `data.detected[]`: one `{ agent, by, marker }` per host, where `by` is `file` or `env` and `marker` is the file or variable. A file found wins over a variable.
+
+| Host | Project files | Variable set by the running agent |
+|---|---|---|
+| `claude` | `CLAUDE.md`, `.claude/` | `CLAUDECODE=1` |
+| `cursor` | `.cursor/`, `.cursorrules` | none |
+| `gemini` | `GEMINI.md`, `.gemini/` | `GEMINI_CLI=1` |
+| `copilot` | `.github/copilot-instructions.md`, `.github/skills/` | none |
+| `agents` | `AGENTS.md`, `.agents/` | `CODEX_THREAD_ID` (Codex CLI) |
+
+A bare `.github/` folder does not count: almost every repository has one. Cursor and Copilot are listed without a variable because neither documents one. Every detected host is installed the way `--agent all` installs: one envelope, `data.agents[]` per host, and `partial_failure` when any of them fails. When nothing is detected, `init` fails `invalid_input` (exit 3) and its hint names the `glight init --agent <…>` command to run.
 
 A successful `init` reports the canonical per-file record in `data.changes[]` (or `data.agents[].changes[]` for `--agent all`): one `{ path, status }` entry per owned file in write order, where status is `created`, `updated`, or `unchanged`. When a run refreshes a host that was previously installed, the envelope hint carries `refreshed N stale file(s) for <agent>`; a fresh install gets no hint.
 

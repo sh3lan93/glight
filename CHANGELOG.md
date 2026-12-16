@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.1.0]
+
+### ✨ Added
+
+- **`glight init` detects your agent**
+  ([#569](https://github.com/sh3lan93/glight/issues/569)). `--agent` is now
+  optional. Without it, `init` installs for every agent the project uses,
+  found from its files (`CLAUDE.md` or `.claude/`, `.cursor/` or
+  `.cursorrules`, `GEMINI.md` or `.gemini/`,
+  `.github/copilot-instructions.md` or `.github/skills/`, `AGENTS.md` or
+  `.agents/`) and from the agent running the command (`CLAUDECODE=1`,
+  `GEMINI_CLI=1`, `CODEX_THREAD_ID`). `data.detected[]` says how each one
+  was found. When none is found, `init` fails `invalid_input` as before, and
+  the hint now names the `--agent` command to run. Every `--agent`
+  invocation is unchanged.
+
+### 🔄 Changed
+
+- **`glight migrate` treats a path under a file as absent**
+  ([#569](https://github.com/sh3lan93/glight/issues/569)). When a component
+  of the workspace path it checks is a file rather than a folder, `migrate`
+  now reads that as "no workspace there" instead of failing with `ENOTDIR`,
+  as `glight doctor` already did. It now shares one presence check with
+  `setup` and `init`.
+
 ## [3.0.0]
 
 Greenlight 3.0 has one behaviour, the former platform-agnostic one, and no

@@ -334,7 +334,7 @@ Demonstrates handling background tasks and silent notifications during app usage
   "description": "App syncs data in the background and the user sees updated content on return to the foreground",
   "platform": "ios",
   "app_package": "com.example.messages",
-  "metadata": { "app_version": "3.1.0", "environment": "staging" },
+  "metadata": { "app_version": "1.8.0", "environment": "staging" },
   "tags": ["background", "sync", "notifications", "ios"],
   "variables": {
     "message_count_before": { "type": "number", "description": "Message count captured before backgrounding the app" },

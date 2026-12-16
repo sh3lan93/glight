@@ -214,7 +214,7 @@ describe('cli smoke (integration)', () => {
       'previous_env_vars',
       'stale_config_keys',
     ]);
-    expect(env.hint).toMatch(/glight init --agent <host>/);
+    expect(env.hint).toContain('glight init --agent <claude|cursor|gemini|copilot|agents|all>');
   });
 
   // #489: what a 1.x install left behind is reported, and never fails the verb.

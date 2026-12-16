@@ -13,13 +13,13 @@
 // (#347): a link anywhere under .glight/, or .glight/
 // itself, throws UnsafePathError and its target is never written or created.
 
-const fs = require('fs');
 const path = require('path');
 
 const manager = require('../config/manager');
 const { workspaceDir } = require('../workspace/layout');
 const { safeDir, readWorkspaceFile } = require('../workspace/safe-fs');
 const { atomicWorkspaceWrite } = require('../util/atomic');
+const { pathPresent } = require('../util/path-present');
 
 const SUBDIRS = ['scenarios', 'screenshots', 'results', 'memory'];
 
@@ -118,7 +118,7 @@ function scaffold(projectRoot) {
   // skeleton write replacing it unseen. It also fails setup on a config.json
   // that is not JSON, as setup did before 3.0.
   const cfgPath = manager.configPath(projectRoot);
-  if (present(cfgPath)) {
+  if (pathPresent(cfgPath)) {
     manager.assertReadable(projectRoot);
     return { created, upgraded, configWritten: false };
   }
@@ -139,22 +139,11 @@ function scaffold(projectRoot) {
   return { created, upgraded, configWritten: true };
 }
 
-// Whether anything sits at `p`, a symlink (dangling or not) included.
-function present(p) {
-  try {
-    fs.lstatSync(p);
-    return true;
-  } catch (err) {
-    if (err.code === 'ENOENT') return false;
-    throw err;
-  }
-}
-
 // The checked walk creates `dir` and refuses a link on the way. Reported as
 // created only when nothing was there before: a link counts as present, and
 // the walk then refuses it.
 function ensureDir(projectRoot, dir, created) {
-  const existed = present(dir);
+  const existed = pathPresent(dir);
   safeDir(projectRoot, dir, { create: true });
   if (!existed) created.push(dir);
 }

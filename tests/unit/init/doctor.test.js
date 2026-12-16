@@ -33,7 +33,7 @@ describe('doctorReport (#144)', () => {
     const { data, hint } = hostReport({ projectRoot: '/p', inspect: () => report({}) });
     expect(data).toEqual({ initialised: false, hosts: [], stale: [] });
     expect(hint).toBe(
-      `no host integration found — run \`glight init --agent <host>\` (${HOSTS.join(' | ')} | all)`
+      `no host integration found — run \`glight init --agent <${[...HOSTS, 'all'].join('|')}>\``
     );
   });
 

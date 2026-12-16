@@ -73,11 +73,12 @@ From the root of any mobile project:
 
 ```bash
 cd /path/to/your/mobile-app
-glight init --agent claude      # or: cursor | gemini | copilot | agents | all
+glight init                     # detects your agent; or: --agent claude | cursor | gemini | copilot | agents | all
 glight setup
 ```
 
 - `init` installs native Agent Skills into the host's skills directory (`.claude/skills/`, `.cursor/skills/`, `.gemini/skills/`, `.github/skills/`, `.agents/skills/`) and, for Claude Code and Cursor, also writes slash-commands/rules and the `glight` MCP entry (`.mcp.json`).
+- Without `--agent`, `init` installs for every agent it detects; see [how `init` detects an agent](../reference/cli-verbs.md#how-init-detects-an-agent).
 - `setup` scaffolds the `.glight/` workspace and writes `.glight/config.json`.
 
 ### 4. Verify Your Device Is Visible
