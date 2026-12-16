@@ -10,6 +10,7 @@ const { readUserFile } = require('../workspace/safe-fs');
 const { findReplayWarnings, summarize } = require('./replayability');
 const { findSubscenarioWarnings, summarizeSubscenarioWarnings } = require('./subscenario-checks');
 const { subscenarioPath, idRefusal, SUBSCENARIOS_DIRNAME } = require('./subscenario-store');
+const { scenarioPath } = require('./scenario-store');
 const { expandCalls, subscenariosUsed } = require('./expand');
 const { malformedEnvErrors } = require('./references');
 
@@ -65,6 +66,20 @@ function checkSubscenarioFileName(subscenario, file) {
   );
 }
 
+// A scenario read by id (#586) must declare that id: `opts.expectedId` is the
+// id it was asked for, absent for a load by path (which takes the file as
+// named). Null when it matches or there is none, the refusal otherwise.
+function checkScenarioId(scenario, file, opts) {
+  if (opts.expectedId === undefined) return null;
+  const id = scenario.scenario_id;
+  if (id === opts.expectedId) return null;
+  const name = path.basename(file);
+  return invalidInput(
+    `scenario file ${name} has scenario_id ${JSON.stringify(id)}, not ${JSON.stringify(opts.expectedId)}`,
+    `Rename the file to ${id}.json, or pass its path: glight run ${file}`
+  );
+}
+
 // What differs between the file kinds this module loads; checkDoc is the one
 // pipeline over them.
 //   kind             the kind's name: a success carries it as `kind` and
@@ -74,8 +89,8 @@ function checkSubscenarioFileName(subscenario, file) {
 //   summarize        findings -> { blocking, hint }
 //   failsOnBlocking  whether blocking findings fail, given the load's opts
 //   blockingMessage  the failure's message when they do
-//   extraCheck       (doc, file) -> null or a failure; runs after the schema,
-//                    before the findings
+//   extraCheck       (doc, file, opts) -> null or a failure; runs after the
+//                    schema, before the findings
 //   chainOf          (doc, opts) -> the subscenario ids enclosing `doc`'s
 //                    calls (expand.js, #450): the load's `opts.chain` plus
 //                    the doc's own id for a subscenario, [] for a scenario
@@ -89,7 +104,7 @@ const KINDS = {
     summarize,
     failsOnBlocking: (opts) => Boolean(opts.strict),
     blockingMessage: 'scenario cannot replay unattended; see data.warnings',
-    extraCheck: () => null,
+    extraCheck: checkScenarioId,
     chainOf: () => [],
   },
   // A subscenario (#445) must be named `<subscenario_id>.json`, and every
@@ -129,7 +144,7 @@ function checkDoc(spec, validator, doc, sha256, file, opts, read) {
     );
   }
 
-  const refused = spec.extraCheck(doc, file);
+  const refused = spec.extraCheck(doc, file, opts);
   if (refused) return refused;
 
   // A text that starts `${env.` but is not a `${env.NAME}` (#535) fails every
@@ -198,8 +213,12 @@ function loadFile(file, opts, pick) {
 // null means there is no checkout (validate without a workspace): every file
 // is then outside it, and a call to a subscenario cannot be resolved. Leaving
 // it out is a bug: readUserFile's TypeError propagates.
+//
+// `onAbsent` as for readJsonFile; `expectedId`, when given, is the
+// scenario_id the file must declare (readScenarioById).
 function loadScenario(validators, file, opts = {}) {
-  return loadFile(file, { projectRoot: opts.projectRoot, strict: opts.strict, validators }, () => ({
+  const { projectRoot, strict, onAbsent, expectedId } = opts;
+  return loadFile(file, { projectRoot, strict, onAbsent, expectedId, validators }, () => ({
     spec: KINDS.scenario, validator: validators.scenario,
   }));
 }
@@ -274,6 +293,42 @@ function readSubscenario(validator, projectRoot, id, chain) {
   return { ...loaded, file };
 }
 
+// Read a scenario by id from the workspace's `scenarios/` directory (#586),
+// for `glight run <scenario_id>`: loadScenario on `scenarioPath(projectRoot,
+// id)`, through the same link-refusing reader as a load by path, the file
+// required to declare that id (checkScenarioId, before the findings, so a
+// strict blocking finding cannot hide a misnamed file). A missing file is
+// invalid_input naming where it was looked for. The id is checked with
+// subscenario-store's idRefusal first, as readSubscenario does; the caller
+// (src/run/prepare.js) only passes one that passes it. `strict` as for
+// loadScenario.
+//
+// Returns loadScenario's result plus `file`, the path read (null when the id
+// was refused), on success and failure alike.
+function readScenarioById(validators, projectRoot, id, { strict } = {}) {
+  const refusal = idRefusal(id);
+  if (refusal) {
+    return {
+      ...invalidInput(
+        `invalid scenario id ${JSON.stringify(id === undefined ? null : id)}: ${refusal}`,
+        'A scenario id is snake_case (lowercase letters, digits and underscores, starting with a letter).'
+      ),
+      file: null,
+    };
+  }
+  const file = scenarioPath(projectRoot, id);
+  const loaded = loadScenario(validators, file, {
+    projectRoot,
+    strict,
+    expectedId: id,
+    onAbsent: () => invalidInput(
+      `no scenario "${id}": ${file} does not exist`,
+      `Save the scenario as ${path.relative(projectRoot, file)}, check the id, or pass the scenario's file path.`
+    ).failure,
+  });
+  return { ...loaded, file };
+}
+
 // Read a file once and check it as the kind it declares (`validate`'s load):
 // a subscenario when isSubscenarioDoc says so, a scenario otherwise.
 // `validators` is `{ scenario, subscenario }`, both validators; each compiles
@@ -293,4 +348,4 @@ function loadValidatable(validators, file, opts = {}) {
   });
 }
 
-module.exports = { loadScenario, loadSubscenario, loadValidatable, readSubscenario };
+module.exports = { loadScenario, loadSubscenario, loadValidatable, readSubscenario, readScenarioById };
