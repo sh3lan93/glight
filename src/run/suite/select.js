@@ -47,7 +47,7 @@ function selectScenarios({ validators, projectRoot, cwd = process.cwd(), paths, 
 
   const loaded = [];
   for (const file of files) {
-    const one = prepareScenario({ validators, projectRoot, file });
+    const one = prepareScenario({ validators, projectRoot, scenario: file });
     if (one.failure) return one;
     loaded.push(one);
   }
