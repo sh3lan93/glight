@@ -1198,7 +1198,7 @@ function handleSetup({ projectRoot, workspace, env = process.env }) {
         // rides in the envelope (structured, in-band) rather than as a stderr
         // banner, so the agent can surface it to the human it belongs to.
         telemetry: { enabled: decision.enabled, reason: decision.reason, notice: observeTelemetry.CONSENT_NOTICE },
-        next: 'run `glight guide setup`',
+        next: 'ask your agent to generate a first scenario (it asks only for the app ID); optional: `glight guide setup` runs the full project analysis up front',
       },
       hint
     ),
