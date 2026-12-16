@@ -9,6 +9,7 @@
 const { guideSource } = require('../helpers/guide-sources');
 const { headings, requireSection } = require('./markdown');
 const configSchema = require('../../src/schemas/config_schema.json');
+const { PLACEHOLDER_KEYS } = require('../../src/guide/placeholders');
 
 const SOURCE = guideSource('generate');
 const HEADING = 'App ID first';
@@ -40,6 +41,15 @@ describe('generate guide — the app ID comes first', () => {
     expect(firstGet).toBeGreaterThanOrEqual(0);
     expect(firstSet).toBeGreaterThan(firstGet);
     expect(section.indexOf('glight config get', firstSet)).toBeGreaterThan(firstSet);
+  });
+
+  // "Known" must mean what the guide's own {{app_package}} placeholder means,
+  // so an older workspace with only the nested `app.` keys is not asked again.
+  it('decides "known" from exactly the keys the app_package placeholder reads', () => {
+    const section = appIdSection(out);
+    const beforeSet = section.slice(0, section.indexOf('glight config set'));
+    const read = [...beforeSet.matchAll(CONFIG_CMD)].filter((m) => m[1] === 'get').map((m) => m[2]);
+    expect([...new Set(read)].sort()).toEqual([...PLACEHOLDER_KEYS.app_package.keys].sort());
   });
 
   it('confirms when there are several candidates and asks when there is no source', () => {

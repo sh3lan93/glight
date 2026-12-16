@@ -12,10 +12,12 @@ Before any device work, make sure the workspace knows the app ID: the scenario l
 
    ```
    glight config get android_package
+   glight config get app.android_package
    glight config get ios_bundle_id
+   glight config get app.ios_bundle_id
    ```
 
-   If either command returns a `data.value`, the app ID is known: carry on.
+   If any of them returns a `data.value`, the app ID is known: carry on. (Older workspaces keep it under `app.`.)
 2. If neither is set, read the app ID from the project's build files: the base `applicationId` in the Gradle app module's `defaultConfig` (plus any flavor or build-type `applicationIdSuffix`), and `PRODUCT_BUNDLE_IDENTIFIER` in the Xcode project or `CFBundleIdentifier` in `Info.plist`.
    - **One candidate:** confirm it with the user.
    - **Several candidates** (flavors, build types or targets): list them and ask the user which one this scenario tests. Do not guess.
