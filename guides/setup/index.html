@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json.">
+        <meta name="description" content="How glight init and glight setup create the workspace, and how the optional setup workflow analyzes your project into config.json.">
       
       
       
@@ -68,7 +68,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="article" />
   <meta property="og:title" content="Setup Guide" />
-  <meta property="og:description" content="How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json." />
+  <meta property="og:description" content="How glight init and glight setup create the workspace, and how the optional setup workflow analyzes your project into config.json." />
   <meta property="og:url" content="https://sh3lan93.github.io/glight/guides/setup/" />
   <meta property="og:site_name" content="Greenlight" />
   <!-- A raster 1200x630 card. The previous og:image was assets/logo.svg, and
@@ -84,7 +84,7 @@
        small and unreadable under `summary`. -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Setup Guide" />
-  <meta name="twitter:description" content="How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json." />
+  <meta name="twitter:description" content="How glight init and glight setup create the workspace, and how the optional setup workflow analyzes your project into config.json." />
   <meta name="twitter:image" content="https://sh3lan93.github.io/glight/assets/og-card.png" />
   <meta name="twitter:image:alt" content="Greenlight: AI-driven mobile QA automation." />
 
@@ -95,8 +95,8 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0-rc.4","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Setup Guide","description":"How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json.","url":"https://sh3lan93.github.io/glight/guides/setup/","mainEntityOfPage":"https://sh3lan93.github.io/glight/guides/setup/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-16"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Setup Guide","description":"How glight init and glight setup create the workspace, and how the optional setup workflow analyzes your project into config.json.","url":"https://sh3lan93.github.io/glight/guides/setup/","mainEntityOfPage":"https://sh3lan93.github.io/glight/guides/setup/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-16"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://sh3lan93.github.io/glight/guides/"},{"@type":"ListItem","position":3,"name":"Setup Command","item":"https://sh3lan93.github.io/glight/guides/setup/"}]}</script>
 </head>
   
@@ -1151,15 +1151,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#analyze-the-project-into-configjson" class="md-nav__link">
+  <a href="#analyze-the-project-into-configjson-optional" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Analyze the project into config.json
+        Analyze the project into config.json (optional)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Analyze the project into config.json">
+    <nav class="md-nav" aria-label="Analyze the project into config.json (optional)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2264,15 +2264,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#analyze-the-project-into-configjson" class="md-nav__link">
+  <a href="#analyze-the-project-into-configjson-optional" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Analyze the project into config.json
+        Analyze the project into config.json (optional)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Analyze the project into config.json">
+    <nav class="md-nav" aria-label="Analyze the project into config.json (optional)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2472,19 +2472,18 @@
 
 
 <h1 id="setup-guide">Setup Guide<a class="headerlink" href="#setup-guide" title="Permanent link">&para;</a></h1>
-<p>Setup has two halves. The <code>glight setup</code> verb is mechanical: it scaffolds the <code>.glight/</code> workspace and writes a starter <code>config.json</code>. The setup workflow (<code>glight guide setup</code>) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with <code>glight config set</code>. This page covers the verb's behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see <a href="../../getting-started/quick-start/">Quick Start</a>.</p>
+<p>Setup has two halves, and you need neither as a separate step. The mechanical half creates the <code>.glight/</code> workspace and a starter <code>config.json</code>: <code>glight init</code> already does this, and <code>glight setup</code> is the scripted form for scripts and CI (the same workspace, without the agent files). The other half is the setup workflow (<code>glight guide setup</code>, or <code>/glight-setup</code> in Claude Code), an optional deep pass: your agent inspects the project, confirms what it finds with you, and persists project knowledge with <code>glight config set</code>. Skip it and the first generate run asks only for the app ID. This page covers the workspace step and the analysis. For the full install → init → device → generate → execute ladder, see <a href="../../getting-started/quick-start/">Quick Start</a>.</p>
 <h2 id="at-a-glance">At a glance<a class="headerlink" href="#at-a-glance" title="Permanent link">&para;</a></h2>
 <p>Run once per mobile project:</p>
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>i<span class="w"> </span>-g<span class="w"> </span>glight-cli
 <span class="nb">cd</span><span class="w"> </span>/path/to/your/mobile-app
 glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"> </span>claude<span class="w">      </span><span class="c1"># or: cursor | gemini | copilot | agents | all</span>
-glight<span class="w"> </span>setup
 glight<span class="w"> </span>devices<span class="w">                  </span><span class="c1"># confirm a device is reachable</span>
 </code></pre></div>
-<p><code>init</code> wires the CLI into your agent and is covered in the <a href="../../getting-started/installation/">installation guide</a>. <code>setup</code> and the project analysis are below.</p>
+<p><code>init</code> wires the CLI into your agent and creates the workspace; it is covered in the <a href="../../getting-started/installation/">installation guide</a>. The scripted <code>glight setup</code> and the optional project analysis are below.</p>
 <hr />
 <h2 id="scaffold-the-workspace-with-glight-setup">Scaffold the workspace with <code>glight setup</code><a class="headerlink" href="#scaffold-the-workspace-with-glight-setup" title="Permanent link">&para;</a></h2>
-<p><code>glight setup</code> is a CLI verb (not an interactive wizard). It is mechanical and idempotent — it creates the workspace tree and a starter config, and re-running never clobbers existing config fields:</p>
+<p><code>glight init</code> already created this workspace, and reports it in <code>data.workspace</code>. <code>glight setup</code> is the same step on its own, without the agent files: use it in scripts and CI, or to restore missing workspace folders. It is a CLI verb (not an interactive wizard), mechanical and idempotent — it creates the workspace tree and a starter config, and re-running never clobbers existing config fields:</p>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>setup
 </code></pre></div>
 <p>This creates:</p>
@@ -2510,9 +2509,9 @@ glight<span class="w"> </span>devices<span class="w">                  </span><s
 <p><code>telemetry.enabled</code> is written as a visible <code>false</code>: telemetry stays off until you run <code>glight telemetry enable</code>. The verb takes no flags. Its envelope lists what it made in <code>data.created</code> and any <code>.gitignore</code> it brought up to date in <code>data.upgraded</code>, reports the telemetry decision in <code>data.telemetry</code>, and points to the next step in <code>data.next</code>: generating a first scenario with your agent, with <code>glight guide setup</code> named as the optional full project analysis.</p>
 <p>Upgrading from 2.x? See <a href="../upgrade-to-3/">Upgrade to 3.0</a>.</p>
 <hr />
-<h2 id="analyze-the-project-into-configjson">Analyze the project into <code>config.json</code><a class="headerlink" href="#analyze-the-project-into-configjson" title="Permanent link">&para;</a></h2>
-<p>Scaffolding is the mechanical half. The valuable half is <strong>project analysis</strong>: your agent inspects the codebase, infers each fact, confirms anything uncertain with you, and persists every finding with <code>glight config set &lt;key&gt; &lt;value&gt;</code>. Read a value back with <code>glight config get &lt;key&gt;</code>.</p>
-<p>In Claude Code this runs as the setup skill; with any agent you can drive it directly:</p>
+<h2 id="analyze-the-project-into-configjson-optional">Analyze the project into <code>config.json</code> (optional)<a class="headerlink" href="#analyze-the-project-into-configjson-optional" title="Permanent link">&para;</a></h2>
+<p>Scaffolding is the mechanical half. The optional deep pass is <strong>project analysis</strong>: your agent inspects the codebase, infers each fact, confirms anything uncertain with you, and persists every finding with <code>glight config set &lt;key&gt; &lt;value&gt;</code>. Read a value back with <code>glight config get &lt;key&gt;</code>.</p>
+<p>You can skip it: the first generate run asks for the app ID, and offers at the end to save what it learned. Run the analysis when you want the full context in place before the first test. In Claude Code this runs as <code>/glight-setup</code>; with any agent you can drive it directly:</p>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>guide<span class="w"> </span>setup
 </code></pre></div>
 <p>The agent works through the following analysis, persisting each result to <code>config.json</code>:</p>
@@ -2658,7 +2657,7 @@ glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set
 <p><strong>Problem:</strong> The agent can't extract your app's bundle ID / package name.</p>
 <p><strong>Solution:</strong> Set it manually — <code>glight config set android_package com.example.myapp</code> (Android, from <code>applicationId</code>) or <code>glight config set ios_bundle_id com.example.MyApp</code> (iOS, from <code>PRODUCT_BUNDLE_IDENTIFIER</code> / <code>CFBundleIdentifier</code>).</p>
 <h3 id="re-running-setup">Re-running setup<a class="headerlink" href="#re-running-setup" title="Permanent link">&para;</a></h3>
-<p><code>glight setup</code> is idempotent — re-run it any time. It never rewrites an existing <code>config.json</code>, ensures the workspace directories exist, and upgrades a <code>.gitignore</code> you never edited.</p>
+<p><code>glight setup</code> and <code>glight init</code> are idempotent — re-run either any time. It never rewrites an existing <code>config.json</code>, ensures the workspace directories exist, and upgrades a <code>.gitignore</code> you never edited.</p>
 <hr />
 <h2 id="after-setup">After Setup<a class="headerlink" href="#after-setup" title="Permanent link">&para;</a></h2>
 <p>Once setup and analysis are complete:</p>
@@ -2696,7 +2695,7 @@ glight<span class="w"> </span>config<span class="w"> </span><span class="nb">set
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 10:51:00 UTC">December 16, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 13:37:51 UTC">December 16, 2026</span>
   </span>
 
     

@@ -89,11 +89,11 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-15" />
+  <meta property="article:modified_time" content="2026-12-16" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0-rc.4","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 </head>
   
   
@@ -2420,9 +2420,8 @@
 <h3 id="2-wire-it-into-your-project">2. Wire it into your project<a class="headerlink" href="#2-wire-it-into-your-project" title="Permanent link">&para;</a></h3>
 <p>Navigate to your mobile project and run:</p>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"> </span>claude<span class="w">      </span><span class="c1"># or: cursor | gemini | copilot | agents | all</span>
-glight<span class="w"> </span>setup
 </code></pre></div>
-<p><code>init</code> installs native Agent Skills (and, for Claude Code/Cursor, slash-commands/rules + the <code>glight</code> MCP entry). <code>setup</code> scaffolds the <code>.glight/</code> workspace and writes its config.</p>
+<p><code>init</code> installs native Agent Skills (and, for Claude Code/Cursor, slash-commands/rules + the <code>glight</code> MCP entry) and creates the <code>.glight/</code> workspace with a starter config. <code>glight setup</code> creates the same workspace without the agent files; use it in scripts and CI.</p>
 <h3 id="3-check-your-device">3. Check your device<a class="headerlink" href="#3-check-your-device" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>devices<span class="w">                  </span><span class="c1"># lists devices; glight devices use &lt;id&gt; to pin one</span>
 </code></pre></div>
@@ -2431,7 +2430,8 @@ glight<span class="w"> </span>setup
 <p>From inside your agent, create test scenarios from natural language. In <strong>Claude Code</strong>:</p>
 <div class="highlight"><pre><span></span><code>/glight-generate
 </code></pre></div>
-<p>Describe what you want to test. The agent drives the app through <code>glight</code> verbs and writes structured JSON scenarios. In <strong>Cursor</strong>, just ask in plain language; any other agent uses <code>glight mcp</code> or <code>glight guide generate</code>.</p>
+<p>Describe what you want to test. The first time, the agent asks only for your app's ID, then drives the app through <code>glight</code> verbs and writes structured JSON scenarios. In <strong>Cursor</strong>, just ask in plain language; any other agent uses <code>glight mcp</code> or <code>glight guide generate</code>.</p>
+<p>For a deeper start, <code>/glight-setup</code> is an optional pass that analyses the whole project into <code>config.json</code> first; with another agent, ask it to set up the project for glight. Generate works without it.</p>
 <h3 id="5-execute-tests">5. Execute Tests<a class="headerlink" href="#5-execute-tests" title="Permanent link">&para;</a></h3>
 <p>Run scenarios on the connected device. In <strong>Claude Code</strong>:</p>
 <div class="highlight"><pre><span></span><code>/glight-execute
@@ -2529,7 +2529,7 @@ glight<span class="w"> </span>setup
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 13:37:51 UTC">December 16, 2026</span>
   </span>
 
     

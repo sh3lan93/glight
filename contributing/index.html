@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-15" />
+  <meta property="article:modified_time" content="2026-12-16" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0-rc.4","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Contributing","description":"Contributing guide for Greenlight - development setup, code standards, testing workflow, PR guidelines, and project architecture.","url":"https://sh3lan93.github.io/glight/contributing/","mainEntityOfPage":"https://sh3lan93.github.io/glight/contributing/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Contributing","description":"Contributing guide for Greenlight - development setup, code standards, testing workflow, PR guidelines, and project architecture.","url":"https://sh3lan93.github.io/glight/contributing/","mainEntityOfPage":"https://sh3lan93.github.io/glight/contributing/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-16"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Contributing","item":"https://sh3lan93.github.io/glight/contributing/"}]}</script>
 </head>
   
@@ -3262,8 +3262,7 @@ npm<span class="w"> </span>link<span class="w">      </span><span class="c1"># p
 
 <span class="c1"># In a test mobile project</span>
 <span class="nb">cd</span><span class="w"> </span>/path/to/test-mobile-app
-glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"> </span>claude<span class="w">   </span><span class="c1"># wire your agent (or: cursor | gemini | copilot | agents | all)</span>
-glight<span class="w"> </span>setup<span class="w">                 </span><span class="c1"># scaffold the .glight/ workspace</span>
+glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"> </span>claude<span class="w">   </span><span class="c1"># wire your agent and create .glight/ (or: cursor | gemini | copilot | agents | all)</span>
 glight<span class="w"> </span>devices<span class="w">               </span><span class="c1"># confirm a device/emulator is visible</span>
 </code></pre></div>
 <p>When you are done, run <code>npm unlink -g glight-cli</code> to remove the global link.</p>
@@ -3405,8 +3404,8 @@ npm<span class="w"> </span>run<span class="w"> </span>lint:guides<span class="w"
 <div class="highlight"><pre><span></span><code><span class="c1"># 1. In test mobile project</span>
 <span class="nb">cd</span><span class="w"> </span>/path/to/test-mobile-app
 
-<span class="c1"># 2. Run setup</span>
-glight<span class="w"> </span>setup
+<span class="c1"># 2. Wire the agent and create the workspace</span>
+glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"> </span>claude
 
 <span class="c1"># 3. Confirm a device is visible</span>
 glight<span class="w"> </span>devices
@@ -3442,7 +3441,7 @@ glight<span class="w"> </span>guide<span class="w"> </span>generate
 <p>After making changes:</p>
 <ol>
 <li><strong>Run the suite</strong> — <code>npm test</code> and <code>npm run lint:guides</code> pass</li>
-<li><strong>Test full setup workflow</strong> — Run <code>glight setup</code> to completion</li>
+<li><strong>Test the first-run flow</strong> — Run <code>glight init</code> in a fresh project and generate a first scenario (it should ask only for the app ID); also run <code>glight setup</code> in another fresh project, and the optional <code>glight guide setup</code> analysis to completion</li>
 <li><strong>Test scenario generation</strong> — Generate at least 3 scenarios</li>
 <li><strong>Test execution</strong> — Execute generated scenarios</li>
 <li><strong>Test result collection</strong> — Verify results are valid JSON and <code>glight validate</code> accepts the scenarios</li>
@@ -3657,7 +3656,7 @@ gh<span class="w"> </span>pr<span class="w"> </span>review<span class="w"> </spa
 <p>Help test new features:</p>
 <ol>
 <li>Link the development branch: <code>npm install &amp;&amp; npm link</code> from the repo</li>
-<li>Test with your mobile project (<code>glight setup</code>, <code>glight guide generate</code>, <code>glight guide execute</code>)</li>
+<li>Test with your mobile project (<code>glight init</code>, <code>glight guide generate</code>, <code>glight guide execute</code>)</li>
 <li>Report issues: <code>gh issue create</code></li>
 <li>Verify fixes: <code>gh pr list</code> → comment</li>
 </ol>
@@ -3795,7 +3794,7 @@ gh<span class="w"> </span>pr<span class="w"> </span>merge<span class="w"> </span
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 13:37:51 UTC">December 16, 2026</span>
   </span>
 
     

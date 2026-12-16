@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-15" />
+  <meta property="article:modified_time" content="2026-12-16" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0-rc.4","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Installation","description":"Install the host-agnostic glight CLI from npm, wire it into your project and agent, and verify your device is visible.","url":"https://sh3lan93.github.io/glight/getting-started/installation/","mainEntityOfPage":"https://sh3lan93.github.io/glight/getting-started/installation/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Installation","description":"Install the host-agnostic glight CLI from npm, wire it into your project and agent, and verify your device is visible.","url":"https://sh3lan93.github.io/glight/getting-started/installation/","mainEntityOfPage":"https://sh3lan93.github.io/glight/getting-started/installation/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-16"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Getting Started","item":"https://sh3lan93.github.io/glight/getting-started/"},{"@type":"ListItem","position":3,"name":"Installation","item":"https://sh3lan93.github.io/glight/getting-started/installation/"}]}</script>
 </head>
   
@@ -2586,7 +2586,7 @@
 
 
 <h1 id="installation">Installation<a class="headerlink" href="#installation" title="Permanent link">&para;</a></h1>
-<p><code>glight</code> is a host-agnostic CLI. You install it once from npm, then wire it into each mobile project with <code>glight init</code> and <code>glight setup</code>.</p>
+<p><code>glight</code> is a host-agnostic CLI. You install it once from npm, then wire it into each mobile project with <code>glight init</code>, which also creates the project's <code>.glight/</code> workspace.</p>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <p>Before installing Greenlight, ensure you have:</p>
 <ul>
@@ -2620,6 +2620,7 @@
 <p>This puts the <code>glight</code> command on your PATH (plus <code>glight-cli</code>, the same CLI under the package's name, which is what <code>npx</code> runs) and pulls in the pinned mobile-mcp automation engine, which is resolved from <code>node_modules</code> — nothing is fetched at runtime.</p>
 <p>To run a verb without installing anything globally, use <code>npx glight-cli &lt;verb&gt;</code>.</p>
 <p>Upgrading from <code>mobile-automator</code> 1.x? The package, the command and the workspace folder were renamed in 2.0. Follow <a href="../../guides/upgrade-to-2/">Upgrade to 2.0</a>: install <code>glight-cli</code>, run <code>glight migrate</code> in each project, and rename your <code>MAUTO_*</code> environment variables.</p>
+<p>Upgrading an existing project? Re-run <code>glight init</code> in it to refresh the agent files. From 3.2, <code>init</code> also creates the <code>.glight/</code> workspace if it is missing. It is safe to repeat and never rewrites an existing <code>config.json</code>.</p>
 <h4 id="from-source-instead">From source instead<a class="headerlink" href="#from-source-instead" title="Permanent link">&para;</a></h4>
 <p>Only needed if you want unreleased changes or intend to contribute:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/sh3lan93/glight
@@ -2634,19 +2635,20 @@ npm<span class="w"> </span>install<span class="w"> </span><span class="o">&amp;&
 <p>From the root of any mobile project:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>/path/to/your/mobile-app
 glight<span class="w"> </span>init<span class="w">                     </span><span class="c1"># detects your agent; or: --agent claude | cursor | gemini | copilot | agents | all</span>
-glight<span class="w"> </span>setup
 </code></pre></div>
 <ul>
 <li><code>init</code> installs native Agent Skills into the host's skills directory (<code>.claude/skills/</code>, <code>.cursor/skills/</code>, <code>.gemini/skills/</code>, <code>.github/skills/</code>, <code>.agents/skills/</code>) and, for Claude Code and Cursor, also writes slash-commands/rules and the <code>glight</code> MCP entry (<code>.mcp.json</code>).</li>
 <li>Without <code>--agent</code>, <code>init</code> installs for every agent it detects; see <a href="../../reference/cli-verbs/#how-init-detects-an-agent">how <code>init</code> detects an agent</a>.</li>
-<li><code>setup</code> scaffolds the <code>.glight/</code> workspace and writes <code>.glight/config.json</code>.</li>
+<li><code>init</code> also creates the <code>.glight/</code> workspace and a starter <code>.glight/config.json</code>, and reports it in <code>data.workspace</code>.</li>
+<li><code>glight setup</code> creates the same workspace without the agent files. Use it in scripts and CI.</li>
+<li>The first time you ask your agent to generate a test, it asks only for your app's ID. <code>/glight-setup</code> (Claude Code), or asking another agent to set up the project, is an optional deep pass that analyses the whole project into <code>config.json</code> first.</li>
 </ul>
 <h3 id="4-verify-your-device-is-visible">4. Verify Your Device Is Visible<a class="headerlink" href="#4-verify-your-device-is-visible" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>devices<span class="w">                  </span><span class="c1"># lists devices; glight devices use &lt;id&gt; to pin one</span>
 </code></pre></div>
 <p>If a device or running emulator/simulator appears here, <code>glight</code> can drive it. If more than one is listed, pin the one you want with <code>glight devices use &lt;id&gt;</code> (and <code>glight devices clear</code> to unpin).</p>
 <h2 id="supported-platforms">Supported Platforms<a class="headerlink" href="#supported-platforms" title="Permanent link">&para;</a></h2>
-<p><code>glight</code> drives the app on screen through the device's accessibility tree, so it does not depend on how the app was built. Your agent reads the project during setup (<code>glight guide setup</code>) to infer its platform and business domain; the CLI itself detects neither.</p>
+<p><code>glight</code> drives the app on screen through the device's accessibility tree, so it does not depend on how the app was built. Your agent reads the project during the optional setup pass (<code>glight guide setup</code>) to infer its platform and business domain; the CLI itself detects neither.</p>
 <table>
 <thead>
 <tr>
@@ -2761,7 +2763,7 @@ glight<span class="w"> </span>setup
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 18:23:49 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 13:37:51 UTC">December 16, 2026</span>
   </span>
 
     

@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0-rc.4","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Claude Code mobile testing with Greenlight","description":"Claude Code mobile testing with Greenlight: install the CLI, add Agent Skills and MCP, generate a scenario, and replay it on a device with no test code.","url":"https://sh3lan93.github.io/glight/claude-code-mobile-testing/","mainEntityOfPage":"https://sh3lan93.github.io/glight/claude-code-mobile-testing/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-16"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Claude Code","item":"https://sh3lan93.github.io/glight/claude-code-mobile-testing/"}]}</script>
 </head>
@@ -565,10 +565,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-scaffold-the-workspace" class="md-nav__link">
+  <a href="#3-the-scripted-form-glight-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Scaffold the workspace
+        3. The scripted form: glight setup
       
     </span>
   </a>
@@ -2197,10 +2197,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#3-scaffold-the-workspace" class="md-nav__link">
+  <a href="#3-the-scripted-form-glight-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        3. Scaffold the workspace
+        3. The scripted form: glight setup
       
     </span>
   </a>
@@ -2324,7 +2324,7 @@ glight<span class="w"> </span>--version
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>~/projects/shop
 glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"> </span>claude
 </code></pre></div>
-<p>A successful init lists every file it wrote or left unchanged:</p>
+<p>A successful init lists every file it wrote or left unchanged, and the <code>.glight/</code> workspace it created:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
 <span class="w">  </span><span class="nt">"ok"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
 <span class="w">  </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
@@ -2337,13 +2337,33 @@ glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"
 <span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/Users/you/projects/shop/.claude/skills/glight-execute/SKILL.md"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"created"</span><span class="w"> </span><span class="p">},</span>
 <span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/Users/you/projects/shop/.claude/skills/glight-setup/SKILL.md"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"created"</span><span class="w"> </span><span class="p">},</span>
 <span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/Users/you/projects/shop/.mcp.json"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"created"</span><span class="w"> </span><span class="p">}</span>
-<span class="w">    </span><span class="p">]</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"workspace"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"ok"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"created"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">        </span><span class="s2">"/Users/you/projects/shop/.glight"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"/Users/you/projects/shop/.glight/scenarios"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"/Users/you/projects/shop/.glight/screenshots"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"/Users/you/projects/shop/.glight/results"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"/Users/you/projects/shop/.glight/memory"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"/Users/you/projects/shop/.glight/.gitignore"</span><span class="p">,</span>
+<span class="w">        </span><span class="s2">"/Users/you/projects/shop/.glight/config.json"</span>
+<span class="w">      </span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"upgraded"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">      </span><span class="nt">"telemetry"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"enabled"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"reason"</span><span class="p">:</span><span class="w"> </span><span class="s2">"not_configured"</span><span class="p">,</span>
+<span class="w">        </span><span class="nt">"notice"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Telemetry is off by default and nothing is sent until you turn it on. …"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
 <span class="w">  </span><span class="p">},</span>
 <span class="w">  </span><span class="nt">"schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.1"</span>
 <span class="p">}</span>
 </code></pre></div>
-<p><code>status</code> is <code>created</code>, <code>updated</code>, or <code>unchanged</code>. Init is idempotent: re-running it converges the files it owns and leaves the rest of <code>.mcp.json</code> alone. If <code>.mcp.json</code> is not valid JSON, init refuses to touch it and exits with <code>invalid_input</code>; fix the file and run init again.</p>
-<h2 id="3-scaffold-the-workspace">3. Scaffold the workspace<a class="headerlink" href="#3-scaffold-the-workspace" title="Permanent link">&para;</a></h2>
+<p><code>status</code> is <code>created</code>, <code>updated</code>, or <code>unchanged</code>. Init is idempotent: re-running it converges the files it owns, leaves the rest of <code>.mcp.json</code> alone, and never rewrites an existing <code>config.json</code>. If <code>.mcp.json</code> is not valid JSON, init refuses to touch it and exits with <code>invalid_input</code>; fix the file and run init again.</p>
+<p>When the workspace cannot be created (for example, a 1.x workspace sits at or above the project), <code>data.workspace</code> is <code>{ "ok": false, "kind", "message", "hint" }</code> instead. Init still writes the host files and still succeeds; the hint names the fix, such as <code>glight migrate</code>.</p>
+<h2 id="3-the-scripted-form-glight-setup">3. The scripted form: <code>glight setup</code><a class="headerlink" href="#3-the-scripted-form-glight-setup" title="Permanent link">&para;</a></h2>
+<p>You do not need this step: <code>glight init</code> already created the workspace. <code>glight setup</code> creates the same workspace without the host files, for scripts and CI. In a project with no workspace yet it reports:</p>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>setup
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
@@ -2369,7 +2389,7 @@ glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"
 <span class="w">  </span><span class="nt">"schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.1"</span>
 <span class="p">}</span>
 </code></pre></div>
-<p><code>glight setup</code> is mechanical. The same workspace serves a single-OS app and a cross-platform one: OS gestures such as back and keyboard dismissal are always recorded as semantic actions. The setup skill can then inspect the codebase and fill in <code>config.json</code> through <code>glight config set</code>, but scaffolding alone is enough to author a test.</p>
+<p><code>glight setup</code> is mechanical. The same workspace serves a single-OS app and a cross-platform one: OS gestures such as back and keyboard dismissal are always recorded as semantic actions. <code>/glight-setup</code> is an optional deep pass: it inspects the codebase and fills in <code>config.json</code> through <code>glight config set</code>. You can skip it, because <code>/glight-generate</code> asks for the app ID the first time and needs nothing else.</p>
 <h2 id="4-confirm-claude-code-can-see-a-device">4. Confirm Claude Code can see a device<a class="headerlink" href="#4-confirm-claude-code-can-see-a-device" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>devices
 </code></pre></div>
@@ -2601,7 +2621,7 @@ glight<span class="w"> </span>init<span class="w"> </span>--agent<span class="w"
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 10:23:15 UTC">December 16, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 13:37:51 UTC">December 16, 2026</span>
   </span>
 
     

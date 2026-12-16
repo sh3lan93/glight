@@ -42,9 +42,8 @@ Or run it ad hoc with npx glight-cli <verb>.
 2. Wire it into your project
 Navigate to your mobile project and run:
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup
 
-init installs native Agent Skills (and, for Claude Code/Cursor, slash-commands/rules + the glight MCP entry). setup scaffolds the .glight/ workspace and writes its config.
+init installs native Agent Skills (and, for Claude Code/Cursor, slash-commands/rules + the glight MCP entry) and creates the .glight/ workspace with a starter config. glight setup creates the same workspace without the agent files; use it in scripts and CI.
 3. Check your device
 glight devices                  # lists devices; glight devices use <id> to pin one
 
@@ -53,7 +52,8 @@ Device actions run through one persistent session daemon (glight session start|s
 From inside your agent, create test scenarios from natural language. In Claude Code:
 /glight-generate
 
-Describe what you want to test. The agent drives the app through glight verbs and writes structured JSON scenarios. In Cursor, just ask in plain language; any other agent uses glight mcp or glight guide generate.
+Describe what you want to test. The first time, the agent asks only for your app's ID, then drives the app through glight verbs and writes structured JSON scenarios. In Cursor, just ask in plain language; any other agent uses glight mcp or glight guide generate.
+For a deeper start, /glight-setup is an optional pass that analyses the whole project into config.json first; with another agent, ask it to set up the project for glight. Generate works without it.
 5. Execute Tests
 Run scenarios on the connected device. In Claude Code:
 /glight-execute
@@ -135,7 +135,7 @@ Ready to automate? Install glight, then run glight init in your mobile project!
     
       
     
-    December 15, 2026
+    December 16, 2026
 
 ---
 
@@ -173,7 +173,7 @@ From the mobile project root:
 cd ~/projects/shop
 glight init --agent claude
 
-A successful init lists every file it wrote or left unchanged:
+A successful init lists every file it wrote or left unchanged, and the .glight/ workspace it created:
 {
   "ok": true,
   "data": {
@@ -186,13 +186,33 @@ A successful init lists every file it wrote or left unchanged:
       { "path": "/Users/you/projects/shop/.claude/skills/glight-execute/SKILL.md", "status": "created" },
       { "path": "/Users/you/projects/shop/.claude/skills/glight-setup/SKILL.md", "status": "created" },
       { "path": "/Users/you/projects/shop/.mcp.json", "status": "created" }
-    ]
+    ],
+    "workspace": {
+      "ok": true,
+      "created": [
+        "/Users/you/projects/shop/.glight",
+        "/Users/you/projects/shop/.glight/scenarios",
+        "/Users/you/projects/shop/.glight/screenshots",
+        "/Users/you/projects/shop/.glight/results",
+        "/Users/you/projects/shop/.glight/memory",
+        "/Users/you/projects/shop/.glight/.gitignore",
+        "/Users/you/projects/shop/.glight/config.json"
+      ],
+      "upgraded": [],
+      "telemetry": {
+        "enabled": false,
+        "reason": "not_configured",
+        "notice": "Telemetry is off by default and nothing is sent until you turn it on. …"
+      }
+    }
   },
   "schema_version": "2.1"
 }
 
-status is created, updated, or unchanged. Init is idempotent: re-running it converges the files it owns and leaves the rest of .mcp.json alone. If .mcp.json is not valid JSON, init refuses to touch it and exits with invalid_input; fix the file and run init again.
-3. Scaffold the workspace
+status is created, updated, or unchanged. Init is idempotent: re-running it converges the files it owns, leaves the rest of .mcp.json alone, and never rewrites an existing config.json. If .mcp.json is not valid JSON, init refuses to touch it and exits with invalid_input; fix the file and run init again.
+When the workspace cannot be created (for example, a 1.x workspace sits at or above the project), data.workspace is { "ok": false, "kind", "message", "hint" } instead. Init still writes the host files and still succeeds; the hint names the fix, such as glight migrate.
+3. The scripted form: glight setup
+You do not need this step: glight init already created the workspace. glight setup creates the same workspace without the host files, for scripts and CI. In a project with no workspace yet it reports:
 glight setup
 
 {
@@ -218,7 +238,7 @@ glight setup
   "schema_version": "2.1"
 }
 
-glight setup is mechanical. The same workspace serves a single-OS app and a cross-platform one: OS gestures such as back and keyboard dismissal are always recorded as semantic actions. The setup skill can then inspect the codebase and fill in config.json through glight config set, but scaffolding alone is enough to author a test.
+glight setup is mechanical. The same workspace serves a single-OS app and a cross-platform one: OS gestures such as back and keyboard dismissal are always recorded as semantic actions. /glight-setup is an optional deep pass: it inspects the codebase and fills in config.json through glight config set. You can skip it, because /glight-generate asks for the app ID the first time and needs nothing else.
 4. Confirm Claude Code can see a device
 glight devices
 
@@ -733,13 +753,10 @@ cd /path/to/your/mobile-app
 glight init                     # detects your agent; or: --agent claude | cursor | gemini | copilot | agents | all
 
 With no --agent, init installs for every agent it detects: from the project's files (such as CLAUDE.md or .cursor/), and from the agent running the command. If it finds none, it fails and its hint gives the --agent command to run.
-init installs native Agent Skills into your host's skills directory and writes the agent command files + MCP server entry (.claude/commands/ + .mcp.json for Claude Code; .cursor/ for Cursor).
-Step 3: Run Setup
-glight setup
-
-setup scaffolds the .glight/ workspace and writes its config. One scenario runs on Android and iOS: OS gestures such as going back or dismissing the keyboard are recorded as semantic actions and resolved per platform at replay time.
+init installs native Agent Skills into your host's skills directory and writes the agent command files + MCP server entry (.claude/commands/ + .mcp.json for Claude Code; .cursor/ for Cursor). It also creates the .glight/ workspace with a starter config, and reports it in data.workspace. Re-running init is safe: it never rewrites an existing config.json.
+One scenario runs on Android and iOS: OS gestures such as going back or dismissing the keyboard are recorded as semantic actions and resolved per platform at replay time.
+glight setup creates the same workspace without the agent files. Use it in scripts and CI; you do not need it here.
 What Gets Created
-After setup completes:
 .glight/
 ├── config.json              # environments, project config
 ├── scenarios/               # test scenario files (JSON, schema 2.1)
@@ -747,18 +764,18 @@ After setup completes:
 └── results/                 # test execution results
 
 Read any config value with glight config get <key>.
-Step 4: Check Your Device Is Visible
+Step 3: Check Your Device Is Visible
 Before generating a test, confirm glight can see a device:
 glight devices                 # lists connected devices and emulators/simulators
 
 If more than one device is listed, pin the one you want:
 glight devices use <id>        # pin a specific device (glight devices clear to unpin)
 
-Step 5: Generate a Test Scenario — From Inside Your Agent
+Step 4: Generate a Test Scenario — From Inside Your Agent
 Open your agent in the project. In Claude Code, init installs slash commands:
 /glight-generate
 
-This launches the generate workflow. Describe what you want to test:
+This launches the generate workflow. The first time, the agent asks only for your app's ID: it reads it from the build files and confirms it with you, or asks you for it, then saves it to config.json. Then describe what you want to test:
 Example prompt:
 
 "Test the login flow: 1) Launch the app, 2) Tap the login button, 3) Enter email 'test@example.com', 4) Enter the password from LOGIN_PASSWORD, 5) Tap Sign In, 6) Wait for home screen to load, 7) Verify welcome message appears"
@@ -770,9 +787,11 @@ Assertions (element visibility, text content, etc.)
 Capture values for later verification
 Retry logic for flaky operations
 
-A new scenario file is created in .glight/scenarios/.
+A new scenario file is created in .glight/scenarios/. At the end, the agent offers to save what it learned about the app (how loading looks, the flow you just covered) to config.json; it saves only what you accept.
 In Cursor, init installs a project rule instead — just ask the agent in plain language (e.g. "generate a login test"). Any other agent: run glight mcp (MCP prompts server) or read glight bootstrap + glight guide generate, then call the verbs directly.
-Step 6: Execute the Test
+Optional: analyse the whole project first
+/glight-setup (Claude Code) is an optional deep pass: the agent inspects the project, confirms what it finds with you, and fills in config.json (app IDs, environments, business domain, critical flows) before you write any test. With another agent, ask it to set up the project for glight. Generate does not need it; run it when you want that context in place up front. See the Setup guide.
+Step 5: Execute the Test
 /glight-execute
 
 The agent replays the scenario and:
@@ -786,7 +805,7 @@ Generates a detailed result report
 
 Results are saved to .glight/results/<run_id>.json.
 You can also replay a saved scenario yourself, with no agent: glight run .glight/scenarios/<scenario>.json exits 0 when it passed, 6 when the test failed, and 7 when an assertion still needs an agent's judgment. See the Execute guide.
-Step 7: Review Results
+Step 6: Review Results
 Open the result file in your editor:
 cat .glight/results/<run_id>.json
 
@@ -818,7 +837,7 @@ The result includes:
 
 Common Next Steps
 Generate More Tests
-Repeat Step 5 with different user flows:
+Repeat Step 4 with different user flows:
 
 Onboarding flow
 Checkout flow
@@ -876,7 +895,7 @@ Congratulations! You've completed your first mobile test. Now explore the full d
     
       
     
-    December 15, 2026
+    December 16, 2026
 
 ---
 
@@ -885,7 +904,7 @@ Congratulations! You've completed your first mobile test. Now explore the full d
 URL: https://sh3lan93.github.io/glight/getting-started/installation/
 
 Installation
-glight is a host-agnostic CLI. You install it once from npm, then wire it into each mobile project with glight init and glight setup.
+glight is a host-agnostic CLI. You install it once from npm, then wire it into each mobile project with glight init, which also creates the project's .glight/ workspace.
 Prerequisites
 Before installing Greenlight, ensure you have:
 
@@ -919,6 +938,7 @@ npm i -g glight-cli      # exposes `glight` globally
 This puts the glight command on your PATH (plus glight-cli, the same CLI under the package's name, which is what npx runs) and pulls in the pinned mobile-mcp automation engine, which is resolved from node_modules — nothing is fetched at runtime.
 To run a verb without installing anything globally, use npx glight-cli <verb>.
 Upgrading from mobile-automator 1.x? The package, the command and the workspace folder were renamed in 2.0. Follow Upgrade to 2.0: install glight-cli, run glight migrate in each project, and rename your MAUTO_* environment variables.
+Upgrading an existing project? Re-run glight init in it to refresh the agent files. From 3.2, init also creates the .glight/ workspace if it is missing. It is safe to repeat and never rewrites an existing config.json.
 From source instead
 Only needed if you want unreleased changes or intend to contribute:
 git clone https://github.com/sh3lan93/glight
@@ -933,18 +953,19 @@ You should see the list of glight verbs.
 From the root of any mobile project:
 cd /path/to/your/mobile-app
 glight init                     # detects your agent; or: --agent claude | cursor | gemini | copilot | agents | all
-glight setup
 
 init installs native Agent Skills into the host's skills directory (.claude/skills/, .cursor/skills/, .gemini/skills/, .github/skills/, .agents/skills/) and, for Claude Code and Cursor, also writes slash-commands/rules and the glight MCP entry (.mcp.json).
 Without --agent, init installs for every agent it detects; see how init detects an agent.
-setup scaffolds the .glight/ workspace and writes .glight/config.json.
+init also creates the .glight/ workspace and a starter .glight/config.json, and reports it in data.workspace.
+glight setup creates the same workspace without the agent files. Use it in scripts and CI.
+The first time you ask your agent to generate a test, it asks only for your app's ID. /glight-setup (Claude Code), or asking another agent to set up the project, is an optional deep pass that analyses the whole project into config.json first.
 
 4. Verify Your Device Is Visible
 glight devices                  # lists devices; glight devices use <id> to pin one
 
 If a device or running emulator/simulator appears here, glight can drive it. If more than one is listed, pin the one you want with glight devices use <id> (and glight devices clear to unpin).
 Supported Platforms
-glight drives the app on screen through the device's accessibility tree, so it does not depend on how the app was built. Your agent reads the project during setup (glight guide setup) to infer its platform and business domain; the CLI itself detects neither.
+glight drives the app on screen through the device's accessibility tree, so it does not depend on how the app was built. Your agent reads the project during the optional setup pass (glight guide setup) to infer its platform and business domain; the CLI itself detects neither.
 
 Device
 Status
@@ -1041,7 +1062,7 @@ Need more help? See the Troubleshooting Guide for additional solutions.
     
       
     
-    December 15, 2026
+    December 16, 2026
 
 ---
 
@@ -1117,9 +1138,9 @@ Setting up an RN project
 From the React Native project root:
 npm i -g glight-cli
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup
 glight devices
 
+glight init installs the agent files and creates the .glight/ workspace. glight setup creates the same workspace without the agent files; use it in scripts and CI. The first /glight-generate asks only for the app ID. /glight-setup (or, with another agent, asking it to set up the project) is an optional deep pass that analyses the whole project into config.json first.
 One scenario can run on both Android and iOS: OS gestures such as back and keyboard dismissal are recorded as semantic actions and resolve per platform at replay time. Notesnook is Android-only in the case study, but its scenarios are cross-platform and use those actions.
 Then ask the agent to author a flow:
 /glight-generate
@@ -1242,7 +1263,7 @@ GitHub Actions recipe for agent-free replay in CI.
     
       
     
-    December 15, 2026
+    December 16, 2026
 
 ---
 
@@ -1320,9 +1341,9 @@ Without fvm, install Flutter 3.35.6 yourself. A different Flutter version is all
 Create the workspace
 From sample-app/:
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup
 glight devices
 
+glight init installs the agent files and creates the .glight/ workspace. (glight setup creates the same workspace without the agent files, for scripts and CI. /glight-setup in Claude Code, or asking another agent to set up the project, is an optional deep pass that analyses the project into config.json; this walkthrough does not need it.)
 Copy a shipped scenario into the workspace and validate it:
 mkdir -p .glight/scenarios
 cp scenarios/smoke_nav.json .glight/scenarios/
@@ -1425,7 +1446,7 @@ GitHub Actions recipe for a full CI workflow.
     
       
     
-    December 15, 2026
+    December 16, 2026
 
 ---
 
@@ -5698,12 +5719,12 @@ Answer: glight is published on npm:
 npm i -g glight-cli      # exposes `glight` globally
 
 Or run it ad hoc with npx glight-cli <verb>. To run unreleased changes, clone the repo and npm install && npm link instead.
-Then, from your mobile project, wire it into your agent and scaffold the workspace:
+Then, from your mobile project, wire it into your agent. init also creates the .glight/ workspace:
 cd /path/to/mobile-project
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup
 glight devices                  # confirm a device is visible
 
+Then open your agent and ask it to generate a test; the first time, it asks only for your app's ID. glight setup creates the same workspace without the agent files, for scripts and CI. /glight-setup (Claude Code), or asking another agent to set up the project, is an optional deep pass that analyses the whole project into config.json up front.
 See the installation guide for full details.
 How do I upgrade from mobile-automator 1.x?
 Answer: Greenlight was called mobile-automator (command mauto) before 2.0, and 2.0 removed the old names with no alias or fallback. Upgrading takes three steps:
@@ -5713,13 +5734,13 @@ glight doctor           # lists what is left to change by hand
 
 Step 3 is renaming each MAUTO_* environment variable you set to GLIGHT_*. glight migrate also carries your telemetry consent over and replaces the agent files init generated under the old name. glight doctor reports, without changing anything, an old workspace folder, old agent files, .gitignore lines that name .mobile-automator and MAUTO_* variables that are still set. If a 1.x session daemon is still running, stop it with pkill -f mauto-session-daemon: 2.0 cannot find or stop it.
 See Upgrade to 2.0 for what migrate moves, copies and only reports, and the full table of old and new names.
-Setup failed. What do I do?
-Answer: If glight setup fails:
+The workspace was not created. What do I do?
+Answer: glight init creates the .glight/ workspace after it writes the agent files. When it cannot, init still writes the agent files and succeeds, and reports the reason in data.workspace: ok: false with a kind, a message and a hint. glight setup, the scripted form, reports the same reason as a failed envelope. The usual cause is an older workspace at or above the current folder: a 1.x .mobile-automator/ folder, an older visible-folder workspace, or a workspace glight refuses to use.
 
-Check the error message — Note what went wrong (e.g., a missing package ID, no detectable platform)
-Fix the issue — Provide the value when prompted, or pass it explicitly
-Re-run glight setup — It rescaffolds the workspace
-Verify completion — Check that .glight/config.json was created (glight config get project_name reads it)
+Read the hint — It names the fix, such as glight migrate for a 1.x workspace
+Apply the fix
+Re-run glight init (or glight setup in a script) — Both are safe to repeat and never rewrite an existing config.json
+Verify — Check that .glight/config.json exists (glight config get project_name reads it)
 
 The workspace state lives entirely in .glight/config.json; there is no separate resume file to clean up.
 "Platform detection failed" — What should I do?
@@ -6289,7 +6310,7 @@ Back to Docs →
     
       
     
-    December 15, 2026
+    December 16, 2026
 
 ---
 
@@ -10401,19 +10422,18 @@ Assertion Types Reference — All assertion types available
 URL: https://sh3lan93.github.io/glight/guides/setup/
 
 Setup Guide
-Setup has two halves. The glight setup verb is mechanical: it scaffolds the .glight/ workspace and writes a starter config.json. The setup workflow (glight guide setup) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with glight config set. This page covers the verb's behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see Quick Start.
+Setup has two halves, and you need neither as a separate step. The mechanical half creates the .glight/ workspace and a starter config.json: glight init already does this, and glight setup is the scripted form for scripts and CI (the same workspace, without the agent files). The other half is the setup workflow (glight guide setup, or /glight-setup in Claude Code), an optional deep pass: your agent inspects the project, confirms what it finds with you, and persists project knowledge with glight config set. Skip it and the first generate run asks only for the app ID. This page covers the workspace step and the analysis. For the full install → init → device → generate → execute ladder, see Quick Start.
 At a glance
 Run once per mobile project:
 npm i -g glight-cli
 cd /path/to/your/mobile-app
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup
 glight devices                  # confirm a device is reachable
 
-init wires the CLI into your agent and is covered in the installation guide. setup and the project analysis are below.
+init wires the CLI into your agent and creates the workspace; it is covered in the installation guide. The scripted glight setup and the optional project analysis are below.
 
 Scaffold the workspace with glight setup
-glight setup is a CLI verb (not an interactive wizard). It is mechanical and idempotent — it creates the workspace tree and a starter config, and re-running never clobbers existing config fields:
+glight init already created this workspace, and reports it in data.workspace. glight setup is the same step on its own, without the agent files: use it in scripts and CI, or to restore missing workspace folders. It is a CLI verb (not an interactive wizard), mechanical and idempotent — it creates the workspace tree and a starter config, and re-running never clobbers existing config fields:
 glight setup
 
 This creates:
@@ -10439,9 +10459,9 @@ The starter config.json written on first run:
 telemetry.enabled is written as a visible false: telemetry stays off until you run glight telemetry enable. The verb takes no flags. Its envelope lists what it made in data.created and any .gitignore it brought up to date in data.upgraded, reports the telemetry decision in data.telemetry, and points to the next step in data.next: generating a first scenario with your agent, with glight guide setup named as the optional full project analysis.
 Upgrading from 2.x? See Upgrade to 3.0.
 
-Analyze the project into config.json
-Scaffolding is the mechanical half. The valuable half is project analysis: your agent inspects the codebase, infers each fact, confirms anything uncertain with you, and persists every finding with glight config set <key> <value>. Read a value back with glight config get <key>.
-In Claude Code this runs as the setup skill; with any agent you can drive it directly:
+Analyze the project into config.json (optional)
+Scaffolding is the mechanical half. The optional deep pass is project analysis: your agent inspects the codebase, infers each fact, confirms anything uncertain with you, and persists every finding with glight config set <key> <value>. Read a value back with glight config get <key>.
+You can skip it: the first generate run asks for the app ID, and offers at the end to save what it learned. Run the analysis when you want the full context in place before the first test. In Claude Code this runs as /glight-setup; with any agent you can drive it directly:
 glight guide setup
 
 The agent works through the following analysis, persisting each result to config.json:
@@ -10561,7 +10581,7 @@ Package ID not found
 Problem: The agent can't extract your app's bundle ID / package name.
 Solution: Set it manually — glight config set android_package com.example.myapp (Android, from applicationId) or glight config set ios_bundle_id com.example.MyApp (iOS, from PRODUCT_BUNDLE_IDENTIFIER / CFBundleIdentifier).
 Re-running setup
-glight setup is idempotent — re-run it any time. It never rewrites an existing config.json, ensures the workspace directories exist, and upgrades a .gitignore you never edited.
+glight setup and glight init are idempotent — re-run either any time. It never rewrites an existing config.json, ensures the workspace directories exist, and upgrades a .gitignore you never edited.
 
 After Setup
 Once setup and analysis are complete:
