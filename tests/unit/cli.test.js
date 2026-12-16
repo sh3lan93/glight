@@ -1733,6 +1733,17 @@ describe('cli handlers', () => {
       expect(fs.existsSync(path.join(projectRoot, '.glight', 'scenarios'))).toBe(true);
     });
 
+    // #574: next points at generating a first scenario; the analysis is named
+    // only as the optional pass, and no host's slash command appears in it.
+    test('next points at generating a scenario, agent-neutral', () => {
+      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-'));
+      const { envelope } = handleSetup({ projectRoot, workspace: noWorkspace(projectRoot) });
+      expect(envelope.data.next).toMatch(/generate a first scenario/);
+      expect(envelope.data.next).toMatch(/optional: `glight guide setup`/);
+      expect(envelope.data.next).not.toMatch(/(^|\s)\/[a-z]/);
+      expect(envelope.data.next).not.toMatch(/glight-(setup|generate|execute)/);
+    });
+
     // #552: a workspace has no mode in 3.0.
     test('writes a config without mode, and the envelope has no mode or mode_changed', () => {
       const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-setup-'));

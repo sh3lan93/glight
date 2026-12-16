@@ -59,7 +59,7 @@ The starter `config.json` written on first run:
 }
 ```
 
-`telemetry.enabled` is written as a visible `false`: telemetry stays off until you run `glight telemetry enable`. The verb takes no flags. Its envelope lists what it made in `data.created` and any `.gitignore` it brought up to date in `data.upgraded`, reports the telemetry decision in `data.telemetry`, and points to the next step in `data.next` (`glight guide setup`).
+`telemetry.enabled` is written as a visible `false`: telemetry stays off until you run `glight telemetry enable`. The verb takes no flags. Its envelope lists what it made in `data.created` and any `.gitignore` it brought up to date in `data.upgraded`, reports the telemetry decision in `data.telemetry`, and points to the next step in `data.next`: generating a first scenario with your agent, with `glight guide setup` named as the optional full project analysis.
 
 Upgrading from 2.x? See [Upgrade to 3.0](upgrade-to-3.md).
 
