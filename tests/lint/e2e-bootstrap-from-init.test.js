@@ -27,7 +27,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { REPO_ROOT } = require('./docs-corpus');
-const { loadWorkflow, executedScripts } = require('./workflow-guard');
+const { loadWorkflow, executedScripts, matrixLegs } = require('./workflow-guard');
 const { e2eBootstrap, DEFAULT_BOOTSTRAP } = require('../../sample-app/scripts/lib/bootstrap');
 
 const ANDROID_WORKFLOW = '.github/workflows/sample-app-e2e-android.yml';
@@ -35,22 +35,6 @@ const IOS_WORKFLOW = '.github/workflows/sample-app-e2e-ios.yml';
 const HARNESS = 'sample-app/scripts/run-e2e.mjs';
 const E2E_SCRIPT = /node sample-app\/scripts\/run-e2e\.mjs/;
 const VAR = 'E2E_BOOTSTRAP';
-
-// Every combination of a job's matrix. include/exclude would change the legs
-// in ways this guard does not model, so they throw.
-function legs(job, file) {
-  const matrix = (job.strategy && job.strategy.matrix) || {};
-  for (const key of ['include', 'exclude']) {
-    if (key in matrix) throw new Error(`${file}: matrix ${key} is not modelled by this guard`);
-  }
-  return Object.entries(matrix).reduce(
-    (acc, [key, values]) => {
-      if (!Array.isArray(values)) throw new Error(`${file}: matrix.${key} is not a list`);
-      return acc.flatMap((c) => values.map((v) => ({ ...c, [key]: v })));
-    },
-    [{}]
-  );
-}
 
 const TERNARY = /^\$\{\{\s*matrix\.([A-Za-z_][\w-]*)\s*==\s*'([^']*)'\s*&&\s*'([^']*)'\s*\|\|\s*'([^']*)'\s*\}\}$/;
 
@@ -77,7 +61,7 @@ function resolvedLegs(file) {
   const [id, job] = entries[0];
   const step = (job.steps || []).find((s) => s && executedScripts([s]).some((sc) => E2E_SCRIPT.test(sc)));
   const raw = [pick(step.env), pick(job.env), pick(wf.env)].find((v) => v !== undefined);
-  return legs(job, file).map((leg) => {
+  return matrixLegs(job, `${file}#${id}`).map((leg) => {
     const bootstrap = resolveValue(raw, leg, `${file}#${id}`);
     // The harness's own parser: a value it would reject fails here too.
     e2eBootstrap({ [VAR]: bootstrap });
