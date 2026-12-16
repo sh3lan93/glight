@@ -7,7 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [3.2.0]
+
+### 🎉 A first scenario in four steps
+
+The first-scenario slices graduate
+([#571](https://github.com/sh3lan93/glight/issues/571)). An engineer now goes
+from install to a first scenario in four steps: install, `glight init`, open
+the agent, generate. `glight init` creates the `.glight/` workspace, the first
+generate run asks only for the app ID, and `/glight-setup` is an optional deep
+pass. `glight setup` is unchanged and stays the scripted and CI form. To
+upgrade, re-run `glight init` in each project: it refreshes the agent files
+and creates the workspace if it is missing, and never rewrites an existing
+`config.json`.
 
 ### ✨ Added
 
@@ -71,6 +83,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   scaffold rules moved out of the `setup` handler into
   `src/workspace/prepare.js`. This change leaves `setup`'s
   envelope and behaviour as they were.
+
+### 📝 Docs
+
+- **The docs teach install → `glight init` → open the agent → generate**
+  ([#576](https://github.com/sh3lan93/glight/issues/576)). The README
+  quickstart, the docs home, Quick Start, the Claude Code, Flutter and React
+  Native pages, the FAQ, the setup guide and the contributing page drop the
+  `glight setup` step, describe it as the scripted and CI form, and name
+  `/glight-setup` as the optional deep pass. The Claude Code page shows
+  `init`'s `data.workspace`. The upgrade notes say re-running `glight init`
+  also creates the workspace. A new lint guard,
+  `tests/lint/docs-first-scenario-flow.test.js`, fails when a quickstart
+  brings `glight setup` back or drops the optional deep pass.
+
+### 🔧 Internal
+
+- **One E2E leg starts from `glight init`**
+  ([#576](https://github.com/sh3lan93/glight/issues/576)). The sample-app
+  harness takes `E2E_BOOTSTRAP` (`setup`, the default, or `init`); with
+  `init` it runs `glight init --agent claude` instead of `glight setup` and
+  fails unless `data.workspace` reports the workspace created. The Android
+  legacy-engine leg runs that way, so every `src/` change proves `init`
+  makes a workspace the scenario verbs accept; the Android mobilecli leg and
+  the iOS workflow keep `glight setup` covered.
 
 ---
 
