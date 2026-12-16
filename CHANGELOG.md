@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.3.0-rc.1]
+
+### ✨ Added
+
+- **`glight run <scenario_id>` runs a scenario by its id**
+  (run-by-id PRD [#585](https://github.com/sh3lan93/glight/issues/585),
+  [#586](https://github.com/sh3lan93/glight/issues/586)). `glight run`'s
+  argument is now a scenario file path or a scenario id. An argument in the
+  `scenario_id` form (snake_case, one path segment) that names no file or link
+  relative to the current directory runs `.glight/scenarios/<scenario_id>.json`,
+  from any directory in the project; anything else is a path, as before, so a
+  file named like an id still wins. A missing id, or a file whose
+  `scenario_id` differs from the id asked for, is `invalid_input` (exit 3)
+  before any device work; the hint says where the file was looked for, or to
+  rename the file or pass its path. `executor.scenario_path` records the file
+  read. The workspace's scenarios folder has one builder,
+  `src/scenario/scenario-store.js`, and the id check is the one subscenarios
+  use.
+
 ## [3.2.0]
 
 ### 🎉 A first scenario in four steps
