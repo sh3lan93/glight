@@ -1148,7 +1148,7 @@ function handleSetup({ projectRoot, workspace, env = process.env }) {
         created: step.created,
         upgraded: step.upgraded,
         telemetry: step.telemetry,
-        next: 'run `glight guide setup`',
+        next: 'ask your agent to generate a first scenario (it asks only for the app ID); optional: `glight guide setup` runs the full project analysis up front',
       },
       step.ancestorHint
     ),
