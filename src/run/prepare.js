@@ -9,8 +9,7 @@ const { isTypedRefusal } = require('../output/typed-refusal');
 const { userFile } = require('../workspace/safe-fs');
 const { loadScenario } = require('../scenario/load');
 const { invalidInput } = require('../scenario/invalid-input');
-const { scenarioPath } = require('../scenario/scenario-store');
-const { idRefusal } = require('../scenario/subscenario-store');
+const { scenarioPath, idRefusal } = require('../scenario/scenario-store');
 const { isResultRunId } = require('../result/store');
 const { resolveRunId } = require('../observe/settings');
 const { makeRunId } = require('./run-id');
@@ -131,7 +130,7 @@ function prepareRunOptions(input) {
 }
 
 // Whether the scenario argument is an id (#586): it passes the id check
-// (subscenario-store's idRefusal: one snake_case path segment) AND nothing
+// (scenario-store's idRefusal: one snake_case path segment) AND nothing
 // exists at it relative to `cwd`. lstat, not stat, so a dangling link counts
 // as something there: it is read as a path and the loader refuses it. A file
 // named like an id therefore always wins over the workspace's scenarios/, and
