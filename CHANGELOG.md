@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.2.0-rc.1]
+
+### ✨ Added
+
+- **`glight init` creates the workspace**
+  ([#572](https://github.com/sh3lan93/glight/issues/572)). After installing
+  the host files, `init` creates `.glight/` the way `glight setup` does, once
+  per run whatever `--agent` says, and reports it in an additive
+  `data.workspace`: `{ ok: true, created, upgraded, telemetry }`, or
+  `{ ok: false, kind, message, hint }` when the workspace is refused (a 1.x,
+  older or unsafe workspace at or above the current directory). A refused
+  workspace does not fail `init`: the host files are still written, and the
+  hint names the fix (`glight migrate` for a 1.x workspace). A workspace above
+  the current directory adds `setup`'s shadow note to the hint. Re-running
+  `init` never rewrites an existing `config.json`.
+
+### 🔄 Changed
+
+- **`glight setup` and `glight init` share one workspace step**
+  ([#572](https://github.com/sh3lan93/glight/issues/572)). The refusal and
+  scaffold rules moved out of the `setup` handler into
+  `src/workspace/prepare.js`. `setup`'s envelope and behaviour are unchanged.
+
 ## [3.1.0]
 
 ### ✨ Added
