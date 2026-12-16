@@ -10,9 +10,9 @@
 // only (inputsOf), read by workspaceJsonFiles like every workspace read:
 // refused when linked or not a directory, no file when missing. Inputs keep
 // the order given; a file named twice runs once, at its first place (deduped
-// by resolved path). Every file is loaded strict through prepareScenario, the load `glight run` makes, and any
-// refusal refuses the whole suite: a file that cannot be read cannot be
-// filtered by its tags either. Then the tag filters: --include-tags keeps a
+// by resolved path). Every file is loaded strict through prepareScenario, the
+// load `glight run` makes, and any refusal refuses the whole suite: a file
+// that cannot be read cannot be filtered by its tags either. Then the tag filters: --include-tags keeps a
 // scenario carrying any listed tag, --exclude-tags drops one carrying any
 // listed tag, and exclude wins. Nothing left is invalid_input, with a hint
 // naming the scenarios directory when no path was given.
