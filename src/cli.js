@@ -31,7 +31,6 @@ const { validateEntryText, MAX_ENTRY_LEN } = require('./memory/entries');
 const configManager = require('./config/manager');
 const { coerceValue } = require('./config/coerce');
 const { validateAt, subschemaAt, defaultAt } = require('./config/schema');
-const { scaffold } = require('./setup/scaffold');
 const guideEmitter = require('./guide/emitter');
 const { ADAPTERS } = require('./init/adapters');
 const { inspectHosts, ADVISORY_FS_CODES } = require('./init/host-plan');
@@ -73,6 +72,8 @@ const { handleAssertReference } = require('./run/assert-reference');
 const { makeRunTrace } = require('./run/trace');
 const { parsePositiveInt } = require('./util/parse-positive-int');
 const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require('./workspace/discover');
+// Called through the module object, so a test can count the calls.
+const workspacePrep = require('./workspace/prepare');
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
 const { ownValue, ForbiddenSegmentError } = require('./util/own-key');
 const { envNamesRead } = require('./scenario/references');
@@ -1135,72 +1136,22 @@ function storeHint(store) {
 // on success; only their ERROR paths (unknown topic/name) fall back to the
 // `fail(...)` envelope + exit 3.
 
-// `workspace` is the discovery result (`findWorkspaceRoot`) for cwd, and setup
-// switches on its kind like every other consumer:
-//   - found: setup still scaffolds in cwd (`projectRoot`). It is the one verb
-//     whose job is to create a workspace where the user stands, but a found
-//     root ABOVE cwd is shadowed by the new one for every later verb run below
-//     it, so the hint says so.
-//   - previous: a 1.x workspace at or above cwd. Scaffolding would leave an
-//     empty new workspace beside (or below) the user's real one, and every
-//     later verb would then use the empty one. Refused with the migrate hint.
-//     Discovery reports `previous` only when no new workspace sits beside it.
-//   - legacy: an older visible-folder workspace at or above cwd. Scaffolding beside or
-//     below it would fork the user's state into two directories. Discovery
-//     reports `legacy` only when no new workspace sits beside it, so a user
-//     mid-recovery gets through.
-//   - unsafe: a refused workspace at or above cwd (#346). Scaffolding below it
-//     would silently create a nested workspace that hides the refusal, and
-//     every later verb run here would use it, the "wrong project" outcome
-//     discovery stops to prevent. Refused with the refusal's own message.
-//   - none: scaffold, no hint.
-// Discovery owns the walk, so setup honours the same answer every other verb
-// does: checking only cwd let `glight setup` from a subdirectory scaffold a
-// nested workspace under a legacy (or refused) project.
+// `glight setup` is the shared workspace step (src/workspace/prepare.js, #572)
+// as a verb: a refused workspace is the step's failure verbatim, and anything
+// the scaffold throws is left to the envelope boundary. `workspace` is the
+// discovery result for cwd; `projectRoot` is cwd, where the workspace is made.
 function handleSetup({ projectRoot, workspace, env = process.env }) {
-  if (!workspace) throw new TypeError('handleSetup requires the discovery result (workspace)');
-  let ancestorRoot = null;
-  switch (workspace.kind) {
-    case 'previous':
-    case 'legacy':
-    case 'unsafe':
-      return workspaceFailure(workspace);
-    case 'found':
-      if (workspace.root !== projectRoot) ancestorRoot = workspace.root;
-      break;
-    case 'none':
-      break;
-    default:
-      throw new Error(`setup: unknown workspace kind "${workspace.kind}"`);
-  }
-  const r = scaffold(projectRoot);
-  // Taken AFTER scaffold, so a fresh workspace reads the `enabled: false` it
-  // was just given (`not_configured`) and an existing one reads its own config.
-  //
-  // #348: this used to be a hard-coded `enabled: false`. On a cloned repo whose
-  // committed config opted in, that was wrong: the committed key alone turned
-  // telemetry on, so the setup run that reported "off" spooled its own
-  // verb.end and the next daemon or `glight telemetry flush` uploaded it. Now it
-  // is the decision every verb acts on, and with consent recorded per user a
-  // committed opt-in reads `not_consented_locally`.
-  const decision = observeTelemetry.decideForProject(projectRoot, env);
-  const hint = ancestorRoot
-    ? `An existing workspace was found in an ancestor directory (${ancestorRoot}). This new workspace in ${projectRoot} shadows it for every glight verb run from here or below; remove it if you meant to use the ancestor's.`
-    : null;
+  const step = workspacePrep.prepareWorkspace({ projectRoot, workspace, env });
+  if (!step.ok) return step.failure;
   return {
     envelope: ok(
       {
-        created: r.created,
-        upgraded: r.upgraded,
-        // A NOTICE, not a prompt. glight verbs are invoked by an agent, so there
-        // is nobody at the keyboard to answer a question — and an agent answering
-        // a consent question on a human's behalf is worse than not asking. It
-        // rides in the envelope (structured, in-band) rather than as a stderr
-        // banner, so the agent can surface it to the human it belongs to.
-        telemetry: { enabled: decision.enabled, reason: decision.reason, notice: observeTelemetry.CONSENT_NOTICE },
+        created: step.created,
+        upgraded: step.upgraded,
+        telemetry: step.telemetry,
         next: 'run `glight guide setup`',
       },
-      hint
+      step.ancestorHint
     ),
     exitKind: 'ok',
   };
