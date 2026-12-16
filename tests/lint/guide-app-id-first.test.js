@@ -10,14 +10,13 @@ const { guideSource } = require('../helpers/guide-sources');
 const { headings, requireSection } = require('./markdown');
 const configSchema = require('../../src/schemas/config_schema.json');
 const { PLACEHOLDER_KEYS } = require('../../src/guide/placeholders');
+const { configCommands, keysReadBeforeFirstSet } = require('./config-commands');
 
 const SOURCE = guideSource('generate');
 const HEADING = 'App ID first';
 const APP_ID_KEYS = ['android_package', 'ios_bundle_id'];
 // Every other top-level config key is something setup asks about.
 const OTHER_KEYS = Object.keys(configSchema.properties).filter((k) => !APP_ID_KEYS.includes(k));
-
-const CONFIG_CMD = /glight config (get|set) ([\w.]+)/g;
 
 function appIdSection(out) {
   return requireSection(out, `## ${HEADING}`, SOURCE.name);
@@ -47,9 +46,7 @@ describe('generate guide — the app ID comes first', () => {
   // so an older workspace with only the nested `app.` keys is not asked again.
   it('decides "known" from exactly the keys the app_package placeholder reads', () => {
     const section = appIdSection(out);
-    const beforeSet = section.slice(0, section.indexOf('glight config set'));
-    const read = [...beforeSet.matchAll(CONFIG_CMD)].filter((m) => m[1] === 'get').map((m) => m[2]);
-    expect([...new Set(read)].sort()).toEqual([...PLACEHOLDER_KEYS.app_package.keys].sort());
+    expect(keysReadBeforeFirstSet(section).sort()).toEqual([...PLACEHOLDER_KEYS.app_package.keys].sort());
   });
 
   // The build-file recipe is restated from the setup guide's "App identifiers"
@@ -74,7 +71,7 @@ describe('generate guide — the app ID comes first', () => {
 
   it('reads and sets only the app ID keys, and names no other config key', () => {
     const section = appIdSection(out);
-    const keys = [...section.matchAll(CONFIG_CMD)].map((m) => m[2]);
+    const keys = configCommands(section).map((c) => c.key);
     expect(keys.length).toBeGreaterThan(0);
     for (const key of keys) expect(APP_ID_KEYS).toContain(key.replace(/^app\./, ''));
     const named = OTHER_KEYS.filter((k) => new RegExp(`\`${k}\``).test(section));

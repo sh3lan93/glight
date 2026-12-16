@@ -10,6 +10,7 @@
 const { guideSource } = require('../helpers/guide-sources');
 const { headings, requireSection } = require('./markdown');
 const { PLACEHOLDER_KEYS } = require('../../src/guide/placeholders');
+const { configCommands, keysReadBeforeFirstSet } = require('./config-commands');
 
 const SOURCE = guideSource('generate');
 const HEADING = '### 7. Save what you learned';
@@ -19,8 +20,6 @@ const LEARNED = ['loading_indicators', 'business_domain', 'business_critical_pat
 // Every key form the guide's own placeholders read for the learned values
 // (flat and the older nested `knowledge.` form).
 const KEY_FORMS = LEARNED.flatMap((k) => PLACEHOLDER_KEYS[k].keys);
-
-const CONFIG_CMD = /glight config (get|set|unset) ([\w.]+)/g;
 
 function learnedSection(out) {
   return requireSection(out, HEADING, SOURCE.name);
@@ -43,20 +42,16 @@ describe('generate guide — save what you learned', () => {
 
   it('reads every key form before the first write', () => {
     const section = learnedSection(out);
-    const firstSet = section.indexOf('glight config set');
-    expect(firstSet).toBeGreaterThan(0);
-    const read = [...section.slice(0, firstSet).matchAll(CONFIG_CMD)]
-      .filter((m) => m[1] === 'get')
-      .map((m) => m[2]);
-    expect([...new Set(read)].sort()).toEqual([...KEY_FORMS].sort());
+    expect(section.indexOf('glight config set')).toBeGreaterThan(0);
+    expect(keysReadBeforeFirstSet(section).sort()).toEqual([...KEY_FORMS].sort());
   });
 
   it('reads and writes no config key but the learned ones', () => {
     const section = learnedSection(out);
-    const keys = [...section.matchAll(CONFIG_CMD)].map((m) => m[2]);
-    expect(keys.length).toBeGreaterThan(0);
-    expect(keys.filter((k) => !KEY_FORMS.includes(k))).toEqual([]);
-    expect(section).not.toMatch(/glight config unset/);
+    const commands = configCommands(section);
+    expect(commands.length).toBeGreaterThan(0);
+    expect(commands.filter((c) => !KEY_FORMS.includes(c.key))).toEqual([]);
+    expect(commands.filter((c) => c.verb === 'unset')).toEqual([]);
   });
 
   it('proposes and asks before persisting, and persists only what is accepted', () => {
