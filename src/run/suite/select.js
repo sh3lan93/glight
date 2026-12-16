@@ -7,8 +7,8 @@
 // `*.json` files, top level only (a `subscenarios/` directory under it is not
 // swept in), sorted by name. With no path (#587) the one input is the
 // workspace's scenarios directory (scenariosDir), read the same way; the
-// default lives here only, and a workspace without that directory simply
-// contributes no file. Inputs keep the order given; a file named twice
+// default lives here only (inputsOf), read through safeDir like every
+// workspace read: refused when linked or not a directory, no file when missing. Inputs keep the order given; a file named twice
 // runs once, at its first place (deduped by resolved path). Every file is
 // loaded strict through prepareScenario, the load `glight run` makes, and any
 // refusal refuses the whole suite: a file that cannot be read cannot be
@@ -26,6 +26,9 @@ const { asArray } = require('../../util/as-array');
 const { prepareScenario } = require('../prepare');
 const { jsonFileNames } = require('../../util/json-file-names');
 const { scenariosDir } = require('../../scenario/scenario-store');
+const { safeDir } = require('../../workspace/safe-fs');
+const { isTypedRefusal } = require('../../output/typed-refusal');
+const { typedFail } = require('../../output/typed-fail');
 
 function isDirectory(p) {
   try {
@@ -42,14 +45,6 @@ function filesOf(p) {
   return jsonFileNames(p).map((name) => path.join(p, name));
 }
 
-// No path given: the workspace's scenarios directory, read like any directory.
-// Missing, it contributes no file (the empty selection says what to do),
-// rather than a load failure on a path the user never named.
-function defaultFiles(projectRoot) {
-  const dir = scenariosDir(projectRoot);
-  return isDirectory(dir) ? filesOf(dir) : [];
-}
-
 const GIVEN_PATHS_HINT =
   'Pass scenario files or directories holding *.json scenarios; --include-tags and --exclude-tags then filter them by their tags.';
 
@@ -59,6 +54,28 @@ function noPathHint(projectRoot) {
   return `With no path, the suite is every *.json scenario at the top of ${shown}; save scenarios there or pass scenario files or directories. --include-tags and --exclude-tags then filter them by their tags.`;
 }
 
+// What the suite reads, and the hint for an empty selection: `{ files, hint }`,
+// or `{ failure }` when the workspace's scenarios directory is refused. Given
+// paths are the user's, read as named. No path means the workspace's scenarios
+// directory, a workspace read and so made through safeDir as every one is: a
+// linked or non-directory scenarios/ is refused with its typed kind; a missing
+// one contributes no file (the empty selection then says what to do).
+function inputsOf({ projectRoot, cwd, paths }) {
+  const given = asArray(paths);
+  if (given.length > 0) {
+    return { files: [...new Set(given.flatMap((p) => filesOf(path.resolve(cwd, String(p)))))], hint: GIVEN_PATHS_HINT };
+  }
+  const dir = scenariosDir(projectRoot);
+  let real;
+  try {
+    real = safeDir(projectRoot, dir, { missingOk: true });
+  } catch (err) {
+    if (isTypedRefusal(err)) return { failure: typedFail(err) };
+    throw err;
+  }
+  return { files: real === null ? [] : filesOf(dir), hint: noPathHint(projectRoot) };
+}
+
 const hasAny = (scenario, tags) => asArray(scenario.tags).some((tag) => tags.includes(tag));
 
 // `paths` as given (resolved against `cwd`; none means the workspace's
@@ -66,11 +83,9 @@ const hasAny = (scenario, tags) => asArray(scenario.tags).some((tag) => tags.inc
 // (undefined when not given). Returns `{ selected: [{ scenario,
 // file, sha256 }] }` or `{ failure: { envelope, exitKind } }`.
 function selectScenarios({ validators, projectRoot, cwd = process.cwd(), paths, includeTags, excludeTags }) {
-  const given = asArray(paths);
-  const byDefault = given.length === 0;
-  const files = byDefault
-    ? defaultFiles(projectRoot)
-    : [...new Set(given.flatMap((p) => filesOf(path.resolve(cwd, String(p)))))];
+  const inputs = inputsOf({ projectRoot, cwd, paths });
+  if (inputs.failure) return inputs;
+  const { files, hint } = inputs;
 
   const loaded = [];
   for (const file of files) {
@@ -88,7 +103,7 @@ function selectScenarios({ validators, projectRoot, cwd = process.cwd(), paths, 
     const kind = 'invalid_input';
     return {
       failure: {
-        envelope: fail(kind, 'no scenario selected', byDefault ? noPathHint(projectRoot) : GIVEN_PATHS_HINT),
+        envelope: fail(kind, 'no scenario selected', hint),
         exitKind: kind,
       },
     };

@@ -203,6 +203,27 @@ describe('no path: the workspace\'s scenarios directory', () => {
     expect(r.failure.envelope.hint).toMatch(NO_PATH_HINT);
   });
 
+  // The default is a workspace read, so it goes through safeDir as every
+  // workspace read does: a linked or non-directory scenarios/ is refused
+  // with its typed kind, never read as an empty (or followed) folder.
+  test.each([
+    ['a linked scenarios folder', () => {
+      fs.mkdirSync(path.join(root, '.glight'));
+      fs.mkdirSync(path.join(root, 'elsewhere'));
+      fs.symlinkSync(path.join(root, 'elsewhere'), path.join(root, '.glight', 'scenarios'));
+    }],
+    ['a file in place of the scenarios folder', () => {
+      fs.mkdirSync(path.join(root, '.glight'));
+      fs.writeFileSync(path.join(root, '.glight', 'scenarios'), '');
+    }],
+  ])('%s is refused, not read as empty', (_, arrange) => {
+    arrange();
+    const r = select();
+    expect(r.failure).toBeDefined();
+    expect(r.failure.exitKind).not.toBe('invalid_input');
+    expect(r.failure.envelope.error.message).not.toBe('no scenario selected');
+  });
+
   test('given paths keep their own hint', () => {
     fs.mkdirSync(path.join(root, 'empty'));
     const r = select(['empty']);
