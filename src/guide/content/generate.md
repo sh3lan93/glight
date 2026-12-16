@@ -360,7 +360,7 @@ Once the scenario is saved and `glight validate` passes, offer to save what this
 4. Persist each accepted value under the key form that already holds a value, or under the flat key when neither does:
    - `glight config set loading_indicators "<plain-English description>"`
    - `glight config set business_domain "<one sentence>"`
-   - `business_critical_paths` — append the new flow to the existing entries, never replace them, and pass the whole list as a JSON array: `glight config set business_critical_paths '["onboarding", "login", "checkout"]'`. When step 1 found the list under `knowledge.`, write it back there instead: `glight config set knowledge.business_critical_paths '["onboarding", "login", "checkout"]'`. Writing the flat key beside it would hide the older list.
+   - `business_critical_paths` — append the new flow to the existing entries, never replace them, and pass the whole list as a JSON array: `glight config set business_critical_paths '["onboarding", "login", "checkout"]'`. When step 1 found the list only under `knowledge.`, write it back there instead: `glight config set knowledge.business_critical_paths '["onboarding", "login", "checkout"]'`. Writing the flat key beside it would hide the older list. When both forms hold a list, append to the flat one and write it, since the flat list is the one the guide reads.
 5. Read each saved key back with `glight config get <key>` to confirm it landed.
 
 If the user declines everything, run no `glight config set` and leave the config untouched.

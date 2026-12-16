@@ -96,6 +96,14 @@ describe('generate guide — save what you learned', () => {
     expect(written).toEqual(expect.arrayContaining(PLACEHOLDER_KEYS.business_critical_paths.keys));
   });
 
+  // The placeholders read the flat key first, so when both forms hold a list
+  // the flat one is the list that must grow (#575 round 2).
+  it('appends to the flat list when both forms hold one', () => {
+    const [flat] = PLACEHOLDER_KEYS.business_critical_paths.keys;
+    expect(flat).toBe('business_critical_paths');
+    expect(learnedSection(out)).toMatch(/both forms hold a list[^.]*flat/i);
+  });
+
   it('leaves the config untouched when the user declines', () => {
     expect(learnedSection(out)).toMatch(/declines?[^.]*config[^.]*untouched/i);
   });
