@@ -16,6 +16,7 @@ const { makeRunId } = require('./run-id');
 const { parsePositiveInt } = require('../util/parse-positive-int');
 const { REPORTS } = require('../result/reports');
 const { ownValue } = require('../util/own-key');
+const { pathPresent } = require('../util/path-present');
 
 function statOf(p) {
   try {
@@ -131,19 +132,13 @@ function prepareRunOptions(input) {
 
 // Whether the scenario argument is an id (#586): it passes the id check
 // (scenario-store's idRefusal: one snake_case path segment) AND nothing
-// exists at it relative to `cwd`. lstat, not stat, so a dangling link counts
-// as something there: it is read as a path and the loader refuses it. A file
-// named like an id therefore always wins over the workspace's scenarios/, and
+// exists at it relative to `cwd` (pathPresent, which lstats: a dangling
+// link counts as something there, so it is read as a path and the loader
+// refuses it). A file named like an id therefore always wins over the workspace's scenarios/, and
 // an argument the id check refuses is never looked up there.
 function isScenarioId(arg, cwd) {
   if (idRefusal(arg) !== null) return false;
-  try {
-    fs.lstatSync(path.resolve(cwd, arg));
-    return false;
-  } catch (err) {
-    if (err.code === 'ENOENT') return true;
-    throw err;
-  }
+  return !pathPresent(path.resolve(cwd, arg));
 }
 
 // What `glight run`'s argument names, for prepareScenario to load: a path
