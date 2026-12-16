@@ -80,7 +80,7 @@ describe.each([
 describe('cli-verbs.md states the `glight suite` contract the code has', () => {
   const { SUITE_DATA_KEYS, suiteData } = require('../../src/run/suite/summary');
   const doc = read(DOC);
-  const row = doc.split('\n').find((l) => l.startsWith('| `glight suite <path...>'));
+  const row = doc.split('\n').find((l) => l.startsWith('| `glight suite [path...]'));
   const note = (doc.split('!!! note "`suite` selection, policy and exit codes"')[1] || '').split('!!! note')[0];
   const built = suiteData([{ scenario_id: 's', status: 'passed' }], { durationSeconds: 0 });
 
