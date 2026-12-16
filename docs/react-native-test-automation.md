@@ -51,9 +51,10 @@ From the React Native project root:
 ```bash
 npm i -g glight-cli
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup
 glight devices
 ```
+
+`glight init` installs the agent files and creates the `.glight/` workspace. `glight setup` creates the same workspace without the agent files; use it in scripts and CI. The first `/glight-generate` asks only for the app ID. `/glight-setup` (or, with another agent, asking it to set up the project) is an optional deep pass that analyses the whole project into `config.json` first.
 
 One scenario can run on both Android and iOS: OS gestures such as back and keyboard dismissal are recorded as semantic actions and resolve per platform at replay time. Notesnook is Android-only in the case study, but its scenarios are cross-platform and use those actions.
 

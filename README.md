@@ -89,8 +89,9 @@ flowchart LR
    ```bash
    cd path/to/your-app
    glight init                     # detects your agent; or --agent <agent> (table below), --agent all
-   glight setup
    ```
+
+   `glight init` installs the agent files and creates the `.glight/` workspace. For scripts and CI, `glight setup` creates the same workspace without the agent files.
 
 3. Check that `glight` sees your device:
 
@@ -98,7 +99,7 @@ flowchart LR
    glight devices                  # glight devices use <id> to pick one
    ```
 
-4. Open your agent in the project and ask it to write or run a test:
+4. Open your agent in the project and ask it to write or run a test. The first time you generate a test, the agent asks only for your app's ID (it reads it from the build files when it can), so there is nothing else to set up first:
 
    | Agent | `--agent` | How you start |
    |---|---|---|
@@ -109,9 +110,11 @@ flowchart LR
    | OpenAI Agents | `agents` | Ask in plain language |
    | Any other agent | — | Needs shell access. Register `glight mcp` as an MCP server to get the workflows as prompts, or have the agent read `glight bootstrap` |
 
+   An optional deep pass analyses the whole project into `.glight/config.json` up front: run `/glight-setup` in Claude Code, or ask any other agent to set up the project for glight. You can skip it: after each test, generate offers to save what it learned.
+
 Scenarios are saved in `.glight/scenarios/` and results in `.glight/results/`.
 
-After upgrading `glight`, run `glight init --agent <agent>` again in each project. `glight doctor` tells you when that is needed, and reports anything a 1.x install left behind: an old workspace folder, old agent files, `.gitignore` lines and environment variables. `glight migrate` moves a 1.x project to the 2.0 names in one step.
+After upgrading `glight`, run `glight init --agent <agent>` again in each project. `glight doctor` tells you when that is needed, and reports anything a 1.x install left behind: an old workspace folder, old agent files, `.gitignore` lines and environment variables. `glight migrate` moves a 1.x project to the 2.0 names in one step. From 3.2, re-running `glight init` also creates the `.glight/` workspace if it is missing; it is safe to repeat and never rewrites an existing `config.json`.
 
 ## Run tests in CI
 

@@ -48,7 +48,7 @@ cd ~/projects/shop
 glight init --agent claude
 ```
 
-A successful init lists every file it wrote or left unchanged:
+A successful init lists every file it wrote or left unchanged, and the `.glight/` workspace it created:
 
 ```json
 {
@@ -63,15 +63,37 @@ A successful init lists every file it wrote or left unchanged:
       { "path": "/Users/you/projects/shop/.claude/skills/glight-execute/SKILL.md", "status": "created" },
       { "path": "/Users/you/projects/shop/.claude/skills/glight-setup/SKILL.md", "status": "created" },
       { "path": "/Users/you/projects/shop/.mcp.json", "status": "created" }
-    ]
+    ],
+    "workspace": {
+      "ok": true,
+      "created": [
+        "/Users/you/projects/shop/.glight",
+        "/Users/you/projects/shop/.glight/scenarios",
+        "/Users/you/projects/shop/.glight/screenshots",
+        "/Users/you/projects/shop/.glight/results",
+        "/Users/you/projects/shop/.glight/memory",
+        "/Users/you/projects/shop/.glight/.gitignore",
+        "/Users/you/projects/shop/.glight/config.json"
+      ],
+      "upgraded": [],
+      "telemetry": {
+        "enabled": false,
+        "reason": "not_configured",
+        "notice": "Telemetry is off by default and nothing is sent until you turn it on. …"
+      }
+    }
   },
   "schema_version": "2.1"
 }
 ```
 
-`status` is `created`, `updated`, or `unchanged`. Init is idempotent: re-running it converges the files it owns and leaves the rest of `.mcp.json` alone. If `.mcp.json` is not valid JSON, init refuses to touch it and exits with `invalid_input`; fix the file and run init again.
+`status` is `created`, `updated`, or `unchanged`. Init is idempotent: re-running it converges the files it owns, leaves the rest of `.mcp.json` alone, and never rewrites an existing `config.json`. If `.mcp.json` is not valid JSON, init refuses to touch it and exits with `invalid_input`; fix the file and run init again.
 
-## 3. Scaffold the workspace
+When the workspace cannot be created (for example, a 1.x workspace sits at or above the project), `data.workspace` is `{ "ok": false, "kind", "message", "hint" }` instead. Init still writes the host files and still succeeds; the hint names the fix, such as `glight migrate`.
+
+## 3. The scripted form: `glight setup`
+
+You do not need this step: `glight init` already created the workspace. `glight setup` creates the same workspace without the host files, for scripts and CI. In a project with no workspace yet it reports:
 
 ```bash
 glight setup
@@ -102,7 +124,7 @@ glight setup
 }
 ```
 
-`glight setup` is mechanical. The same workspace serves a single-OS app and a cross-platform one: OS gestures such as back and keyboard dismissal are always recorded as semantic actions. The setup skill can then inspect the codebase and fill in `config.json` through `glight config set`, but scaffolding alone is enough to author a test.
+`glight setup` is mechanical. The same workspace serves a single-OS app and a cross-platform one: OS gestures such as back and keyboard dismissal are always recorded as semantic actions. `/glight-setup` is an optional deep pass: it inspects the codebase and fills in `config.json` through `glight config set`. You can skip it, because `/glight-generate` asks for the app ID the first time and needs nothing else.
 
 ## 4. Confirm Claude Code can see a device
 

@@ -1,6 +1,6 @@
 ---
 title: "Quick Start"
-description: "The canonical end-to-end walkthrough: install Greenlight, init and set up your project, then generate and execute your first mobile test."
+description: "The canonical end-to-end walkthrough: install Greenlight, run glight init in your project, then generate and execute your first mobile test."
 ---
 
 # Quick Start
@@ -33,19 +33,13 @@ glight init                     # detects your agent; or: --agent claude | curso
 
 With no `--agent`, `init` installs for every agent it detects: from the project's files (such as `CLAUDE.md` or `.cursor/`), and from the agent running the command. If it finds none, it fails and its hint gives the `--agent` command to run.
 
-`init` installs native Agent Skills into your host's skills directory and writes the agent command files + MCP server entry (`.claude/commands/` + `.mcp.json` for Claude Code; `.cursor/` for Cursor).
+`init` installs native Agent Skills into your host's skills directory and writes the agent command files + MCP server entry (`.claude/commands/` + `.mcp.json` for Claude Code; `.cursor/` for Cursor). It also creates the `.glight/` workspace with a starter config, and reports it in `data.workspace`. Re-running `init` is safe: it never rewrites an existing `config.json`.
 
-## Step 3: Run Setup
+One scenario runs on Android and iOS: OS gestures such as going back or dismissing the keyboard are recorded as semantic actions and resolved per platform at replay time.
 
-```bash
-glight setup
-```
-
-`setup` scaffolds the `.glight/` workspace and writes its config. One scenario runs on Android and iOS: OS gestures such as going back or dismissing the keyboard are recorded as semantic actions and resolved per platform at replay time.
+`glight setup` creates the same workspace without the agent files. Use it in scripts and CI; you do not need it here.
 
 ### What Gets Created
-
-After setup completes:
 
 ```
 .glight/
@@ -57,7 +51,7 @@ After setup completes:
 
 Read any config value with `glight config get <key>`.
 
-## Step 4: Check Your Device Is Visible
+## Step 3: Check Your Device Is Visible
 
 Before generating a test, confirm `glight` can see a device:
 
@@ -71,7 +65,7 @@ If more than one device is listed, pin the one you want:
 glight devices use <id>        # pin a specific device (glight devices clear to unpin)
 ```
 
-## Step 5: Generate a Test Scenario — From Inside Your Agent
+## Step 4: Generate a Test Scenario — From Inside Your Agent
 
 Open your agent in the project. In **Claude Code**, `init` installs slash commands:
 
@@ -79,7 +73,7 @@ Open your agent in the project. In **Claude Code**, `init` installs slash comman
 /glight-generate
 ```
 
-This launches the generate workflow. Describe what you want to test:
+This launches the generate workflow. The first time, the agent asks only for your app's ID: it reads it from the build files and confirms it with you, or asks you for it, then saves it to `config.json`. Then describe what you want to test:
 
 Example prompt:
 
@@ -92,11 +86,15 @@ The agent drives the app through `glight` verbs and writes a complete test scena
 - Capture values for later verification
 - Retry logic for flaky operations
 
-A new scenario file is created in `.glight/scenarios/`.
+A new scenario file is created in `.glight/scenarios/`. At the end, the agent offers to save what it learned about the app (how loading looks, the flow you just covered) to `config.json`; it saves only what you accept.
 
 In **Cursor**, `init` installs a project rule instead — just ask the agent in plain language (e.g. *"generate a login test"*). **Any other agent:** run `glight mcp` (MCP prompts server) or read `glight bootstrap` + `glight guide generate`, then call the verbs directly.
 
-## Step 6: Execute the Test
+### Optional: analyse the whole project first
+
+`/glight-setup` (Claude Code) is an optional deep pass: the agent inspects the project, confirms what it finds with you, and fills in `config.json` (app IDs, environments, business domain, critical flows) before you write any test. With another agent, ask it to set up the project for glight. Generate does not need it; run it when you want that context in place up front. See the [Setup guide](../guides/setup.md).
+
+## Step 5: Execute the Test
 
 ```
 /glight-execute
@@ -115,7 +113,7 @@ Results are saved to `.glight/results/<run_id>.json`.
 
 You can also replay a saved scenario yourself, with no agent: `glight run .glight/scenarios/<scenario>.json` exits `0` when it passed, `6` when the test failed, and `7` when an assertion still needs an agent's judgment. See the [Execute guide](../guides/execute.md#unattended-replay-with-glight-run).
 
-## Step 7: Review Results
+## Step 6: Review Results
 
 Open the result file in your editor:
 
@@ -156,7 +154,7 @@ The result includes:
 
 ### Generate More Tests
 
-Repeat Step 5 with different user flows:
+Repeat Step 4 with different user flows:
 
 - Onboarding flow
 - Checkout flow

@@ -63,8 +63,7 @@ npm link      # puts `glight` (and `glight-cli`) on your PATH
 
 # In a test mobile project
 cd /path/to/test-mobile-app
-glight init --agent claude   # wire your agent (or: cursor | gemini | copilot | agents | all)
-glight setup                 # scaffold the .glight/ workspace
+glight init --agent claude   # wire your agent and create .glight/ (or: cursor | gemini | copilot | agents | all)
 glight devices               # confirm a device/emulator is visible
 ```
 
@@ -235,8 +234,8 @@ The lint guards enforce that guide content under `src/guide/content/**/*.md`:
 # 1. In test mobile project
 cd /path/to/test-mobile-app
 
-# 2. Run setup
-glight setup
+# 2. Wire the agent and create the workspace
+glight init --agent claude
 
 # 3. Confirm a device is visible
 glight devices
@@ -277,7 +276,7 @@ glight guide generate
 After making changes:
 
 1. **Run the suite** — `npm test` and `npm run lint:guides` pass
-2. **Test full setup workflow** — Run `glight setup` to completion
+2. **Test the first-run flow** — Run `glight init` in a fresh project and generate a first scenario (it should ask only for the app ID); also run `glight setup` in another fresh project, and the optional `glight guide setup` analysis to completion
 3. **Test scenario generation** — Generate at least 3 scenarios
 4. **Test execution** — Execute generated scenarios
 5. **Test result collection** — Verify results are valid JSON and `glight validate` accepts the scenarios
@@ -550,7 +549,7 @@ gh pr review 42 --comment "Consider adding test case for..."
 Help test new features:
 
 1. Link the development branch: `npm install && npm link` from the repo
-2. Test with your mobile project (`glight setup`, `glight guide generate`, `glight guide execute`)
+2. Test with your mobile project (`glight init`, `glight guide generate`, `glight guide execute`)
 3. Report issues: `gh issue create`
 4. Verify fixes: `gh pr list` → comment
 

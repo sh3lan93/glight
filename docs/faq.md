@@ -127,14 +127,15 @@ npm i -g glight-cli      # exposes `glight` globally
 
 Or run it ad hoc with `npx glight-cli <verb>`. To run unreleased changes, clone the repo and `npm install && npm link` instead.
 
-Then, from your mobile project, wire it into your agent and scaffold the workspace:
+Then, from your mobile project, wire it into your agent. `init` also creates the `.glight/` workspace:
 
 ```bash
 cd /path/to/mobile-project
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup
 glight devices                  # confirm a device is visible
 ```
+
+Then open your agent and ask it to generate a test; the first time, it asks only for your app's ID. `glight setup` creates the same workspace without the agent files, for scripts and CI. `/glight-setup` (Claude Code), or asking another agent to set up the project, is an optional deep pass that analyses the whole project into `config.json` up front.
 
 See the [installation guide](getting-started/installation.md) for full details.
 
@@ -152,14 +153,14 @@ Step 3 is renaming each `MAUTO_*` environment variable you set to `GLIGHT_*`. `g
 
 See [Upgrade to 2.0](guides/upgrade-to-2.md) for what `migrate` moves, copies and only reports, and the full table of old and new names.
 
-### Setup failed. What do I do?
+### The workspace was not created. What do I do?
 
-**Answer:** If `glight setup` fails:
+**Answer:** `glight init` creates the `.glight/` workspace after it writes the agent files. When it cannot, `init` still writes the agent files and succeeds, and reports the reason in `data.workspace`: `ok: false` with a `kind`, a `message` and a `hint`. `glight setup`, the scripted form, reports the same reason as a failed envelope. The usual cause is an older workspace at or above the current folder: a 1.x `.mobile-automator/` folder, an older visible-folder workspace, or a workspace glight refuses to use.
 
-1. **Check the error message** — Note what went wrong (e.g., a missing package ID, no detectable platform)
-2. **Fix the issue** — Provide the value when prompted, or pass it explicitly
-3. **Re-run `glight setup`** — It rescaffolds the workspace
-4. **Verify completion** — Check that `.glight/config.json` was created (`glight config get project_name` reads it)
+1. **Read the hint** — It names the fix, such as `glight migrate` for a 1.x workspace
+2. **Apply the fix**
+3. **Re-run `glight init`** (or `glight setup` in a script) — Both are safe to repeat and never rewrite an existing `config.json`
+4. **Verify** — Check that `.glight/config.json` exists (`glight config get project_name` reads it)
 
 The workspace state lives entirely in `.glight/config.json`; there is no separate resume file to clean up.
 
