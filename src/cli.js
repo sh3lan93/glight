@@ -1689,7 +1689,7 @@ function initWorkspace({ projectRoot, workspace, env }) {
   });
   let step;
   try {
-    step = workspacePrep.prepareWorkspace({ projectRoot, workspace: workspace || findWorkspaceRoot(projectRoot), env });
+    step = workspacePrep.prepareWorkspace({ projectRoot, workspace, env });
   } catch (err) {
     return refused(toEnvelope(err));
   }
@@ -1709,8 +1709,8 @@ function withWorkspace({ envelope, exitKind }, { report, hint }) {
   return { envelope: merged, exitKind };
 }
 
-// `workspace` is the discovery result for cwd (buildProgram passes it); without
-// one, init discovers from projectRoot. Init installs the host files, then
+// `workspace` is the discovery result for cwd, required as setup requires it:
+// buildProgram passes the one it resolved. Init installs the host files, then
 // runs the workspace step once, whatever the host outcome. It does not run the
 // step when init refuses before installing anything (an unknown --agent, no
 // agent detected).
@@ -1718,6 +1718,7 @@ function handleInit(
   { projectRoot, adapters = ADAPTERS, inspect = inspectHosts, env = process.env, detect = detectAgents, workspace },
   agent
 ) {
+  if (!workspace) throw new TypeError('handleInit requires the discovery result (workspace)');
   const deps = { projectRoot, adapters, inspect };
   let installed;
   if (agent === undefined) {

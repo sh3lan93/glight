@@ -31,7 +31,7 @@ const {
   handleGuide,
   handleSchema,
   handleBootstrap,
-  handleInit,
+  handleInit: handleInitWith,
   handleSessionStart,
   handleSessionStatus,
   handleSessionEnd,
@@ -45,6 +45,10 @@ const {
   buildProgram,
 } = require('../../src/cli');
 const selectionStore = require('../../src/device/selection');
+// handleInit requires the discovery result (buildProgram passes the one it
+// resolved); these handler tests discover from the project root they set up.
+const { findWorkspaceRoot: discoverFor } = require('../../src/workspace/discover');
+const handleInit = (deps, agent) => handleInitWith({ workspace: discoverFor(deps.projectRoot), ...deps }, agent);
 // Every env injected into telemetry code carries its own XDG_CONFIG_HOME.
 const { userConfigEnv, grantLocalConsent } = require('../helpers/user-config');
 const { makeFakeField } = require('../helpers/fake-field');
@@ -3939,17 +3943,11 @@ describe('cli handlers', () => {
       expect(r.envelope.hint).toBeUndefined();
     });
 
-    test('without a discovery result, init discovers from projectRoot itself', () => {
+    test('requires the discovery result: there is no fallback discovery', () => {
       const projectRoot = wsRoot();
-      const r = handleInit({ projectRoot, env: userConfigEnv() }, 'cursor');
-      expect(r.envelope.data.workspace.ok).toBe(true);
-      expect(fs.existsSync(cfg(projectRoot))).toBe(true);
-    });
-
-    test('without a discovery result, a 1.x workspace at projectRoot is still refused', () => {
-      const projectRoot = olderWorkspace(PREVIOUS_WORKSPACE_DIRNAME);
-      const r = handleInit({ projectRoot, env: userConfigEnv() }, 'cursor');
-      expect(r.envelope.data.workspace).toMatchObject({ ok: false, kind: 'environment' });
+      expect(() => handleInitWith({ projectRoot, env: userConfigEnv() }, 'cursor')).toThrow(
+        /requires the discovery result/
+      );
       expect(fs.existsSync(path.join(projectRoot, '.glight'))).toBe(false);
     });
 
