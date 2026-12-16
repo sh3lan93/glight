@@ -2596,15 +2596,17 @@ function buildProgram(deps = {}) {
       }));
     })));
 
-  // `glight suite <path...>` (#438): several scenarios, one invocation, one
-  // merged report per format. Every refusal comes before connectBridge: the
+  // `glight suite [path...]` (#438): several scenarios, one invocation, one
+  // merged report per format. With no path (#587) it runs the workspace's
+  // scenarios directory; that default lives in selectScenarios only, so the
+  // paths go through unchanged. Every refusal comes before connectBridge: the
   // options (prepareRunOptions, as `glight run` checks them), then the
   // selection, every scenario loaded strict (selectScenarios). One bridge and
   // one device lookup for the whole suite; each scenario its own run id and
   // run trace (handleSuite, src/run/suite/handle.js).
   addReportOptions(program
-    .command('suite <paths...>')
-    .description('Replay several scenarios (files or directories) in one invocation, with one merged report')
+    .command('suite [paths...]')
+    .description('Replay several scenarios (files or directories; none means every scenario in the workspace) in one invocation, with one merged report')
     .option('--include-tags <tags>', 'run only the scenarios carrying any of these comma-separated tags')
     .option('--exclude-tags <tags>', 'skip the scenarios carrying any of these comma-separated tags (wins over --include-tags)')
     .option('--fail-fast', 'stop after the first failed scenario; the rest are not run')

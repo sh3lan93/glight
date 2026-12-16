@@ -1,10 +1,10 @@
 'use strict';
 
-// Where a scenario named by id lives (#586): the workspace's `scenarios/`
-// directory, one `<scenario_id>.json` per id, so `glight run <scenario_id>`
-// can find it. The pure half of reading one by id: the id check and the path.
-// The read is loadScenario's, driven by resolveScenarioArg in
-// src/run/prepare.js.
+// Where scenarios live (#587): the workspace's `scenarios/` directory, one
+// `<scenario_id>.json` per scenario. The one place the directory is named:
+// the scaffold creates it, `glight suite` with no path runs what it holds,
+// and `glight run <scenario_id>` (#586) reads `scenarioPath(projectRoot, id)`
+// through loadScenario, driven by resolveScenarioArg in src/run/prepare.js.
 //
 // The id check, idRefusal, is the one for every id the workspace stores a
 // file under: the scenario schema's scenario_id pattern, in one path segment

@@ -1,9 +1,10 @@
 'use strict';
 
-// Where a scenario named by id lives (#586): the workspace's `scenarios/`
-// directory, one `<scenario_id>.json` per id. The id check lives here too
-// (the scenario schema's scenario_id pattern, one path segment); the
-// subscenario store reuses it, not restates it.
+// scenario-store: where top-level scenarios live, built from the workspace
+// root, so `glight suite` with no path (#587), the scaffold and
+// `glight run <scenario_id>` (#586) name the same directory. The id check
+// lives here too (the scenario schema's scenario_id pattern, one path
+// segment); the subscenario store reuses it, not restates it.
 
 const path = require('path');
 
@@ -16,12 +17,12 @@ const { workspaceDir } = require('../../../src/workspace/layout');
 const root = path.join(path.sep, 'tmp', 'project');
 
 describe('scenario store', () => {
-  test('scenariosDir is scenarios/ in the workspace', () => {
+  test('the scenarios directory is scenarios/ under the workspace', () => {
     expect(SCENARIOS_DIRNAME).toBe('scenarios');
     expect(scenariosDir(root)).toBe(path.join(workspaceDir(root), 'scenarios'));
   });
 
-  test('scenarioPath is scenarios/<id>.json in the workspace', () => {
+  test('a scenario id resolves to <id>.json in the scenarios directory', () => {
     expect(scenarioPath(root, 'checkout_flow')).toBe(path.join(workspaceDir(root), 'scenarios', 'checkout_flow.json'));
   });
 });
