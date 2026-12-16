@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { CANARY, snapshot, fixture, runIn } = require('../helpers/workspace-safety');
+const { CANARY, snapshot, fixture, runIn, tmpDir } = require('../helpers/workspace-safety');
 
 // `.claude/skills` planted as a link to the outside dir, which already holds
 // a skill folder carrying the canary.
@@ -89,5 +89,37 @@ describe('setup refuses a symlinked workspace path (#347)', () => {
     expect(JSON.stringify(calls)).not.toContain(CANARY);
     expect(written).not.toContain(CANARY);
     expect(snapshot(outside)).toEqual(before);
+  });
+});
+
+// #572, end to end: init creates the workspace through the shared step, with
+// the discovery result buildProgram resolved for cwd.
+describe('init creates the workspace (#572)', () => {
+  test('init --agent claude in a fresh project writes .glight/config.json and reports data.workspace', async () => {
+    const root = tmpDir('glight-init-ws-');
+
+    const { calls } = await runIn(root, ['init', '--agent', 'claude']);
+
+    expect(calls).toHaveLength(1);
+    const [r] = calls;
+    expect(r.exitKind).toBe('ok');
+    expect(fs.existsSync(path.join(root, '.glight', 'config.json'))).toBe(true);
+    expect(fs.existsSync(path.join(root, '.mcp.json'))).toBe(true);
+    expect(r.envelope.data.workspace).toMatchObject({ ok: true });
+    expect(r.envelope.data.workspace.created).toContain(path.join(root, '.glight', 'config.json'));
+  });
+
+  test('init from below a workspace carries the ancestor-shadow hint', async () => {
+    const root = tmpDir('glight-init-ws-');
+    fs.mkdirSync(path.join(root, '.git'));
+    await runIn(root, ['init', '--agent', 'claude']);
+    const sub = path.join(root, 'app');
+    fs.mkdirSync(sub);
+
+    const { calls } = await runIn(root, ['init', '--agent', 'claude'], { cwd: sub });
+
+    expect(calls[0].exitKind).toBe('ok');
+    expect(fs.existsSync(path.join(sub, '.glight', 'config.json'))).toBe(true);
+    expect(calls[0].envelope.hint).toContain(`ancestor directory (${root})`);
   });
 });

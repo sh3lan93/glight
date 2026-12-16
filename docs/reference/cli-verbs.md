@@ -329,7 +329,7 @@ Used to author scenario JSON, evaluate assertions, and assemble result files.
 
 ## Workspace verbs
 
-Scaffold and configure the `.glight/` workspace.
+Scaffold and configure the `.glight/` workspace. `glight init` creates the same workspace through the same step (see [Agent integration verbs](#agent-integration-verbs)).
 
 | Verb | Description |
 |------|-------------|
@@ -403,7 +403,7 @@ Wire `glight` into a host AI agent.
 
 | Verb | Description |
 |------|-------------|
-| `glight init [--agent <claude\|cursor\|gemini\|copilot\|agents\|all>]` | Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host. Without `--agent`, for every host it detects (below) |
+| `glight init [--agent <claude\|cursor\|gemini\|copilot\|agents\|all>]` | Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host, then create the `.glight/` workspace as `glight setup` does. Without `--agent`, for every host it detects (below) |
 | `glight mcp` | Run the MCP prompts server (stdio) that exposes the workflows as prompts |
 | `glight doctor` | Report whether this project's agent integration (what `glight init` installed) is missing or out of date. Always `ok`; `data.hosts[]` carries per-file status, `data.stale[]` names the hosts to refresh, and the hint gives the `glight init` command to run. `data.checks[]` reports what a 1.x install left behind (below) |
 
@@ -435,6 +435,17 @@ With no `--agent`, `init` installs for every host found by either of two checks,
 A bare `.github/` folder does not count: almost every repository has one. Cursor and Copilot are listed without a variable because neither documents one. Every detected host is installed the way `--agent all` installs: one envelope, `data.agents[]` per host, and `partial_failure` when any of them fails. When nothing is detected, `init` fails `invalid_input` (exit 3) and its hint names the `glight init --agent <…>` command to run.
 
 A successful `init` reports the canonical per-file record in `data.changes[]` (or `data.agents[].changes[]` for `--agent all`): one `{ path, status }` entry per owned file in write order, where status is `created`, `updated`, or `unchanged`. When a run refreshes a host that was previously installed, the envelope hint carries `refreshed N stale file(s) for <agent>`; a fresh install gets no hint.
+
+### The workspace `init` creates
+
+After the host files, `init` runs the workspace step `glight setup` runs, once per invocation (for one agent, `--agent all` and detected agents alike), and reports it in `data.workspace`. It runs even when a host fails, so `data.workspace` is in the `partial_failure` and single-agent failure envelopes too. It does not run when `init` fails before installing anything (an unknown `--agent`, or no agent detected). Re-running `init` never rewrites an existing `config.json`.
+
+| `data.workspace` | When |
+|---|---|
+| `{ ok: true, created, upgraded, telemetry }` | The workspace was created or already there. `created`, `upgraded` and `telemetry` (`{enabled, reason, notice}`) are what `glight setup` returns |
+| `{ ok: false, kind, message, hint }` | The workspace step refused: a 1.x workspace (the hint names `glight migrate`), a workspace in the older visible folder, or a refused (symlinked, foreign-owned, …) workspace at or above the current directory. `kind`, `message` and `hint` are what `glight setup` fails with. An error the step hits while scaffolding (a permission error, a link under `.glight/`) is reported here the same way, with the `kind` and hint every verb gives it |
+
+A refused workspace does not fail `init`: `ok` and the exit code reflect the host files alone, and the files are still written. The step's hint, the refusal's fix or the note that a workspace above the current directory is now shadowed, is appended to `init`'s own hint after `; `.
 
 ---
 

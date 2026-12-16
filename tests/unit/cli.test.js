@@ -31,7 +31,7 @@ const {
   handleGuide,
   handleSchema,
   handleBootstrap,
-  handleInit,
+  handleInit: handleInitWith,
   handleSessionStart,
   handleSessionStatus,
   handleSessionEnd,
@@ -45,6 +45,10 @@ const {
   buildProgram,
 } = require('../../src/cli');
 const selectionStore = require('../../src/device/selection');
+// handleInit requires the discovery result (buildProgram passes the one it
+// resolved); these handler tests discover from the project root they set up.
+const { findWorkspaceRoot: discoverFor } = require('../../src/workspace/discover');
+const handleInit = (deps, agent) => handleInitWith({ workspace: discoverFor(deps.projectRoot), ...deps }, agent);
 // Every env injected into telemetry code carries its own XDG_CONFIG_HOME.
 const { userConfigEnv, grantLocalConsent } = require('../helpers/user-config');
 const { makeFakeField } = require('../helpers/fake-field');
@@ -3668,8 +3672,9 @@ describe('cli handlers', () => {
       const expected = plan.files
         .map((f) => path.join(projectRoot, f.rel))
         .concat(plan.mcp ? [path.join(projectRoot, plan.mcp)] : []);
-      // `changes` is the only per-file record the init envelope carries.
-      expect(Object.keys(r.envelope.data).sort()).toEqual(['agent', 'changes']);
+      // `changes` is the only per-file record the init envelope carries
+      // (`workspace` is the workspace step's report, #572).
+      expect(Object.keys(r.envelope.data).sort()).toEqual(['agent', 'changes', 'workspace']);
       expect(changes.map((c) => c.path)).toEqual(expected);
       expect(changes.every((c) => c.status === 'created')).toBe(true);
     });
@@ -3846,7 +3851,7 @@ describe('cli handlers', () => {
         'all'
       );
       expect(applied).toEqual(HOSTS);
-      expect(Object.keys(r.envelope.data)).toEqual(['agents']);
+      expect(Object.keys(r.envelope.data)).toEqual(['agents', 'workspace']);
     });
 
     test('--agent <name> ignores detection and keeps its envelope', () => {
@@ -3857,7 +3862,7 @@ describe('cli handlers', () => {
         'cursor'
       );
       expect(applied).toEqual(['cursor']);
-      expect(Object.keys(r.envelope.data).sort()).toEqual(['agent', 'changes']);
+      expect(Object.keys(r.envelope.data).sort()).toEqual(['agent', 'changes', 'workspace']);
     });
 
     test('real adapters: a CLAUDE.md project gets the claude skills and nothing else', () => {
@@ -3904,6 +3909,230 @@ describe('cli handlers', () => {
         expect(emitted[0].exitKind).toBe('ok');
         expect(emitted[0].envelope.data.detected).toEqual([{ agent: 'gemini', by: 'env', marker: 'GEMINI_CLI' }]);
         expect(fs.existsSync(path.join(projectRoot, '.gemini', 'skills'))).toBe(true);
+      });
+    });
+  });
+
+  // --- #572: `glight init` creates the workspace through the shared step ----
+  describe('handleInit — creates the workspace (#572)', () => {
+    const telemetry = require('../../src/observe/telemetry');
+    const { HOSTS } = require('../../src/init/host-plan');
+    const { findWorkspaceRoot, workspaceFailure } = require('../../src/workspace/discover');
+    const { PREVIOUS_WORKSPACE_DIRNAME, LEGACY_WORKSPACE_DIRNAME } = require('../../src/workspace/layout');
+    const { prepareWorkspace } = require('../../src/workspace/prepare');
+    // The real step, counting its calls; passed as handleInit's `prepare`.
+    function countingPrepare() {
+      const calls = [];
+      const prepare = (args) => {
+        calls.push(args);
+        return prepareWorkspace(args);
+      };
+      return { prepare, calls };
+    }
+
+    const wsRoot = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-initws-')));
+    const cfg = (root) => path.join(root, '.glight', 'config.json');
+    // Run init the way buildProgram does: with the discovery result for cwd.
+    const init = (projectRoot, agent, extra = {}) =>
+      handleInit({ projectRoot, workspace: findWorkspaceRoot(projectRoot), env: userConfigEnv(), ...extra }, agent);
+    // A project holding a workspace of an older name, with its marker.
+    function olderWorkspace(dirname) {
+      const root = wsRoot();
+      fs.mkdirSync(path.join(root, dirname));
+      fs.writeFileSync(path.join(root, dirname, 'config.json'), '{}\n');
+      return root;
+    }
+
+    beforeEach(() => telemetry._resetMemo());
+
+    test('a fresh project gets .glight/ and the host files; data.workspace lists the created paths and the notice', () => {
+      const projectRoot = wsRoot();
+      const r = init(projectRoot, 'claude');
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope.ok).toBe(true);
+      expect(fs.existsSync(path.join(projectRoot, '.mcp.json'))).toBe(true);
+      expect(fs.existsSync(cfg(projectRoot))).toBe(true);
+      expect(r.envelope.data.agent).toBe('claude');
+      expect(r.envelope.data.workspace).toEqual({
+        ok: true,
+        created: expect.arrayContaining([cfg(projectRoot), path.join(projectRoot, '.glight', 'scenarios')]),
+        upgraded: [],
+        telemetry: { enabled: false, reason: 'not_configured', notice: telemetry.CONSENT_NOTICE },
+      });
+      // No ancestor, nothing refreshed: still no hint.
+      expect(r.envelope.hint).toBeUndefined();
+    });
+
+    test('requires the discovery result: there is no fallback discovery', () => {
+      const projectRoot = wsRoot();
+      expect(() => handleInitWith({ projectRoot, env: userConfigEnv() }, 'cursor')).toThrow(
+        /requires the discovery result/
+      );
+      expect(fs.existsSync(path.join(projectRoot, '.glight'))).toBe(false);
+    });
+
+    test('--agent all creates the workspace once and reports one data.workspace', () => {
+      const projectRoot = wsRoot();
+      const { prepare, calls } = countingPrepare();
+      const r = init(projectRoot, 'all', { prepare });
+      expect(r.exitKind).toBe('ok');
+      expect(calls).toHaveLength(1);
+      expect(r.envelope.data.agents).toHaveLength(HOSTS.length);
+      expect(r.envelope.data.workspace.ok).toBe(true);
+      expect(r.envelope.data.workspace.created).toContain(cfg(projectRoot));
+    });
+
+    test('auto-detected multi-agent init creates the workspace once', () => {
+      const projectRoot = wsRoot();
+      fs.writeFileSync(path.join(projectRoot, 'AGENTS.md'), '');
+      const { prepare, calls } = countingPrepare();
+      const r = init(projectRoot, undefined, { env: userConfigEnv({ CLAUDECODE: '1' }), prepare });
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope.data.agents.map((a) => a.agent)).toEqual(['claude', 'agents']);
+      expect(calls).toHaveLength(1);
+      expect(r.envelope.data.workspace.ok).toBe(true);
+      // init's own hint first, nothing appended when there is no ancestor.
+      expect(r.envelope.hint).toMatch(/^installed for the detected agents: /);
+    });
+
+    test('init that fails before installing anything does not touch the workspace', () => {
+      const projectRoot = wsRoot();
+      const unknown = init(projectRoot, 'frobnicator');
+      expect(unknown.envelope).not.toHaveProperty('data');
+      const none = init(projectRoot, undefined, { env: userConfigEnv(), detect: () => [] });
+      expect(none.envelope).not.toHaveProperty('data');
+      expect(fs.existsSync(path.join(projectRoot, '.glight'))).toBe(false);
+    });
+
+    test('re-running init leaves an existing config.json byte-identical', () => {
+      const projectRoot = wsRoot();
+      init(projectRoot, 'claude');
+      const custom = JSON.stringify({ app_package: 'com.x' }, null, 2) + '\n';
+      fs.writeFileSync(cfg(projectRoot), custom);
+      const r = init(projectRoot, 'claude');
+      expect(r.envelope.data.workspace).toMatchObject({ ok: true, created: [] });
+      expect(fs.readFileSync(cfg(projectRoot), 'utf8')).toBe(custom);
+    });
+
+    test('a workspace above cwd: init scaffolds here and carries the ancestor-shadow hint', () => {
+      const ancestor = wsRoot();
+      fs.mkdirSync(path.join(ancestor, '.git'));
+      init(ancestor, 'claude');
+      const projectRoot = path.join(ancestor, 'app');
+      fs.mkdirSync(projectRoot);
+      const r = init(projectRoot, 'claude');
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope.data.workspace.ok).toBe(true);
+      expect(fs.existsSync(cfg(projectRoot))).toBe(true);
+      expect(r.envelope.hint).toContain(`ancestor directory (${ancestor})`);
+      expect(r.envelope.hint).toContain('shadows it');
+    });
+
+    test('the ancestor hint is merged after init\'s own hint with "; "', () => {
+      const ancestor = wsRoot();
+      fs.mkdirSync(path.join(ancestor, '.git'));
+      init(ancestor, 'claude');
+      const projectRoot = path.join(ancestor, 'app');
+      fs.mkdirSync(projectRoot);
+      const r = init(projectRoot, 'gemini', { inspect: () => [{ agent: 'gemini', installed: true }] });
+      expect(r.envelope.hint).toMatch(/^refreshed \d+ stale file\(s\) for gemini; An existing workspace was found in an ancestor directory/);
+    });
+
+    describe('a refused workspace does not fail init', () => {
+      test.each([
+        ['a 1.x workspace', () => olderWorkspace(PREVIOUS_WORKSPACE_DIRNAME), /glight migrate/],
+        ['a legacy workspace', () => olderWorkspace(LEGACY_WORKSPACE_DIRNAME), new RegExp(`mv ${LEGACY_WORKSPACE_DIRNAME}`)],
+        ['an unsafe workspace', () => {
+          const root = wsRoot();
+          const outside = wsRoot();
+          fs.writeFileSync(path.join(outside, 'config.json'), '{}\n');
+          fs.symlinkSync(outside, path.join(root, '.glight'));
+          return root;
+        }, /Replace the link/],
+      ])('%s: host files written, ok, data.workspace carries the refusal, the hint names the fix', (_, make, fix) => {
+        const projectRoot = make();
+        const workspace = findWorkspaceRoot(projectRoot);
+        const { envelope: refusal } = workspaceFailure(workspace);
+        const r = handleInit({ projectRoot, workspace, env: userConfigEnv() }, 'claude');
+        expect(r.exitKind).toBe('ok');
+        expect(r.envelope.ok).toBe(true);
+        expect(fs.existsSync(path.join(projectRoot, '.mcp.json'))).toBe(true);
+        expect(r.envelope.data.workspace).toEqual({
+          ok: false,
+          kind: refusal.error.kind,
+          message: refusal.error.message,
+          hint: refusal.hint,
+        });
+        expect(r.envelope.hint).toBe(refusal.hint);
+        expect(r.envelope.hint).toMatch(fix);
+      });
+    });
+
+    test('an unexpected throw from the step is a refusal in data.workspace, classified like the boundary does', () => {
+      // `.glight` links to an outside dir with no config.json: discovery sees no
+      // workspace, and the scaffold's safe-fs walk then refuses the link.
+      const projectRoot = wsRoot();
+      const outside = wsRoot();
+      fs.symlinkSync(outside, path.join(projectRoot, '.glight'));
+      const workspace = findWorkspaceRoot(projectRoot);
+      expect(workspace.kind).toBe('none');
+      const r = handleInit({ projectRoot, workspace, env: userConfigEnv() }, 'claude');
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope.ok).toBe(true);
+      expect(fs.existsSync(path.join(projectRoot, '.mcp.json'))).toBe(true);
+      expect(r.envelope.data.workspace).toMatchObject({ ok: false, kind: 'environment' });
+      expect(r.envelope.data.workspace.message).toMatch(/^Refusing to use workspace path /);
+      expect(r.envelope.hint).toBe(r.envelope.data.workspace.hint);
+      expect(fs.readdirSync(outside)).toEqual([]);
+    });
+
+    test('an unexpected non-typed throw (EACCES) is classified environment', () => {
+      const projectRoot = wsRoot();
+      const prepare = () => {
+        throw Object.assign(new Error('EACCES: permission denied, mkdir'), { code: 'EACCES' });
+      };
+      const r = init(projectRoot, 'claude', { prepare });
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope.data.workspace).toEqual({
+        ok: false,
+        kind: 'environment',
+        message: 'EACCES: permission denied, mkdir',
+        hint: expect.stringMatching(/filesystem operation failed/),
+      });
+    });
+
+    describe('a host install failure still carries data.workspace', () => {
+      const throwing = (code) => ({
+        apply() { throw Object.assign(new Error('boom'), { code }); },
+      });
+
+      test('--agent all partial_failure', () => {
+        const projectRoot = wsRoot();
+        const { ADAPTERS } = require('../../src/init/adapters');
+        const r = init(projectRoot, 'all', { adapters: { ...ADAPTERS, copilot: throwing('EACCES') } });
+        expect(r.exitKind).toBe('partial');
+        expect(r.envelope.error.kind).toBe('partial_failure');
+        expect(r.envelope.data.workspace).toMatchObject({ ok: true });
+        expect(fs.existsSync(cfg(projectRoot))).toBe(true);
+      });
+
+      test('a single agent failing', () => {
+        const projectRoot = wsRoot();
+        const r = init(projectRoot, 'claude', { adapters: { claude: throwing('corrupt_mcp_config') } });
+        expect(r.exitKind).toBe('invalid_input');
+        expect(r.envelope.data.agents).toHaveLength(1);
+        expect(r.envelope.data.workspace).toMatchObject({ ok: true });
+      });
+
+      test('a single agent refused by a typed refusal, with a refused workspace: both hints, init\'s first', () => {
+        const projectRoot = olderWorkspace(PREVIOUS_WORKSPACE_DIRNAME);
+        const { UnsafePathError } = require('../../src/workspace/safe-fs');
+        const err = new UnsafePathError('/p/.claude/skills', 'symlink', { scope: 'project' });
+        const r = init(projectRoot, 'claude', { adapters: { claude: { apply() { throw err; } } } });
+        expect(r.envelope.error.kind).toBe(err.kind);
+        expect(r.envelope.data.workspace.ok).toBe(false);
+        expect(r.envelope.hint.startsWith(`${err.hint}; `)).toBe(true);
+        expect(r.envelope.hint).toMatch(/glight migrate/);
       });
     });
   });

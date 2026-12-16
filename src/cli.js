@@ -31,7 +31,6 @@ const { validateEntryText, MAX_ENTRY_LEN } = require('./memory/entries');
 const configManager = require('./config/manager');
 const { coerceValue } = require('./config/coerce');
 const { validateAt, subschemaAt, defaultAt } = require('./config/schema');
-const { scaffold } = require('./setup/scaffold');
 const guideEmitter = require('./guide/emitter');
 const { ADAPTERS } = require('./init/adapters');
 const { inspectHosts, ADVISORY_FS_CODES } = require('./init/host-plan');
@@ -73,6 +72,7 @@ const { handleAssertReference } = require('./run/assert-reference');
 const { makeRunTrace } = require('./run/trace');
 const { parsePositiveInt } = require('./util/parse-positive-int');
 const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require('./workspace/discover');
+const { prepareWorkspace } = require('./workspace/prepare');
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
 const { ownValue, ForbiddenSegmentError } = require('./util/own-key');
 const { envNamesRead } = require('./scenario/references');
@@ -1135,72 +1135,22 @@ function storeHint(store) {
 // on success; only their ERROR paths (unknown topic/name) fall back to the
 // `fail(...)` envelope + exit 3.
 
-// `workspace` is the discovery result (`findWorkspaceRoot`) for cwd, and setup
-// switches on its kind like every other consumer:
-//   - found: setup still scaffolds in cwd (`projectRoot`). It is the one verb
-//     whose job is to create a workspace where the user stands, but a found
-//     root ABOVE cwd is shadowed by the new one for every later verb run below
-//     it, so the hint says so.
-//   - previous: a 1.x workspace at or above cwd. Scaffolding would leave an
-//     empty new workspace beside (or below) the user's real one, and every
-//     later verb would then use the empty one. Refused with the migrate hint.
-//     Discovery reports `previous` only when no new workspace sits beside it.
-//   - legacy: an older visible-folder workspace at or above cwd. Scaffolding beside or
-//     below it would fork the user's state into two directories. Discovery
-//     reports `legacy` only when no new workspace sits beside it, so a user
-//     mid-recovery gets through.
-//   - unsafe: a refused workspace at or above cwd (#346). Scaffolding below it
-//     would silently create a nested workspace that hides the refusal, and
-//     every later verb run here would use it, the "wrong project" outcome
-//     discovery stops to prevent. Refused with the refusal's own message.
-//   - none: scaffold, no hint.
-// Discovery owns the walk, so setup honours the same answer every other verb
-// does: checking only cwd let `glight setup` from a subdirectory scaffold a
-// nested workspace under a legacy (or refused) project.
+// `glight setup` is the shared workspace step (src/workspace/prepare.js, #572)
+// as a verb: a refused workspace is the step's failure verbatim, and anything
+// the scaffold throws is left to the envelope boundary. `workspace` is the
+// discovery result for cwd; `projectRoot` is cwd, where the workspace is made.
 function handleSetup({ projectRoot, workspace, env = process.env }) {
-  if (!workspace) throw new TypeError('handleSetup requires the discovery result (workspace)');
-  let ancestorRoot = null;
-  switch (workspace.kind) {
-    case 'previous':
-    case 'legacy':
-    case 'unsafe':
-      return workspaceFailure(workspace);
-    case 'found':
-      if (workspace.root !== projectRoot) ancestorRoot = workspace.root;
-      break;
-    case 'none':
-      break;
-    default:
-      throw new Error(`setup: unknown workspace kind "${workspace.kind}"`);
-  }
-  const r = scaffold(projectRoot);
-  // Taken AFTER scaffold, so a fresh workspace reads the `enabled: false` it
-  // was just given (`not_configured`) and an existing one reads its own config.
-  //
-  // #348: this used to be a hard-coded `enabled: false`. On a cloned repo whose
-  // committed config opted in, that was wrong: the committed key alone turned
-  // telemetry on, so the setup run that reported "off" spooled its own
-  // verb.end and the next daemon or `glight telemetry flush` uploaded it. Now it
-  // is the decision every verb acts on, and with consent recorded per user a
-  // committed opt-in reads `not_consented_locally`.
-  const decision = observeTelemetry.decideForProject(projectRoot, env);
-  const hint = ancestorRoot
-    ? `An existing workspace was found in an ancestor directory (${ancestorRoot}). This new workspace in ${projectRoot} shadows it for every glight verb run from here or below; remove it if you meant to use the ancestor's.`
-    : null;
+  const step = prepareWorkspace({ projectRoot, workspace, env });
+  if (!step.ok) return step.failure;
   return {
     envelope: ok(
       {
-        created: r.created,
-        upgraded: r.upgraded,
-        // A NOTICE, not a prompt. glight verbs are invoked by an agent, so there
-        // is nobody at the keyboard to answer a question — and an agent answering
-        // a consent question on a human's behalf is worse than not asking. It
-        // rides in the envelope (structured, in-band) rather than as a stderr
-        // banner, so the agent can surface it to the human it belongs to.
-        telemetry: { enabled: decision.enabled, reason: decision.reason, notice: observeTelemetry.CONSENT_NOTICE },
+        created: step.created,
+        upgraded: step.upgraded,
+        telemetry: step.telemetry,
         next: 'ask your agent to generate a first scenario (it asks only for the app ID); optional: `glight guide setup` runs the full project analysis up front',
       },
-      hint
+      step.ancestorHint
     ),
     exitKind: 'ok',
   };
@@ -1686,18 +1636,8 @@ function initEach({ projectRoot, adapters, inspect }, agents, { data = {}, hint 
 
 // `glight init` with no --agent (#569): install for every agent the project
 // root's marker files or the environment name (src/init/detect-agents.js).
-function initDetected(deps, env, detect) {
-  const detected = detect(deps.projectRoot, env);
-  if (detected.length === 0) {
-    return {
-      envelope: fail(
-        'invalid_input',
-        'no agent detected',
-        `No agent detected. Run: ${initAgentUsage()}`
-      ),
-      exitKind: 'invalid_input',
-    };
-  }
+// `detected` is non-empty: handleInit refuses an empty detection first.
+function initDetected(deps, detected) {
   const named = detected.map((d) => `${d.agent} (${d.by} ${d.marker})`).join(', ');
   return initEach(deps, detected.map((d) => d.agent), {
     data: { detected },
@@ -1705,24 +1645,8 @@ function initDetected(deps, env, detect) {
   });
 }
 
-function handleInit(
-  { projectRoot, adapters = ADAPTERS, inspect = inspectHosts, env = process.env, detect = detectAgents },
-  agent
-) {
-  if (agent === undefined) return initDetected({ projectRoot, adapters, inspect }, env, detect);
-  const known = Object.keys(adapters);
-  if (agent === 'all') return initEach({ projectRoot, adapters, inspect }, known);
-  const adapter = ownValue(adapters, agent);
-  if (!adapter) {
-    return {
-      envelope: fail(
-        'invalid_input',
-        `unknown agent "${agent}"`,
-        `supported: ${INIT_AGENT_CHOICES.join(', ')}`
-      ),
-      exitKind: 'invalid_input',
-    };
-  }
+// One named agent.
+function initOne({ projectRoot, inspect }, adapter, agent) {
   const wasInstalled = installedBefore(inspect, projectRoot);
   const { record: r, err } = applyOneAdapter(adapter, agent, projectRoot);
   if (!r.ok) {
@@ -1749,6 +1673,83 @@ function handleInit(
     envelope: ok({ agent: r.agent, changes: r.changes }, refreshHint([r], wasInstalled)),
     exitKind: 'ok',
   };
+}
+
+// The shared workspace step (src/workspace/prepare.js, #572) as init reports
+// it: `report` is `data.workspace`, `hint` is what init appends to its own.
+// A refusal does not fail init, whose exit reflects the host files alone, and
+// neither does anything the step throws (EACCES, a link under .glight/ refused
+// by safe-fs): it is classified by toEnvelope, as the boundary would for
+// setup, and reported as a refusal.
+function initWorkspace({ projectRoot, workspace, env, prepare }) {
+  const refused = ({ envelope }) => ({
+    report: { ok: false, kind: envelope.error.kind, message: envelope.error.message, hint: envelope.hint },
+    hint: envelope.hint,
+  });
+  let step;
+  try {
+    step = prepare({ projectRoot, workspace, env });
+  } catch (err) {
+    return refused(toEnvelope(err));
+  }
+  if (!step.ok) return refused(step.failure);
+  return {
+    report: { ok: true, created: step.created, upgraded: step.upgraded, telemetry: step.telemetry },
+    hint: step.ancestorHint,
+  };
+}
+
+// Add `data.workspace` to an init result, success or failure, and append the
+// step's hint after init's own.
+function withWorkspace({ envelope, exitKind }, { report, hint }) {
+  const merged = { ...envelope, data: { ...envelope.data, workspace: report } };
+  const hints = [envelope.hint, hint].filter(Boolean);
+  if (hints.length) merged.hint = hints.join('; ');
+  return { envelope: merged, exitKind };
+}
+
+// `workspace` is the discovery result for cwd, required as setup requires it:
+// buildProgram passes the one it resolved. Init installs the host files, then
+// runs the workspace step once, whatever the host outcome. It does not run the
+// step when init refuses before installing anything (an unknown --agent, no
+// agent detected).
+function handleInit(
+  { projectRoot, adapters = ADAPTERS, inspect = inspectHosts, env = process.env, detect = detectAgents, prepare = prepareWorkspace, workspace },
+  agent
+) {
+  if (!workspace) throw new TypeError('handleInit requires the discovery result (workspace)');
+  const deps = { projectRoot, adapters, inspect };
+  let installed;
+  if (agent === undefined) {
+    const detected = detect(projectRoot, env);
+    if (detected.length === 0) {
+      return {
+        envelope: fail(
+          'invalid_input',
+          'no agent detected',
+          `No agent detected. Run: ${initAgentUsage()}`
+        ),
+        exitKind: 'invalid_input',
+      };
+    }
+    installed = initDetected(deps, detected);
+  } else if (agent === 'all') {
+    installed = initEach(deps, Object.keys(adapters));
+  } else {
+    const adapter = ownValue(adapters, agent);
+    if (!adapter) {
+      return {
+        envelope: fail(
+          'invalid_input',
+          `unknown agent "${agent}"`,
+          `supported: ${INIT_AGENT_CHOICES.join(', ')}`
+        ),
+        exitKind: 'invalid_input',
+      };
+    }
+    installed = initOne(deps, adapter, agent);
+  }
+  return withWorkspace(installed, initWorkspace({ projectRoot, workspace, env, prepare }));
 }
 
 // `glight doctor` (#144): report whether the host integration `glight init`
@@ -3008,7 +3009,7 @@ function buildProgram(deps = {}) {
     .action(withEnvelope((opts) => {
       // cwd, as before discovery existed: init writes host files where the
       // user invoked it.
-      const r = handleInit({ projectRoot: cwd }, opts.agent);
+      const r = handleInit({ projectRoot: cwd, workspace }, opts.agent);
       emit(r, humanFlag());
     }));
 

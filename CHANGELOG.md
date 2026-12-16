@@ -39,6 +39,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the ask-before-saving, never-overwrite, append or decline rules, skips a key
   form before writing, or names another config key.
 
+- **`glight init` creates the workspace**
+  ([#572](https://github.com/sh3lan93/glight/issues/572)). After installing
+  the host files, `init` creates `.glight/` the way `glight setup` does, once
+  per run whatever `--agent` says, and reports it in an additive
+  `data.workspace`: `{ ok: true, created, upgraded, telemetry }`, or
+  `{ ok: false, kind, message, hint }` when the workspace is refused (a 1.x,
+  older or unsafe workspace at or above the current directory). A refused
+  workspace does not fail `init`: the host files are still written, and the
+  hint names the fix (`glight migrate` for a 1.x workspace). A workspace above
+  the current directory adds `setup`'s shadow note to the hint. Re-running
+  `init` never rewrites an existing `config.json`.
+
 ### 🔄 Changed
 
 - **`/glight-setup` is an optional deep pass that works in a fresh project**
@@ -53,6 +65,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   files; `glight doctor` reports older ones as stale. A new lint guard,
   `tests/lint/setup-optional-pass.test.js`, holds every setup surface to
   this and fails when the generate guide loses its app-ID step.
+
+- **`glight setup` and `glight init` share one workspace step**
+  ([#572](https://github.com/sh3lan93/glight/issues/572)). The refusal and
+  scaffold rules moved out of the `setup` handler into
+  `src/workspace/prepare.js`. This change leaves `setup`'s
+  envelope and behaviour as they were.
 
 ---
 
