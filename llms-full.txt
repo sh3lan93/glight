@@ -213,7 +213,7 @@ glight setup
       "reason": "not_configured",
       "notice": "Telemetry is off by default and nothing is sent until you turn it on. …"
     },
-    "next": "run `glight guide setup`"
+    "next": "ask your agent to generate a first scenario (it asks only for the app ID); optional: `glight guide setup` runs the full project analysis up front"
   },
   "schema_version": "2.1"
 }
@@ -418,7 +418,7 @@ GitHub Actions recipe to replay the same scenario in CI.
     
       
     
-    December 15, 2026
+    December 16, 2026
 
 ---
 
@@ -10423,7 +10423,7 @@ The starter config.json written on first run:
   }
 }
 
-telemetry.enabled is written as a visible false: telemetry stays off until you run glight telemetry enable. The verb takes no flags. Its envelope lists what it made in data.created and any .gitignore it brought up to date in data.upgraded, reports the telemetry decision in data.telemetry, and points to the next step in data.next (glight guide setup).
+telemetry.enabled is written as a visible false: telemetry stays off until you run glight telemetry enable. The verb takes no flags. Its envelope lists what it made in data.created and any .gitignore it brought up to date in data.upgraded, reports the telemetry decision in data.telemetry, and points to the next step in data.next: generating a first scenario with your agent, with glight guide setup named as the optional full project analysis.
 Upgrading from 2.x? See Upgrade to 3.0.
 
 Analyze the project into config.json
@@ -10578,7 +10578,7 @@ FAQ: Setup Issues
     
       
     
-    December 15, 2026
+    December 16, 2026
 
 ---
 
