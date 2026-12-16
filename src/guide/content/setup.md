@@ -1,6 +1,14 @@
 # Guide: setup
 
-You are configuring a mobile-QA workspace by **analyzing this project**. The mechanical part is already done: `glight setup` has scaffolded the `.glight/` tree (scenarios, screenshots, results) and written a starter `config.json`. **This guide completes the project analysis** — you inspect the codebase, infer each fact, confirm anything uncertain with the user, and PERSIST every finding with `glight config set <key> <value>`. Read each value back with `glight config get <key>` to confirm it landed.
+You are configuring a mobile-QA workspace by **analyzing this project**. **This guide is the project analysis** — you inspect the codebase, infer each fact, confirm anything uncertain with the user, and PERSIST every finding with `glight config set <key> <value>`. Read each value back with `glight config get <key>` to confirm it landed.
+
+## Before you start: run `glight setup` first
+
+Run `glight setup` first. It is idempotent: it creates the `.glight/` tree (scenarios, screenshots, results) and a starter `config.json` when they are missing, and when they exist (from `glight init` or an earlier run) it leaves them and every config value untouched. Running it again is harmless either way. If it fails, stop and show the user its `error` and `hint`.
+
+## This pass is optional
+
+No scenario needs this pass first: generate asks for the app ID itself when the config has none, and offers to save what it learned once a scenario is saved. Run this pass when the team wants the whole config filled in up front: on top of generate's own app-ID step it adds the project name, the framework, the build environments, the protected directories, the architecture, how loading appears, the business domain and the business-critical paths.
 
 The configuration is **portable**: one config and the scenarios it drives run unchanged across both supported mobile platforms. You are doing LLM analysis work, not running a fixed script — read real project files, reason about what you find, and only ask the user when a value genuinely cannot be inferred.
 
@@ -113,6 +121,7 @@ Read the persisted values back with `glight config get <key>` for each finding, 
 
 ### DO
 
+- Run `glight setup` first; it is idempotent.
 - Inspect real project files before inferring any value.
 - Persist every finding with `glight config set <key> <value>` and verify with `glight config get`.
 - Ask the user directly for any value that cannot be inferred, and confirm uncertain inferences.
@@ -121,5 +130,4 @@ Read the persisted values back with `glight config get <key>` for each finding, 
 ### DON'T
 
 - Modify app source code — this guide only reads it and writes the workspace config.
-- Re-scaffold the workspace — `glight setup` already created the directory tree and starter config.
 - Invent a value you cannot find evidence for — ask the user instead.

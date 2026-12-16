@@ -25,9 +25,10 @@ const SKILL_META = {
   setup: {
     name: `${CLI_NAME}-setup`,
     description:
-      'Initialise and configure a .glight/ workspace by analysing the ' +
-      'project. Use when the user wants to set up, configure, or initialise ' +
-      'mobile QA automation for this project.',
+      'Optional deep pass that analyses the project and fills the .glight/ ' +
+      'workspace config up front; a first scenario does not need it. Use when ' +
+      'the user wants to set up, configure, or initialise mobile QA ' +
+      'automation for this project.',
   },
 };
 

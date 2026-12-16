@@ -1,0 +1,50 @@
+'use strict';
+
+// #574: the setup pass is optional and works in a fresh project. Every surface
+// that tells an agent how to run it — the pulled guide, its invariants, and the
+// command and skill `glight init` installs from them — must say to run
+// `glight setup` first (it is idempotent) and must never claim the workspace
+// already exists. The guide must also say the pass is optional and what it adds
+// over generate's own app-ID step.
+
+const { guideSource } = require('../helpers/guide-sources');
+const { readInvariants, renderSkill } = require('../../src/init/skill-renderer');
+const { planHost } = require('../../src/init/host-plan');
+const { SKILL_META } = require('../../src/init/skill-meta');
+
+const RUN_SETUP_FIRST = /run `glight setup` first/i;
+const STALE_PREMISE = /already (created|scaffolded|done)|re-scaffold/i;
+
+function surfaces() {
+  const claudeSetupCommand = planHost('claude').files.find((f) => /setup\.md$/.test(f.rel) && !/SKILL\.md$/.test(f.rel));
+  if (!claudeSetupCommand) throw new Error('no claude setup command in the host plan');
+  return [
+    ['emitted setup guide', guideSource('setup').emit()],
+    ['setup invariants', readInvariants('setup')],
+    ['setup skill', renderSkill('setup').content],
+    ['claude setup command', claudeSetupCommand.content],
+  ];
+}
+
+describe('setup is an optional pass that runs `glight setup` first (#574)', () => {
+  for (const [name, text] of surfaces()) {
+    it(`${name} says to run \`glight setup\` first and that it is idempotent`, () => {
+      expect(text).toMatch(RUN_SETUP_FIRST);
+      expect(text).toMatch(/idempotent/i);
+    });
+
+    it(`${name} does not claim the workspace already exists`, () => {
+      expect(text).not.toMatch(STALE_PREMISE);
+    });
+  }
+
+  it('the setup guide says the pass is optional and what it adds over generate', () => {
+    const out = guideSource('setup').emit();
+    expect(out).toMatch(/optional/i);
+    expect(out).toMatch(/generate[^.]*app ID/i);
+  });
+
+  it('the setup skill description calls it optional', () => {
+    expect(SKILL_META.setup.description).toMatch(/optional/i);
+  });
+});
