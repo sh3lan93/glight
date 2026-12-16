@@ -3908,7 +3908,16 @@ describe('cli handlers', () => {
     const { HOSTS } = require('../../src/init/host-plan');
     const { findWorkspaceRoot, workspaceFailure } = require('../../src/workspace/discover');
     const { PREVIOUS_WORKSPACE_DIRNAME, LEGACY_WORKSPACE_DIRNAME } = require('../../src/workspace/layout');
-    const prepare = require('../../src/workspace/prepare');
+    const { prepareWorkspace } = require('../../src/workspace/prepare');
+    // The real step, counting its calls; passed as handleInit's `prepare`.
+    function countingPrepare() {
+      const calls = [];
+      const prepare = (args) => {
+        calls.push(args);
+        return prepareWorkspace(args);
+      };
+      return { prepare, calls };
+    }
 
     const wsRoot = () => fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'glight-initws-')));
     const cfg = (root) => path.join(root, '.glight', 'config.json');
@@ -3953,34 +3962,26 @@ describe('cli handlers', () => {
 
     test('--agent all creates the workspace once and reports one data.workspace', () => {
       const projectRoot = wsRoot();
-      const spy = jest.spyOn(prepare, 'prepareWorkspace');
-      try {
-        const r = init(projectRoot, 'all');
-        expect(r.exitKind).toBe('ok');
-        expect(spy).toHaveBeenCalledTimes(1);
-        expect(r.envelope.data.agents).toHaveLength(HOSTS.length);
-        expect(r.envelope.data.workspace.ok).toBe(true);
-        expect(r.envelope.data.workspace.created).toContain(cfg(projectRoot));
-      } finally {
-        spy.mockRestore();
-      }
+      const { prepare, calls } = countingPrepare();
+      const r = init(projectRoot, 'all', { prepare });
+      expect(r.exitKind).toBe('ok');
+      expect(calls).toHaveLength(1);
+      expect(r.envelope.data.agents).toHaveLength(HOSTS.length);
+      expect(r.envelope.data.workspace.ok).toBe(true);
+      expect(r.envelope.data.workspace.created).toContain(cfg(projectRoot));
     });
 
     test('auto-detected multi-agent init creates the workspace once', () => {
       const projectRoot = wsRoot();
       fs.writeFileSync(path.join(projectRoot, 'AGENTS.md'), '');
-      const spy = jest.spyOn(prepare, 'prepareWorkspace');
-      try {
-        const r = init(projectRoot, undefined, { env: userConfigEnv({ CLAUDECODE: '1' }) });
-        expect(r.exitKind).toBe('ok');
-        expect(r.envelope.data.agents.map((a) => a.agent)).toEqual(['claude', 'agents']);
-        expect(spy).toHaveBeenCalledTimes(1);
-        expect(r.envelope.data.workspace.ok).toBe(true);
-        // init's own hint first, nothing appended when there is no ancestor.
-        expect(r.envelope.hint).toMatch(/^installed for the detected agents: /);
-      } finally {
-        spy.mockRestore();
-      }
+      const { prepare, calls } = countingPrepare();
+      const r = init(projectRoot, undefined, { env: userConfigEnv({ CLAUDECODE: '1' }), prepare });
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope.data.agents.map((a) => a.agent)).toEqual(['claude', 'agents']);
+      expect(calls).toHaveLength(1);
+      expect(r.envelope.data.workspace.ok).toBe(true);
+      // init's own hint first, nothing appended when there is no ancestor.
+      expect(r.envelope.hint).toMatch(/^installed for the detected agents: /);
     });
 
     test('init that fails before installing anything does not touch the workspace', () => {
@@ -4076,21 +4077,17 @@ describe('cli handlers', () => {
 
     test('an unexpected non-typed throw (EACCES) is classified environment', () => {
       const projectRoot = wsRoot();
-      const spy = jest.spyOn(prepare, 'prepareWorkspace').mockImplementation(() => {
+      const prepare = () => {
         throw Object.assign(new Error('EACCES: permission denied, mkdir'), { code: 'EACCES' });
+      };
+      const r = init(projectRoot, 'claude', { prepare });
+      expect(r.exitKind).toBe('ok');
+      expect(r.envelope.data.workspace).toEqual({
+        ok: false,
+        kind: 'environment',
+        message: 'EACCES: permission denied, mkdir',
+        hint: expect.stringMatching(/filesystem operation failed/),
       });
-      try {
-        const r = init(projectRoot, 'claude');
-        expect(r.exitKind).toBe('ok');
-        expect(r.envelope.data.workspace).toEqual({
-          ok: false,
-          kind: 'environment',
-          message: 'EACCES: permission denied, mkdir',
-          hint: expect.stringMatching(/filesystem operation failed/),
-        });
-      } finally {
-        spy.mockRestore();
-      }
     });
 
     describe('a host install failure still carries data.workspace', () => {

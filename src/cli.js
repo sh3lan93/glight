@@ -72,8 +72,7 @@ const { handleAssertReference } = require('./run/assert-reference');
 const { makeRunTrace } = require('./run/trace');
 const { parsePositiveInt } = require('./util/parse-positive-int');
 const { findWorkspaceRoot, foundRoot: foundRootOf, workspaceFailure } = require('./workspace/discover');
-// Called through the module object, so a test can count the calls.
-const workspacePrep = require('./workspace/prepare');
+const { prepareWorkspace } = require('./workspace/prepare');
 const { UnsafePathError, userDest } = require('./workspace/safe-fs');
 const { ownValue, ForbiddenSegmentError } = require('./util/own-key');
 const { envNamesRead } = require('./scenario/references');
@@ -1141,7 +1140,7 @@ function storeHint(store) {
 // the scaffold throws is left to the envelope boundary. `workspace` is the
 // discovery result for cwd; `projectRoot` is cwd, where the workspace is made.
 function handleSetup({ projectRoot, workspace, env = process.env }) {
-  const step = workspacePrep.prepareWorkspace({ projectRoot, workspace, env });
+  const step = prepareWorkspace({ projectRoot, workspace, env });
   if (!step.ok) return step.failure;
   return {
     envelope: ok(
@@ -1682,14 +1681,14 @@ function initOne({ projectRoot, inspect }, adapter, agent) {
 // neither does anything the step throws (EACCES, a link under .glight/ refused
 // by safe-fs): it is classified by toEnvelope, as the boundary would for
 // setup, and reported as a refusal.
-function initWorkspace({ projectRoot, workspace, env }) {
+function initWorkspace({ projectRoot, workspace, env, prepare }) {
   const refused = ({ envelope }) => ({
     report: { ok: false, kind: envelope.error.kind, message: envelope.error.message, hint: envelope.hint },
     hint: envelope.hint,
   });
   let step;
   try {
-    step = workspacePrep.prepareWorkspace({ projectRoot, workspace, env });
+    step = prepare({ projectRoot, workspace, env });
   } catch (err) {
     return refused(toEnvelope(err));
   }
@@ -1715,7 +1714,7 @@ function withWorkspace({ envelope, exitKind }, { report, hint }) {
 // step when init refuses before installing anything (an unknown --agent, no
 // agent detected).
 function handleInit(
-  { projectRoot, adapters = ADAPTERS, inspect = inspectHosts, env = process.env, detect = detectAgents, workspace },
+  { projectRoot, adapters = ADAPTERS, inspect = inspectHosts, env = process.env, detect = detectAgents, prepare = prepareWorkspace, workspace },
   agent
 ) {
   if (!workspace) throw new TypeError('handleInit requires the discovery result (workspace)');
@@ -1750,7 +1749,7 @@ function handleInit(
     }
     installed = initOne(deps, adapter, agent);
   }
-  return withWorkspace(installed, initWorkspace({ projectRoot, workspace, env }));
+  return withWorkspace(installed, initWorkspace({ projectRoot, workspace, env, prepare }));
 }
 
 // `glight doctor` (#144): report whether the host integration `glight init`
