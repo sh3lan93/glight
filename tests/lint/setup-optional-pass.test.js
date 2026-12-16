@@ -8,6 +8,7 @@
 // over generate's own app-ID step.
 
 const { guideSource } = require('../helpers/guide-sources');
+const { requireSection } = require('./markdown');
 const { readInvariants, renderSkill } = require('../../src/init/skill-renderer');
 const { planHost } = require('../../src/init/host-plan');
 const { SKILL_META } = require('../../src/init/skill-meta');
@@ -42,6 +43,16 @@ describe('setup is an optional pass that runs `glight setup` first (#574)', () =
     const out = guideSource('setup').emit();
     expect(out).toMatch(/optional/i);
     expect(out).toMatch(/generate[^.]*app ID/i);
+  });
+
+  // The claim above is only true while generate keeps its app-ID step (#573),
+  // so the two guides cannot disagree: the generate guide must still open with
+  // a section that persists the app ID.
+  it("the generate guide keeps the app-ID step the setup guide relies on", () => {
+    const generate = guideSource('generate').emit();
+    const section = requireSection(generate, '## App ID first', 'generate.md');
+    expect(section).toContain('glight config get');
+    expect(section).toContain('glight config set');
   });
 
   it('the setup skill description calls it optional', () => {

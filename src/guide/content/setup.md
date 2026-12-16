@@ -8,7 +8,7 @@ Run `glight setup` first. It is idempotent: it creates the `.glight/` tree (scen
 
 ## This pass is optional
 
-No scenario needs this pass first: generate asks for the app ID itself when the config has none, and offers to save what it learned once a scenario is saved. Run this pass when the team wants the whole config filled in up front: on top of generate's own app-ID step it adds the project name, the framework, the build environments, the protected directories, the architecture, how loading appears, the business domain and the business-critical paths.
+No scenario needs this pass first: generate asks for the app ID itself when the config has none. Run this pass when the team wants the whole config filled in up front: on top of generate's own app-ID step it adds the project name, the framework, the build environments, the protected directories, the architecture, how loading appears, the business domain and the business-critical paths.
 
 The configuration is **portable**: one config and the scenarios it drives run unchanged across both supported mobile platforms. You are doing LLM analysis work, not running a fixed script — read real project files, reason about what you find, and only ask the user when a value genuinely cannot be inferred.
 
