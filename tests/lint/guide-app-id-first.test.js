@@ -52,6 +52,19 @@ describe('generate guide — the app ID comes first', () => {
     expect([...new Set(read)].sort()).toEqual([...PLACEHOLDER_KEYS.app_package.keys].sort());
   });
 
+  // The build-file recipe is restated from the setup guide's "App identifiers"
+  // item so a first generate need not pull the setup guide. Every source and
+  // command setup names there must appear here too, so the copies cannot drift.
+  it("names every build-file source and command the setup guide's App identifiers item names", () => {
+    const setupOut = guideSource('setup').emit();
+    const basics = requireSection(setupOut, '## 2. Project basics', 'setup.md');
+    const item = basics.slice(basics.indexOf('- **App identifiers**'));
+    const spans = [...new Set([...item.matchAll(/`([^`]+)`/g)].map((m) => m[1]))];
+    expect(spans.length).toBeGreaterThan(5);
+    const section = appIdSection(out);
+    expect(spans.filter((s) => !section.includes(`\`${s}\``))).toEqual([]);
+  });
+
   it('confirms when there are several candidates and asks when there is no source', () => {
     const section = appIdSection(out);
     expect(section).toMatch(/several candidates/i);
