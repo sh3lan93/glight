@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### ✨ Added
+
+- **The first generate run asks only for the app ID**
+  (first-scenario PRD [#571](https://github.com/sh3lan93/glight/issues/571),
+  [#573](https://github.com/sh3lan93/glight/issues/573)). `glight guide
+  generate` now opens with an "App ID first" section, before any device work.
+  The agent reads `android_package` and `ios_bundle_id` with `glight config
+  get`; when either is set it carries on. When neither is, it reads the app
+  ID from the project's build files, confirms it with you (and asks which one
+  when there are several flavors or targets), or asks you for it when you have
+  only a prebuilt app. It saves the value with `glight config set` and reads
+  it back. It asks nothing else from setup. A new lint guard,
+  `tests/lint/guide-app-id-first.test.js`, fails when the section moves after
+  device work, loses `config get` or `config set`, or names another config key.
+
 ## [3.1.0]
 
 ### ✨ Added
