@@ -2232,6 +2232,8 @@ const ENVIRONMENT_OPTION = ['--environment <v>', "target environment (e.g. 'stag
 // The replay options `glight run` and `glight suite` (#438) share.
 const TIMEOUT_MS_OPTION = ['--timeout-ms <ms>', 'cap, in milliseconds, on how long any one step waits (a positive integer)'];
 const UPDATE_REFERENCES_OPTION = ['--update-references', 'record each screenshot_match capture as its reference image instead of comparing'];
+// `glight run .` (#588): the argument that runs every scenario in the workspace.
+const RUN_ALL_SCENARIOS = '.';
 const JUDGE_OPTION = ['--judge <who>', 'who decides the assertions only an agent can judge (accepted: none)', 'none'];
 
 function buildProgram(deps = {}) {
@@ -2558,13 +2560,41 @@ function buildProgram(deps = {}) {
     });
   };
 
+  // `glight suite`'s action, and `glight run .`'s (#588), which calls it with
+  // no paths: the alias is this one code path, never a second suite. Every
+  // refusal comes before connectBridge: the options (prepareRunOptions, as
+  // `glight run` checks them), then the selection, every scenario loaded
+  // strict (selectScenarios). One bridge and one device lookup for the whole
+  // suite; each scenario its own run id and run trace (handleSuite,
+  // src/run/suite/handle.js). On the alias the suite-only flags are absent:
+  // no tag filter, no --fail-fast.
+  const runSuite = async (paths, opts) => {
+    const options = prepareRunOptions({
+      projectRoot, timeoutMs: opts.timeoutMs, judge: opts.judge, reports: reportValues(opts), cwd, verb: 'suite',
+    });
+    if (options.failure) return emit(options.failure, humanFlag());
+    const selection = selectScenarios({
+      validators, projectRoot, cwd, paths, includeTags: opts.includeTags, excludeTags: opts.excludeTags,
+    });
+    if (selection.failure) return emit(selection.failure, humanFlag());
+    // Every envelope handleSuite returns carries the suite's frozen data, so
+    // each one renders as the suite summary under --human.
+    return withReplayDevice(opts, async (replayDeps, shared) => ({
+      ...(await handleSuite(
+        { ...replayDeps, makeTrace: (runId) => makeRunTrace({ projectRoot, runId }) },
+        { ...options, selected: selection.selected, ...shared, failFast: opts.failFast === true }
+      )),
+      renderHuman: renderSuiteHuman,
+    }));
+  };
+
   // `glight run <scenario>` (replay R1, #278; graduated in #284). prepareRun
   // (src/run/prepare.js) makes every refusal before connectBridge, so none
   // touches a device. Its report options (--junit, --html) and their values
   // come from the report registry (src/run/report-options.js).
   addReportOptions(program
     .command('run <scenario>')
-    .description('Replay a scenario unattended and finalize its result')
+    .description('Replay a scenario (a file path or a scenario id) unattended and finalize its result; `.` runs every scenario in the workspace, as glight suite does')
     .option('--device <id>', 'target device id')
     .option('--run-id <id>', 'run identifier (run_YYYYMMDD_HHMMSS); minted when omitted')
     .option(...TIMEOUT_MS_OPTION)
@@ -2573,6 +2603,23 @@ function buildProgram(deps = {}) {
     .option(...APP_VERSION_OPTION)
     .option(...ENVIRONMENT_OPTION)
     .action(withEnvelope(requireWorkspace(async (scenario, opts) => {
+      // The literal `.` (#588) is `glight suite` with no paths, whatever the
+      // cwd. Only the exact `.`: `./` stays a path. A run id names one run and
+      // the suite mints one per scenario, so --run-id is refused first, before
+      // the option checks and any device work.
+      if (scenario === RUN_ALL_SCENARIOS) {
+        if (opts.runId !== undefined) {
+          return emit({
+            envelope: fail(
+              'invalid_input',
+              '--run-id cannot be used with `glight run .`',
+              'Each scenario of `glight run .` gets its own run id. Drop --run-id, or pass it to `glight run <scenario>` for one scenario.'
+            ),
+            exitKind: 'invalid_input',
+          }, humanFlag());
+        }
+        return runSuite([], opts);
+      }
       // `scenario` as typed: a file path or a scenario id (#586); prepareRun
       // resolves it against cwd and returns the file it read.
       const prepared = prepareRun({
@@ -2599,11 +2646,7 @@ function buildProgram(deps = {}) {
   // `glight suite [path...]` (#438): several scenarios, one invocation, one
   // merged report per format. With no path (#587) it runs the workspace's
   // scenarios directory; that default lives in selectScenarios only, so the
-  // paths go through unchanged. Every refusal comes before connectBridge: the
-  // options (prepareRunOptions, as `glight run` checks them), then the
-  // selection, every scenario loaded strict (selectScenarios). One bridge and
-  // one device lookup for the whole suite; each scenario its own run id and
-  // run trace (handleSuite, src/run/suite/handle.js).
+  // paths go through unchanged. The action is runSuite, above.
   addReportOptions(program
     .command('suite [paths...]')
     .description('Replay several scenarios (files or directories; none means every scenario in the workspace) in one invocation, with one merged report')
@@ -2616,25 +2659,7 @@ function buildProgram(deps = {}) {
     .option(...JUDGE_OPTION))
     .option(...APP_VERSION_OPTION)
     .option(...ENVIRONMENT_OPTION)
-    .action(withEnvelope(requireWorkspace(async (paths, opts) => {
-      const options = prepareRunOptions({
-        projectRoot, timeoutMs: opts.timeoutMs, judge: opts.judge, reports: reportValues(opts), cwd, verb: 'suite',
-      });
-      if (options.failure) return emit(options.failure, humanFlag());
-      const selection = selectScenarios({
-        validators, projectRoot, cwd, paths, includeTags: opts.includeTags, excludeTags: opts.excludeTags,
-      });
-      if (selection.failure) return emit(selection.failure, humanFlag());
-      // Every envelope handleSuite returns carries the suite's frozen data, so
-      // each one renders as the suite summary under --human.
-      return withReplayDevice(opts, async (replayDeps, shared) => ({
-        ...(await handleSuite(
-          { ...replayDeps, makeTrace: (runId) => makeRunTrace({ projectRoot, runId }) },
-          { ...options, selected: selection.selected, ...shared, failFast: opts.failFast === true }
-        )),
-        renderHuman: renderSuiteHuman,
-      }));
-    })));
+    .action(withEnvelope(requireWorkspace(runSuite)));
 
   program
     .command('tap')
