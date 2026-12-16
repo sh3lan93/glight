@@ -7,9 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [3.3.0-rc.2]
+## [3.3.0]
+
+Scenarios run by name: `glight run checkout_flow`, `glight suite` with no
+path, and `glight run .` for every scenario in the workspace. Graduates
+3.3.0-rc.1 and 3.3.0-rc.2. Every path that worked before works the same.
 
 ### ✨ Added
+
+- **`glight run .` runs every scenario in the workspace**
+  (run-by-id PRD [#585](https://github.com/sh3lan93/glight/issues/585),
+  [#588](https://github.com/sh3lan93/glight/issues/588)). The argument `.` is
+  an alias of `glight suite` with no path, from any directory in the project:
+  it goes through the suite's own handler and returns the suite's envelope,
+  `data`, exit codes, `--human` summary and merged `--junit`/`--html`
+  reports. Only the exact `.` is the alias; `./` stays a path. `--run-id`
+  with `.` is `invalid_input` (exit 3) before any other check and any device
+  work, since each scenario gets its own run id. The tag filters and
+  `--fail-fast` stay on `glight suite`.
 
 - **`glight run <scenario_id>` runs a scenario by its id**
   (run-by-id PRD [#585](https://github.com/sh3lan93/glight/issues/585),
@@ -25,10 +40,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read. The id check now lives in `src/scenario/scenario-store.js`, beside
   the scenarios folder's builder, and subscenarios reuse it.
 
-## [3.3.0-rc.1]
-
-### ✨ Added
-
 - **`glight suite` with no path runs every scenario in the workspace**
   (run-by-id PRD [#585](https://github.com/sh3lan93/glight/issues/585),
   [#587](https://github.com/sh3lan93/glight/issues/587)). The verb's argument
@@ -40,6 +51,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   empty, is `invalid_input` (exit 3). Given paths behave exactly as before.
   The workspace's scenarios folder now has one builder,
   `src/scenario/scenario-store.js`.
+
+### 📝 Docs
+
+- `docs/reference/cli-verbs.md` documents `glight run .`;
+  `docs/reference/stability.md` records that `glight run` accepts a scenario
+  id and that `glight run .` returns the suite's `data` (an additive change to
+  a frozen verb).
+
+---
 
 ## [3.2.0]
 

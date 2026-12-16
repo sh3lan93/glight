@@ -2594,7 +2594,7 @@ function buildProgram(deps = {}) {
   // come from the report registry (src/run/report-options.js).
   addReportOptions(program
     .command('run <scenario>')
-    .description('Replay a scenario (a file path or a scenario id) unattended and finalize its result; `.` runs every scenario in the workspace, as glight suite does')
+    .description('Replay a scenario unattended and finalize its result (a file path or a scenario id; `.` runs every scenario, as glight suite does)')
     .option('--device <id>', 'target device id')
     .option('--run-id <id>', 'run identifier (run_YYYYMMDD_HHMMSS); minted when omitted')
     .option(...TIMEOUT_MS_OPTION)

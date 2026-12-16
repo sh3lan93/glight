@@ -77,7 +77,7 @@ function comparable(r) {
     ...envelope.data,
     duration_seconds: typeof envelope.data.duration_seconds,
     junit_path: null,
-    scenarios: envelope.data.scenarios.map(({ run_id, result_path, ...rest }) => rest),
+    scenarios: envelope.data.scenarios.map(({ run_id: _runId, result_path: _resultPath, ...rest }) => rest),
   };
   return { ...envelope, data, exitKind: r.exitKind, runOutcome: r.runOutcome, renderHuman: r.renderHuman };
 }
