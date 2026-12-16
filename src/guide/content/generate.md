@@ -355,7 +355,7 @@ Once the scenario is saved and `glight validate` passes, offer to save what this
    - `business_domain` — one sentence on what the app does, from the screens you drove.
    - `business_critical_paths` — the flow this scenario covers (e.g. `checkout`), only if the list does not already name it.
 
-   A key that already holds a value is not proposed. Keep every proposed value free of OS names: describe what the user sees.
+   A `loading_indicators` or `business_domain` that already holds a value is not proposed. A set `business_critical_paths` list still gains the flow, unless it already names it. Keep every proposed value free of OS names: describe what the user sees.
 3. Ask the user, in one message, to accept, edit or decline each proposal. Persist only what the user accepts; never overwrite a set value without asking.
 4. Persist each accepted value under the key form that already holds a value, or under the flat key when neither does:
    - `glight config set loading_indicators "<plain-English description>"`

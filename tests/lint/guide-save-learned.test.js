@@ -72,6 +72,20 @@ describe('generate guide — save what you learned', () => {
     expect(section).toMatch(/JSON array/);
   });
 
+  // A set critical-paths list still gains the flow just covered, so the rule
+  // that skips a set key must name only the single-value keys (#575 round 2).
+  it('skips only a set single-value key, never a set critical-paths list', () => {
+    const sentences = learnedSection(out)
+      .split(/(?<=\.)\s/)
+      .filter((t) => /not proposed/i.test(t));
+    expect(sentences.length).toBeGreaterThan(0);
+    for (const t of sentences) {
+      expect(t).not.toMatch(/business_critical_paths|\bA key\b/);
+      expect(t).toContain('`loading_indicators`');
+      expect(t).toContain('`business_domain`');
+    }
+  });
+
   // Approved decision: write back to the key form that already holds the
   // value, else the flat key. The critical paths are the one key written while
   // a value exists, so both of their forms must have a runnable write.
