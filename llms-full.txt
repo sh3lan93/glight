@@ -2812,7 +2812,7 @@ An incomplete run exits 7
 When nothing failed but an assertion was recorded with --pass pending, glight result finalize writes the result with status: "incomplete" and exits 7 (incomplete). The hint lists the pending assertion ids and the exact glight result add-assertion … --judge agent command for each, followed by the glight result finalize --run-id <id> --scenario <path> that completes the run, with the scenario's absolute path so it works from any directory. See completing an incomplete run.
 
 Workspace verbs
-Scaffold and configure the .glight/ workspace.
+Scaffold and configure the .glight/ workspace. glight init creates the same workspace through the same step (see Agent integration verbs).
 
 Verb
 Description
@@ -2901,7 +2901,7 @@ Verb
 Description
 
 glight init [--agent <claude\|cursor\|gemini\|copilot\|agents\|all>]
-Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host. Without --agent, for every host it detects (below)
+Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host, then create the .glight/ workspace as glight setup does. Without --agent, for every host it detects (below)
 
 glight mcp
 Run the MCP prompts server (stdio) that exposes the workflows as prompts
@@ -2967,6 +2967,19 @@ CODEX_THREAD_ID (Codex CLI)
 
 A bare .github/ folder does not count: almost every repository has one. Cursor and Copilot are listed without a variable because neither documents one. Every detected host is installed the way --agent all installs: one envelope, data.agents[] per host, and partial_failure when any of them fails. When nothing is detected, init fails invalid_input (exit 3) and its hint names the glight init --agent <…> command to run.
 A successful init reports the canonical per-file record in data.changes[] (or data.agents[].changes[] for --agent all): one { path, status } entry per owned file in write order, where status is created, updated, or unchanged. When a run refreshes a host that was previously installed, the envelope hint carries refreshed N stale file(s) for <agent>; a fresh install gets no hint.
+The workspace init creates
+After the host files, init runs the workspace step glight setup runs, once per invocation (for one agent, --agent all and detected agents alike), and reports it in data.workspace. It runs even when a host fails, so data.workspace is in the partial_failure and single-agent failure envelopes too. It does not run when init fails before installing anything (an unknown --agent, or no agent detected). Re-running init never rewrites an existing config.json.
+
+data.workspace
+When
+
+{ ok: true, created, upgraded, telemetry }
+The workspace was created or already there. created, upgraded and telemetry ({enabled, reason, notice}) are what glight setup returns
+
+{ ok: false, kind, message, hint }
+The workspace step refused: a 1.x workspace (the hint names glight migrate), a workspace in the older visible folder, or a refused (symlinked, foreign-owned, …) workspace at or above the current directory. kind, message and hint are what glight setup fails with. An error the step hits while scaffolding (a permission error, a link under .glight/) is reported here the same way, with the kind and hint every verb gives it
+
+A refused workspace does not fail init: ok and the exit code reflect the host files alone, and the files are still written. The step's hint, the refusal's fix or the note that a workspace above the current directory is now shadowed, is appended to init's own hint after ;.
 
 Device session verbs
 Device verbs are backed by a single persistent mobile-mcp session daemon. These verbs manage that daemon and the device selection.
@@ -3102,7 +3115,7 @@ Internal Engine (mobile-mcp) — the primitives glight verbs wrap
     
       
     
-    December 15, 2026
+    December 16, 2026
 
 ---
 

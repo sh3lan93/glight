@@ -93,7 +93,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0-rc.2","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0-rc.4","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Changelog & Release Notes","description":"Release history for Greenlight: new features, breaking changes, and migration notes for every version.","url":"https://sh3lan93.github.io/glight/changelog/","mainEntityOfPage":"https://sh3lan93.github.io/glight/changelog/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-13"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Changelog","item":"https://sh3lan93.github.io/glight/changelog/"}]}</script>
 </head>
@@ -11649,10 +11649,41 @@ behind the package.</p>
   it back. It asks nothing else from setup. A new lint guard,
   <code>tests/lint/guide-app-id-first.test.js</code>, fails when the section moves after
   device work, loses <code>config get</code> or <code>config set</code>, or names another config key.</li>
+<li>
+<p><strong>Generate offers to save what it learned</strong>
+  (first-scenario PRD <a href="https://github.com/sh3lan93/glight/issues/571">#571</a>,
+  <a href="https://github.com/sh3lan93/glight/issues/575">#575</a>). <code>glight guide
+  generate</code> gains a closing step, "7. Save what you learned", after the
+  scenario is saved and validated. The agent reads <code>loading_indicators</code>,
+  <code>business_domain</code> and <code>business_critical_paths</code> (and their older
+  <code>knowledge.</code> forms), then proposes concrete values only for keys that are
+  unset or would gain an entry: how loading looked during the run, a
+  one-sentence domain, and the flow just covered. It asks first, saves only
+  what you accept, never overwrites a set value without asking, and appends
+  the flow to the critical paths as a JSON array instead of replacing them.
+  Declining leaves the config untouched. A new lint guard,
+  <code>tests/lint/guide-save-learned.test.js</code>, fails when the step moves, loses
+  the ask-before-saving, never-overwrite, append or decline rules, skips a key
+  form before writing, or names another config key.</p>
+</li>
+<li>
+<p><strong><code>glight init</code> creates the workspace</strong>
+  (<a href="https://github.com/sh3lan93/glight/issues/572">#572</a>). After installing
+  the host files, <code>init</code> creates <code>.glight/</code> the way <code>glight setup</code> does, once
+  per run whatever <code>--agent</code> says, and reports it in an additive
+  <code>data.workspace</code>: <code>{ ok: true, created, upgraded, telemetry }</code>, or
+  <code>{ ok: false, kind, message, hint }</code> when the workspace is refused (a 1.x,
+  older or unsafe workspace at or above the current directory). A refused
+  workspace does not fail <code>init</code>: the host files are still written, and the
+  hint names the fix (<code>glight migrate</code> for a 1.x workspace). A workspace above
+  the current directory adds <code>setup</code>'s shadow note to the hint. Re-running
+  <code>init</code> never rewrites an existing <code>config.json</code>.</p>
+</li>
 </ul>
 <h3 id="changed">🔄 Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong><code>/glight-setup</code> is an optional deep pass that works in a fresh project</strong>
+<li>
+<p><strong><code>/glight-setup</code> is an optional deep pass that works in a fresh project</strong>
   (<a href="https://github.com/sh3lan93/glight/issues/574">#574</a>, part of
   <a href="https://github.com/sh3lan93/glight/issues/571">#571</a>). The setup guide,
   its directives and the setup command and skill <code>glight init</code> installs now
@@ -11663,7 +11694,15 @@ behind the package.</p>
   optional full analysis. Re-run <code>glight init</code> to update the installed setup
   files; <code>glight doctor</code> reports older ones as stale. A new lint guard,
   <code>tests/lint/setup-optional-pass.test.js</code>, holds every setup surface to
-  this and fails when the generate guide loses its app-ID step.</li>
+  this and fails when the generate guide loses its app-ID step.</p>
+</li>
+<li>
+<p><strong><code>glight setup</code> and <code>glight init</code> share one workspace step</strong>
+  (<a href="https://github.com/sh3lan93/glight/issues/572">#572</a>). The refusal and
+  scaffold rules moved out of the <code>setup</code> handler into
+  <code>src/workspace/prepare.js</code>. This change leaves <code>setup</code>'s
+  envelope and behaviour as they were.</p>
+</li>
 </ul>
 <hr />
 <h2 id="310">[3.1.0]<a class="headerlink" href="#310" title="Permanent link">&para;</a></h2>

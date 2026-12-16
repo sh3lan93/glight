@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-15" />
+  <meta property="article:modified_time" content="2026-12-16" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0-rc.2","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every glight CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/glight/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/cli-verbs/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.2.0-rc.4","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every glight CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/glight/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/cli-verbs/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-16"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"CLI Verbs","item":"https://sh3lan93.github.io/glight/reference/cli-verbs/"}]}</script>
 </head>
   
@@ -1473,6 +1473,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#the-workspace-init-creates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The workspace init creates
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2343,6 +2354,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#the-workspace-init-creates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The workspace init creates
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2994,7 +3016,7 @@ glight<span class="w"> </span><span class="nb">type</span><span class="w"> </spa
 </div>
 <hr />
 <h2 id="workspace-verbs">Workspace verbs<a class="headerlink" href="#workspace-verbs" title="Permanent link">&para;</a></h2>
-<p>Scaffold and configure the <code>.glight/</code> workspace.</p>
+<p>Scaffold and configure the <code>.glight/</code> workspace. <code>glight init</code> creates the same workspace through the same step (see <a href="#agent-integration-verbs">Agent integration verbs</a>).</p>
 <table>
 <thead>
 <tr>
@@ -3126,7 +3148,7 @@ glight<span class="w"> </span><span class="nb">type</span><span class="w"> </spa
 <tbody>
 <tr>
 <td><code>glight init [--agent &lt;claude\|cursor\|gemini\|copilot\|agents\|all&gt;]</code></td>
-<td>Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host. Without <code>--agent</code>, for every host it detects (below)</td>
+<td>Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host, then create the <code>.glight/</code> workspace as <code>glight setup</code> does. Without <code>--agent</code>, for every host it detects (below)</td>
 </tr>
 <tr>
 <td><code>glight mcp</code></td>
@@ -3217,6 +3239,27 @@ glight<span class="w"> </span><span class="nb">type</span><span class="w"> </spa
 </table>
 <p>A bare <code>.github/</code> folder does not count: almost every repository has one. Cursor and Copilot are listed without a variable because neither documents one. Every detected host is installed the way <code>--agent all</code> installs: one envelope, <code>data.agents[]</code> per host, and <code>partial_failure</code> when any of them fails. When nothing is detected, <code>init</code> fails <code>invalid_input</code> (exit 3) and its hint names the <code>glight init --agent &lt;…&gt;</code> command to run.</p>
 <p>A successful <code>init</code> reports the canonical per-file record in <code>data.changes[]</code> (or <code>data.agents[].changes[]</code> for <code>--agent all</code>): one <code>{ path, status }</code> entry per owned file in write order, where status is <code>created</code>, <code>updated</code>, or <code>unchanged</code>. When a run refreshes a host that was previously installed, the envelope hint carries <code>refreshed N stale file(s) for &lt;agent&gt;</code>; a fresh install gets no hint.</p>
+<h3 id="the-workspace-init-creates">The workspace <code>init</code> creates<a class="headerlink" href="#the-workspace-init-creates" title="Permanent link">&para;</a></h3>
+<p>After the host files, <code>init</code> runs the workspace step <code>glight setup</code> runs, once per invocation (for one agent, <code>--agent all</code> and detected agents alike), and reports it in <code>data.workspace</code>. It runs even when a host fails, so <code>data.workspace</code> is in the <code>partial_failure</code> and single-agent failure envelopes too. It does not run when <code>init</code> fails before installing anything (an unknown <code>--agent</code>, or no agent detected). Re-running <code>init</code> never rewrites an existing <code>config.json</code>.</p>
+<table>
+<thead>
+<tr>
+<th><code>data.workspace</code></th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{ ok: true, created, upgraded, telemetry }</code></td>
+<td>The workspace was created or already there. <code>created</code>, <code>upgraded</code> and <code>telemetry</code> (<code>{enabled, reason, notice}</code>) are what <code>glight setup</code> returns</td>
+</tr>
+<tr>
+<td><code>{ ok: false, kind, message, hint }</code></td>
+<td>The workspace step refused: a 1.x workspace (the hint names <code>glight migrate</code>), a workspace in the older visible folder, or a refused (symlinked, foreign-owned, …) workspace at or above the current directory. <code>kind</code>, <code>message</code> and <code>hint</code> are what <code>glight setup</code> fails with. An error the step hits while scaffolding (a permission error, a link under <code>.glight/</code>) is reported here the same way, with the <code>kind</code> and hint every verb gives it</td>
+</tr>
+</tbody>
+</table>
+<p>A refused workspace does not fail <code>init</code>: <code>ok</code> and the exit code reflect the host files alone, and the files are still written. The step's hint, the refusal's fix or the note that a workspace above the current directory is now shadowed, is appended to <code>init</code>'s own hint after <code>;</code>.</p>
 <hr />
 <h2 id="device-session-verbs">Device session verbs<a class="headerlink" href="#device-session-verbs" title="Permanent link">&para;</a></h2>
 <p>Device verbs are backed by a single persistent mobile-mcp session daemon. These verbs manage that daemon and the device selection.</p>
@@ -3415,7 +3458,7 @@ mechanics.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 18:23:49 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 10:48:28 UTC">December 16, 2026</span>
   </span>
 
     
