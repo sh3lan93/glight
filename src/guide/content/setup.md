@@ -4,7 +4,7 @@ You are configuring a mobile-QA workspace by **analyzing this project**. **This 
 
 ## Before you start: run `glight setup` first
 
-Run `glight setup` first. It is idempotent: it creates the `.glight/` tree (scenarios, screenshots, results) and a starter `config.json` when they are missing, and when they exist (from `glight init` or an earlier run) it leaves them and every config value untouched. Running it again is harmless either way. If it fails, stop and show the user its `error` and `hint`.
+Run `glight setup` first, from the project root (the folder `glight init` ran in). It is idempotent: it creates the `.glight/` tree (scenarios, screenshots, results) and a starter `config.json` when they are missing, and when they exist (from `glight init` or an earlier run) it keeps them and every config value as they are, only bringing an old `.glight/.gitignore` up to date. Running it again is harmless either way. Read its envelope before going on: if it fails, or if it succeeds with any `hint` (for example that the new workspace shadows one in a parent folder, which means you are not in the project root), stop and show the user the `error` or `hint`.
 
 ## This pass is optional
 
@@ -121,7 +121,7 @@ Read the persisted values back with `glight config get <key>` for each finding, 
 
 ### DO
 
-- Run `glight setup` first; it is idempotent.
+- Run `glight setup` first, from the project root; it is idempotent. Stop and show the user any `hint` or `error` it returns.
 - Inspect real project files before inferring any value.
 - Persist every finding with `glight config set <key> <value>` and verify with `glight config get`.
 - Ask the user directly for any value that cannot be inferred, and confirm uncertain inferences.

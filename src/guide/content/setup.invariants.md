@@ -1,4 +1,4 @@
-- Run `glight setup` first; it is idempotent, so it creates the workspace when it is missing and leaves an existing one and its config untouched.
+- Run `glight setup` first, from the project root; it is idempotent, so it creates the workspace when it is missing and keeps an existing one and its config. If it fails or returns any `hint`, stop and show it to the user.
 - Inspect real project files before inferring any value; never invent a value you cannot find evidence for — ask the user instead.
 - Persist every finding with `glight config set <key> <value>` and verify it with `glight config get <key>`.
 - Do not modify app source code. This guide only reads the project and writes the workspace config.

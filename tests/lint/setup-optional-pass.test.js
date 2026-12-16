@@ -34,6 +34,15 @@ describe('setup is an optional pass that runs `glight setup` first (#574)', () =
       expect(text).toMatch(/idempotent/i);
     });
 
+    // `glight setup` in a subdirectory of an existing workspace answers `ok`
+    // and only a `hint` says the new workspace shadows the ancestor's, so the
+    // agent must run it from the project root and stop on any hint, not only
+    // on a failure.
+    it(`${name} runs it from the project root and stops on a hint`, () => {
+      expect(text).toMatch(/from the project root/i);
+      expect(text).toMatch(/any `hint`/i);
+    });
+
     it(`${name} does not claim the workspace already exists`, () => {
       expect(text).not.toMatch(STALE_PREMISE);
     });
