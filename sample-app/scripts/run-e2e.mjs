@@ -12,6 +12,12 @@
 //                 The platform that selects them is the one each run reports
 //                 in its envelope (`data.executor.platform`, #415), never a
 //                 label the leg sets.
+// E2E_BOOTSTRAP   optional, `setup` (default) or `init` (#576). How the scratch
+//                 workspace is created: `glight setup`, or `glight init --agent
+//                 claude` alone, which must report `data.workspace.ok` with the
+//                 workspace's config.json among the paths it created — proof
+//                 that init by itself gives the scenario verbs their workspace
+//                 (./lib/bootstrap.js). The Android legacy-engine leg sets init.
 // E2E_RETRIES     optional, `0` (default) or `1` (#404). With `1`, a scenario
 //                 whose `glight run` fails with error kind `timeout` runs once
 //                 more after `glight session end`, under a fresh run id and
@@ -58,6 +64,7 @@ const { createGlight } = require('./lib/glight.js');
 const { goldenProblems } = require('./lib/golden.js');
 const { classify, isJobFailure, outcomeMessage, reportedPlatform, failedAssertionIds } = require('./lib/known-failures.js');
 const { e2eEngine, assertSessionEngine } = require('./lib/engine.js');
+const { e2eBootstrap, bootstrapWorkspace } = require('./lib/bootstrap.js');
 const { e2eRetries, runWithRetry, isFlaky, flakyMessage, flakyAnnotation } = require('./lib/retry.js');
 const { suiteProblems, readReport } = require('./lib/suite.js');
 
@@ -119,6 +126,9 @@ if (!fs.existsSync(path.join(pkgDir, 'src/util/json-file-names.js'))) {
   die(`${pkgDir} has no src/util/json-file-names.js; it predates subscenarios (#443).`);
 }
 const { jsonFileNames } = require(path.join(pkgDir, 'src/util/json-file-names.js'));
+// Where the workspace's config.json sits, as the install builds it: the
+// marker `glight init` must report creating under E2E_BOOTSTRAP=init (#576).
+const { configPath } = require(path.join(pkgDir, 'src/config/manager.js'));
 log(`glight under test: ${fs.realpathSync(bin)} (package ${pkgDir})`);
 
 // --- The engine, validated against the install under test's config schema ---
@@ -149,6 +159,14 @@ try {
 } catch (err) {
   die(err.message);
 }
+let bootstrap;
+try {
+  bootstrap = e2eBootstrap(process.env);
+} catch (err) {
+  die(err.message);
+}
+log(`bootstrap: ${bootstrap === 'init' ? 'glight init --agent claude (no glight setup)' : 'glight setup'}`);
+
 if (retries) log(`retries: ${retries} (only after an engine timeout; a pass on the retry is reported FLAKY)`);
 
 // --- Known failures ----------------------------------------------------------
@@ -209,7 +227,7 @@ function writeSummary(summary, suite) {
   }));
   fs.writeFileSync(
     path.join(dest, 'summary.json'),
-    `${JSON.stringify({ engine, platforms: reportedPlatforms(summary), scenarios, suite }, null, 2)}\n`
+    `${JSON.stringify({ engine, bootstrap, platforms: reportedPlatforms(summary), scenarios, suite }, null, 2)}\n`
   );
 }
 
@@ -287,7 +305,10 @@ function nextRunId() {
 
 async function main() {
   log(`scratch project: ${projectDir}`);
-  await glight.run(['setup']);
+  // init reports real paths (macOS tmpdir is a symlink), so the expected
+  // config.json is built with the install's own helper over the real path.
+  await bootstrapWorkspace(glight.run, bootstrap, { configFile: configPath(fs.realpathSync(projectDir)) });
+  log(`workspace created by ${bootstrap === 'init' ? 'glight init' : 'glight setup'}`);
   // Before any device verb, so no session ever starts on the other engine.
   await glight.run(['config', 'set', 'engine', engine]);
   assertSessionEngine(await glight.run(['session', 'status']), engine);
