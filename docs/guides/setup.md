@@ -1,11 +1,11 @@
 ---
 title: "Setup Guide"
-description: "How the glight setup verb scaffolds the workspace and how the setup workflow analyzes your project into config.json."
+description: "How glight init and glight setup create the workspace, and how the optional setup workflow analyzes your project into config.json."
 ---
 
 # Setup Guide
 
-Setup has two halves. The `glight setup` verb is mechanical: it scaffolds the `.glight/` workspace and writes a starter `config.json`. The setup workflow (`glight guide setup`) is the valuable half: your agent inspects the project, confirms what it finds with you, and persists project knowledge with `glight config set`. This page covers the verb's behaviour and the analysis step. For the full install → init → setup → device → generate → execute ladder, see [Quick Start](../getting-started/quick-start.md).
+Setup has two halves, and you need neither as a separate step. The mechanical half creates the `.glight/` workspace and a starter `config.json`: `glight init` already does this, and `glight setup` is the scripted form for scripts and CI (the same workspace, without the agent files). The other half is the setup workflow (`glight guide setup`, or `/glight-setup` in Claude Code), an optional deep pass: your agent inspects the project, confirms what it finds with you, and persists project knowledge with `glight config set`. Skip it and the first generate run asks only for the app ID. This page covers the workspace step and the analysis. For the full install → init → device → generate → execute ladder, see [Quick Start](../getting-started/quick-start.md).
 
 ## At a glance
 
@@ -15,17 +15,16 @@ Run once per mobile project:
 npm i -g glight-cli
 cd /path/to/your/mobile-app
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup
 glight devices                  # confirm a device is reachable
 ```
 
-`init` wires the CLI into your agent and is covered in the [installation guide](../getting-started/installation.md). `setup` and the project analysis are below.
+`init` wires the CLI into your agent and creates the workspace; it is covered in the [installation guide](../getting-started/installation.md). The scripted `glight setup` and the optional project analysis are below.
 
 ---
 
 ## Scaffold the workspace with `glight setup`
 
-`glight setup` is a CLI verb (not an interactive wizard). It is mechanical and idempotent — it creates the workspace tree and a starter config, and re-running never clobbers existing config fields:
+`glight init` already created this workspace, and reports it in `data.workspace`. `glight setup` is the same step on its own, without the agent files: use it in scripts and CI, or to restore missing workspace folders. It is a CLI verb (not an interactive wizard), mechanical and idempotent — it creates the workspace tree and a starter config, and re-running never clobbers existing config fields:
 
 ```bash
 glight setup
@@ -65,11 +64,11 @@ Upgrading from 2.x? See [Upgrade to 3.0](upgrade-to-3.md).
 
 ---
 
-## Analyze the project into `config.json`
+## Analyze the project into `config.json` (optional)
 
-Scaffolding is the mechanical half. The valuable half is **project analysis**: your agent inspects the codebase, infers each fact, confirms anything uncertain with you, and persists every finding with `glight config set <key> <value>`. Read a value back with `glight config get <key>`.
+Scaffolding is the mechanical half. The optional deep pass is **project analysis**: your agent inspects the codebase, infers each fact, confirms anything uncertain with you, and persists every finding with `glight config set <key> <value>`. Read a value back with `glight config get <key>`.
 
-In Claude Code this runs as the setup skill; with any agent you can drive it directly:
+You can skip it: the first generate run asks for the app ID, and offers at the end to save what it learned. Run the analysis when you want the full context in place before the first test. In Claude Code this runs as `/glight-setup`; with any agent you can drive it directly:
 
 ```bash
 glight guide setup
@@ -213,7 +212,7 @@ glight config set default_environment staging
 
 ### Re-running setup
 
-`glight setup` is idempotent — re-run it any time. It never rewrites an existing `config.json`, ensures the workspace directories exist, and upgrades a `.gitignore` you never edited.
+`glight setup` and `glight init` are idempotent — re-run either any time. It never rewrites an existing `config.json`, ensures the workspace directories exist, and upgrades a `.gitignore` you never edited.
 
 ---
 

@@ -50,10 +50,9 @@ Navigate to your mobile project and run:
 
 ```bash
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup
 ```
 
-`init` installs native Agent Skills (and, for Claude Code/Cursor, slash-commands/rules + the `glight` MCP entry). `setup` scaffolds the `.glight/` workspace and writes its config.
+`init` installs native Agent Skills (and, for Claude Code/Cursor, slash-commands/rules + the `glight` MCP entry) and creates the `.glight/` workspace with a starter config. `glight setup` creates the same workspace without the agent files; use it in scripts and CI.
 
 ### 3. Check your device
 
@@ -71,7 +70,9 @@ From inside your agent, create test scenarios from natural language. In **Claude
 /glight-generate
 ```
 
-Describe what you want to test. The agent drives the app through `glight` verbs and writes structured JSON scenarios. In **Cursor**, just ask in plain language; any other agent uses `glight mcp` or `glight guide generate`.
+Describe what you want to test. The first time, the agent asks only for your app's ID, then drives the app through `glight` verbs and writes structured JSON scenarios. In **Cursor**, just ask in plain language; any other agent uses `glight mcp` or `glight guide generate`.
+
+For a deeper start, `/glight-setup` is an optional pass that analyses the whole project into `config.json` first; with another agent, ask it to set up the project for glight. Generate works without it.
 
 ### 5. Execute Tests
 

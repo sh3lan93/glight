@@ -219,6 +219,36 @@ const EXPRESSION = /\$\{\{\s*(.*?)\s*\}\}/g;
 const MATRIX_REF = /^matrix\.([A-Za-z_][A-Za-z0-9_-]*)$/;
 
 /**
+ * Every leg of a job's matrix, as `{ key: value }` objects (one `{}` for a job
+ * with no matrix): the cartesian product GitHub runs. Loud like
+ * `expandJobNames`, which builds on it: a matrix that is not a map,
+ * `include`/`exclude`, and a key whose values are not an array of scalars
+ * throw, because GitHub would run legs this product does not list.
+ *
+ * @param {object} job
+ * @param {string} id   the job's key under `jobs:`
+ * @returns {object[]}
+ */
+function matrixLegs(job, id) {
+  const matrix = job.strategy && job.strategy.matrix;
+  if (matrix != null && (typeof matrix !== 'object' || Array.isArray(matrix))) {
+    throw new Error(`job "${id}": strategy.matrix is not a map of arrays: ${JSON.stringify(matrix)}`);
+  }
+  for (const key of ['include', 'exclude']) {
+    if (matrix && key in matrix) throw new Error(`job "${id}": matrix ${key} is not supported`);
+  }
+  for (const [key, values] of Object.entries(matrix || {})) {
+    if (!Array.isArray(values) || values.some((v) => v === null || typeof v === 'object')) {
+      throw new Error(`job "${id}": matrix.${key} is not an array of scalars`);
+    }
+  }
+  return Object.entries(matrix || {}).reduce(
+    (acc, [key, values]) => acc.flatMap((c) => values.map((v) => ({ ...c, [key]: v }))),
+    [{}],
+  );
+}
+
+/**
  * The check-run names a job reports (#249): its `name`, or its id when it has
  * none, with every `${{ matrix.<key> }}` expanded over the cartesian product
  * of the job's `strategy.matrix` arrays, in matrix key order.
@@ -236,20 +266,15 @@ const MATRIX_REF = /^matrix\.([A-Za-z_][A-Za-z0-9_-]*)$/;
  */
 function expandJobNames(job, id) {
   const name = job.name == null ? id : String(job.name);
+  const legs = matrixLegs(job, id);
   const matrix = job.strategy && job.strategy.matrix;
-  if (matrix != null && (typeof matrix !== 'object' || Array.isArray(matrix))) {
-    throw new Error(`job "${id}": strategy.matrix is not a map of arrays: ${JSON.stringify(matrix)}`);
-  }
-  for (const key of ['include', 'exclude']) {
-    if (matrix && key in matrix) throw new Error(`job "${id}": matrix ${key} is not supported`);
-  }
 
   const refs = [...name.matchAll(EXPRESSION)].map(([, expr]) => {
     const m = MATRIX_REF.exec(expr);
     if (!m) throw new Error(`job "${id}": unsupported expression in name: \${{ ${expr} }}`);
-    const values = matrix && matrix[m[1]];
-    if (!Array.isArray(values) || values.some((v) => v === null || typeof v === 'object')) {
-      throw new Error(`job "${id}": name references matrix.${m[1]}, which is not an array of scalars`);
+    // matrixLegs has already checked every key's values; only absence is left.
+    if (!matrix || !Object.hasOwn(matrix, m[1])) {
+      throw new Error(`job "${id}": name references matrix.${m[1]}, which is not in the matrix`);
     }
     return m[1];
   });
@@ -259,12 +284,8 @@ function expandJobNames(job, id) {
     }
   }
 
-  // Cartesian product of the matrix, then substitute into the name.
-  const combos = Object.entries(matrix || {}).reduce(
-    (acc, [key, values]) => acc.flatMap((c) => values.map((v) => ({ ...c, [key]: v }))),
-    [{}],
-  );
-  return combos.map((c) => name.replace(EXPRESSION, (_, expr) => String(c[MATRIX_REF.exec(expr)[1]])));
+  // Substitute each leg of the matrix into the name.
+  return legs.map((c) => name.replace(EXPRESSION, (_, expr) => String(c[MATRIX_REF.exec(expr)[1]])));
 }
 
 module.exports = {
@@ -282,4 +303,5 @@ module.exports = {
   findProducer,
   asList,
   expandJobNames,
+  matrixLegs,
 };

@@ -11,6 +11,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'tests/lint/e2e-agnostic.test.js'
+      - 'tests/lint/e2e-bootstrap-from-init.test.js'
       - '.github/workflows/sample-app-e2e-android.yml'
   workflow_dispatch: {}
 
@@ -22,6 +23,15 @@ jobs:
     # One leg per device engine (#251). The engine is applied by the harness
     # with `glight config set engine`, and known-failures.json entries carry the
     # engines they apply to, so each leg is held to its own expectations.
+    #
+    # The legacy leg starts its workspace from `glight init` alone, never
+    # `glight setup` (#576, PRD #571): init must create the `.glight/`
+    # workspace every scenario verb needs, and this workflow runs on every
+    # src/ change, so an init regression fails a PR. The mobilecli leg and the
+    # iOS workflow keep `glight setup` covered. The bootstrap is derived from
+    # the engine in the step env rather than a matrix `include`, which would
+    # make the check name something tests/lint/workflow-guard.js cannot expand.
+    # Guard: tests/lint/e2e-bootstrap-from-init.test.js.
     strategy:
       fail-fast: false
       matrix:
@@ -79,6 +89,7 @@ jobs:
         env:
           E2E_ARTIFACTS_DIR: ${{ runner.temp }}/e2e-artifacts
           E2E_ENGINE: ${{ matrix.engine }}
+          E2E_BOOTSTRAP: ${{ matrix.engine == 'legacy' && 'init' || 'setup' }}
           MOBILEMCP_DISABLE_TELEMETRY: '1'
         with:
           # API 36 is the floor: the legacy engine's uiautomator dump carries the

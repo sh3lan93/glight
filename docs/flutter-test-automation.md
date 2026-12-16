@@ -68,9 +68,10 @@ From `sample-app/`:
 
 ```bash
 glight init --agent claude      # or: cursor | gemini | copilot | agents | all
-glight setup
 glight devices
 ```
+
+`glight init` installs the agent files and creates the `.glight/` workspace. (`glight setup` creates the same workspace without the agent files, for scripts and CI. `/glight-setup` in Claude Code, or asking another agent to set up the project, is an optional deep pass that analyses the project into `config.json`; this walkthrough does not need it.)
 
 Copy a shipped scenario into the workspace and validate it:
 

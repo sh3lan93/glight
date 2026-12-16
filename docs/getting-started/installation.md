@@ -4,7 +4,7 @@ description: "Install the host-agnostic glight CLI from npm, wire it into your p
 
 # Installation
 
-`glight` is a host-agnostic CLI. You install it once from npm, then wire it into each mobile project with `glight init` and `glight setup`.
+`glight` is a host-agnostic CLI. You install it once from npm, then wire it into each mobile project with `glight init`, which also creates the project's `.glight/` workspace.
 
 ## Prerequisites
 
@@ -49,6 +49,8 @@ To run a verb without installing anything globally, use `npx glight-cli <verb>`.
 
 Upgrading from `mobile-automator` 1.x? The package, the command and the workspace folder were renamed in 2.0. Follow [Upgrade to 2.0](../guides/upgrade-to-2.md): install `glight-cli`, run `glight migrate` in each project, and rename your `MAUTO_*` environment variables.
 
+Upgrading an existing project? Re-run `glight init` in it to refresh the agent files. From 3.2, `init` also creates the `.glight/` workspace if it is missing. It is safe to repeat and never rewrites an existing `config.json`.
+
 #### From source instead
 
 Only needed if you want unreleased changes or intend to contribute:
@@ -74,12 +76,13 @@ From the root of any mobile project:
 ```bash
 cd /path/to/your/mobile-app
 glight init                     # detects your agent; or: --agent claude | cursor | gemini | copilot | agents | all
-glight setup
 ```
 
 - `init` installs native Agent Skills into the host's skills directory (`.claude/skills/`, `.cursor/skills/`, `.gemini/skills/`, `.github/skills/`, `.agents/skills/`) and, for Claude Code and Cursor, also writes slash-commands/rules and the `glight` MCP entry (`.mcp.json`).
 - Without `--agent`, `init` installs for every agent it detects; see [how `init` detects an agent](../reference/cli-verbs.md#how-init-detects-an-agent).
-- `setup` scaffolds the `.glight/` workspace and writes `.glight/config.json`.
+- `init` also creates the `.glight/` workspace and a starter `.glight/config.json`, and reports it in `data.workspace`.
+- `glight setup` creates the same workspace without the agent files. Use it in scripts and CI.
+- The first time you ask your agent to generate a test, it asks only for your app's ID. `/glight-setup` (Claude Code), or asking another agent to set up the project, is an optional deep pass that analyses the whole project into `config.json` first.
 
 ### 4. Verify Your Device Is Visible
 
@@ -91,7 +94,7 @@ If a device or running emulator/simulator appears here, `glight` can drive it. I
 
 ## Supported Platforms
 
-`glight` drives the app on screen through the device's accessibility tree, so it does not depend on how the app was built. Your agent reads the project during setup (`glight guide setup`) to infer its platform and business domain; the CLI itself detects neither.
+`glight` drives the app on screen through the device's accessibility tree, so it does not depend on how the app was built. Your agent reads the project during the optional setup pass (`glight guide setup`) to infer its platform and business domain; the CLI itself detects neither.
 
 | Device | Status | Verified by |
 |--------|--------|-------------|
