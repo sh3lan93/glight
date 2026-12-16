@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.0.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.1.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every glight CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/glight/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/cli-verbs/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"CLI Verbs","item":"https://sh3lan93.github.io/glight/reference/cli-verbs/"}]}</script>
 </head>
@@ -1459,6 +1459,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Agent integration verbs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-init-detects-an-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How init detects an agent
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2312,6 +2329,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Agent integration verbs">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-init-detects-an-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How init detects an agent
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3091,8 +3125,8 @@ glight<span class="w"> </span><span class="nb">type</span><span class="w"> </spa
 </thead>
 <tbody>
 <tr>
-<td><code>glight init --agent &lt;claude\|cursor\|gemini\|copilot\|agents\|all&gt;</code></td>
-<td>Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host</td>
+<td><code>glight init [--agent &lt;claude\|cursor\|gemini\|copilot\|agents\|all&gt;]</code></td>
+<td>Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host. Without <code>--agent</code>, for every host it detects (below)</td>
 </tr>
 <tr>
 <td><code>glight mcp</code></td>
@@ -3143,6 +3177,45 @@ glight<span class="w"> </span><span class="nb">type</span><span class="w"> </spa
 </table>
 <p>In a project whose workspace is still <code>.mobile-automator/</code>, <code>doctor</code> inspects the directory that holds it, from any directory below it.</p>
 <p>All five hosts get native Agent Skills (one per workflow topic: generate / execute / setup). Claude and Cursor additionally get slash-commands / project rules plus a <code>glight</code> MCP server entry (<code>{ "command": "glight", "args": ["mcp"] }</code>). <code>init --agent all</code> continues on error and returns one envelope with a per-agent ok/failed map in <code>data.agents[]</code>.</p>
+<h3 id="how-init-detects-an-agent">How <code>init</code> detects an agent<a class="headerlink" href="#how-init-detects-an-agent" title="Permanent link">&para;</a></h3>
+<p>With no <code>--agent</code>, <code>init</code> installs for every host found by either of two checks, and reports which check found each one in <code>data.detected[]</code>: one <code>{ agent, by, marker }</code> per host, where <code>by</code> is <code>file</code> or <code>env</code> and <code>marker</code> is the file or variable. A file found wins over a variable.</p>
+<table>
+<thead>
+<tr>
+<th>Host</th>
+<th>Project files</th>
+<th>Variable set by the running agent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude</code></td>
+<td><code>CLAUDE.md</code>, <code>.claude/</code></td>
+<td><code>CLAUDECODE=1</code></td>
+</tr>
+<tr>
+<td><code>cursor</code></td>
+<td><code>.cursor/</code>, <code>.cursorrules</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>gemini</code></td>
+<td><code>GEMINI.md</code>, <code>.gemini/</code></td>
+<td><code>GEMINI_CLI=1</code></td>
+</tr>
+<tr>
+<td><code>copilot</code></td>
+<td><code>.github/copilot-instructions.md</code>, <code>.github/skills/</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>agents</code></td>
+<td><code>AGENTS.md</code>, <code>.agents/</code></td>
+<td><code>CODEX_THREAD_ID</code> (Codex CLI)</td>
+</tr>
+</tbody>
+</table>
+<p>A bare <code>.github/</code> folder does not count: almost every repository has one. Cursor and Copilot are listed without a variable because neither documents one. Every detected host is installed the way <code>--agent all</code> installs: one envelope, <code>data.agents[]</code> per host, and <code>partial_failure</code> when any of them fails. When nothing is detected, <code>init</code> fails <code>invalid_input</code> (exit 3) and its hint names the <code>glight init --agent &lt;…&gt;</code> command to run.</p>
 <p>A successful <code>init</code> reports the canonical per-file record in <code>data.changes[]</code> (or <code>data.agents[].changes[]</code> for <code>--agent all</code>): one <code>{ path, status }</code> entry per owned file in write order, where status is <code>created</code>, <code>updated</code>, or <code>unchanged</code>. When a run refreshes a host that was previously installed, the envelope hint carries <code>refreshed N stale file(s) for &lt;agent&gt;</code>; a fresh install gets no hint.</p>
 <hr />
 <h2 id="device-session-verbs">Device session verbs<a class="headerlink" href="#device-session-verbs" title="Permanent link">&para;</a></h2>
@@ -3342,7 +3415,7 @@ mechanics.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 18:23:49 UTC">December 15, 2026</span>
   </span>
 
     

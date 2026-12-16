@@ -730,8 +730,9 @@ npm i -g glight-cli      # exposes `glight` globally
 To run a verb without a global install, use npx glight-cli <verb>. For source installs and platform-specific prerequisites, see the installation guide.
 Step 2: Wire Greenlight into Your Project
 cd /path/to/your/mobile-app
-glight init --agent claude      # or: cursor | gemini | copilot | agents | all
+glight init                     # detects your agent; or: --agent claude | cursor | gemini | copilot | agents | all
 
+With no --agent, init installs for every agent it detects: from the project's files (such as CLAUDE.md or .cursor/), and from the agent running the command. If it finds none, it fails and its hint gives the --agent command to run.
 init installs native Agent Skills into your host's skills directory and writes the agent command files + MCP server entry (.claude/commands/ + .mcp.json for Claude Code; .cursor/ for Cursor).
 Step 3: Run Setup
 glight setup
@@ -931,10 +932,11 @@ You should see the list of glight verbs.
 3. Wire It Into Your Project and Agent
 From the root of any mobile project:
 cd /path/to/your/mobile-app
-glight init --agent claude      # or: cursor | gemini | copilot | agents | all
+glight init                     # detects your agent; or: --agent claude | cursor | gemini | copilot | agents | all
 glight setup
 
 init installs native Agent Skills into the host's skills directory (.claude/skills/, .cursor/skills/, .gemini/skills/, .github/skills/, .agents/skills/) and, for Claude Code and Cursor, also writes slash-commands/rules and the glight MCP entry (.mcp.json).
+Without --agent, init installs for every agent it detects; see how init detects an agent.
 setup scaffolds the .glight/ workspace and writes .glight/config.json.
 
 4. Verify Your Device Is Visible
@@ -2898,8 +2900,8 @@ Wire glight into a host AI agent.
 Verb
 Description
 
-glight init --agent <claude\|cursor\|gemini\|copilot\|agents\|all>
-Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host
+glight init [--agent <claude\|cursor\|gemini\|copilot\|agents\|all>]
+Install native Agent Skills (and host-specific slash-commands / rules / MCP entries) for the chosen host. Without --agent, for every host it detects (below)
 
 glight mcp
 Run the MCP prompts server (stdio) that exposes the workflows as prompts
@@ -2936,6 +2938,34 @@ rename the variable to replacement. still_read is true only for MAUTO_TELEMETRY=
 
 In a project whose workspace is still .mobile-automator/, doctor inspects the directory that holds it, from any directory below it.
 All five hosts get native Agent Skills (one per workflow topic: generate / execute / setup). Claude and Cursor additionally get slash-commands / project rules plus a glight MCP server entry ({ "command": "glight", "args": ["mcp"] }). init --agent all continues on error and returns one envelope with a per-agent ok/failed map in data.agents[].
+How init detects an agent
+With no --agent, init installs for every host found by either of two checks, and reports which check found each one in data.detected[]: one { agent, by, marker } per host, where by is file or env and marker is the file or variable. A file found wins over a variable.
+
+Host
+Project files
+Variable set by the running agent
+
+claude
+CLAUDE.md, .claude/
+CLAUDECODE=1
+
+cursor
+.cursor/, .cursorrules
+none
+
+gemini
+GEMINI.md, .gemini/
+GEMINI_CLI=1
+
+copilot
+.github/copilot-instructions.md, .github/skills/
+none
+
+agents
+AGENTS.md, .agents/
+CODEX_THREAD_ID (Codex CLI)
+
+A bare .github/ folder does not count: almost every repository has one. Cursor and Copilot are listed without a variable because neither documents one. Every detected host is installed the way --agent all installs: one envelope, data.agents[] per host, and partial_failure when any of them fails. When nothing is detected, init fails invalid_input (exit 3) and its hint names the glight init --agent <…> command to run.
 A successful init reports the canonical per-file record in data.changes[] (or data.agents[].changes[] for --agent all): one { path, status } entry per owned file in write order, where status is created, updated, or unchanged. When a run refreshes a host that was previously installed, the envelope hint carries refreshed N stale file(s) for <agent>; a fresh install gets no hint.
 
 Device session verbs
@@ -8535,7 +8565,7 @@ Scenario JSON
   "description": "App syncs data in the background and the user sees updated content on return to the foreground",
   "platform": "ios",
   "app_package": "com.example.messages",
-  "metadata": { "app_version": "3.1.0", "environment": "staging" },
+  "metadata": { "app_version": "1.8.0", "environment": "staging" },
   "tags": ["background", "sync", "notifications", "ios"],
   "variables": {
     "message_count_before": { "type": "number", "description": "Message count captured before backgrounding the app" },
