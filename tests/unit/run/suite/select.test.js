@@ -167,3 +167,53 @@ describe('subscenarios are never selected as scenarios (#455)', () => {
     expect(r.failure.envelope.error.message).toBe('scenario failed schema validation');
   });
 });
+
+// #587: no path runs every top-level scenario in the workspace's scenarios/.
+describe('no path: the workspace\'s scenarios directory', () => {
+  const NO_PATH_HINT = /\.glight\/scenarios\/.*--include-tags and --exclude-tags then filter them/;
+
+  test.each([[undefined], [[]]])('paths %j reads every top-level scenario, sorted by name', (paths) => {
+    write('.glight/scenarios/b.json', scenario('b'));
+    write('.glight/scenarios/a.json', scenario('a'));
+    expect(ids(select(paths))).toEqual(['a', 'b']);
+  });
+
+  test('a directory under scenarios/ and the sibling subscenarios/ are not read', () => {
+    write('.glight/scenarios/a.json', scenario('a'));
+    // Neither is valid as a scenario: reading either would refuse the suite.
+    write('.glight/scenarios/nested/x.json', '{ not json');
+    write('.glight/subscenarios/login.json', '{ not json');
+    expect(ids(select())).toEqual(['a']);
+  });
+
+  test('the tag filters apply to the default', () => {
+    write('.glight/scenarios/a.json', scenario('a', ['smoke']));
+    write('.glight/scenarios/b.json', scenario('b'));
+    expect(ids(select(undefined, { includeTags: 'smoke' }))).toEqual(['a']);
+  });
+
+  test.each([
+    ['an empty scenarios folder', () => fs.mkdirSync(path.join(root, '.glight', 'scenarios'), { recursive: true })],
+    ['a missing scenarios folder', () => fs.mkdirSync(path.join(root, '.glight'))],
+  ])('%s is invalid_input with a hint naming .glight/scenarios/', (_, arrange) => {
+    arrange();
+    const r = select();
+    expect(r.failure.exitKind).toBe('invalid_input');
+    expect(r.failure.envelope.error.message).toBe('no scenario selected');
+    expect(r.failure.envelope.hint).toMatch(NO_PATH_HINT);
+  });
+
+  test('given paths keep their own hint', () => {
+    fs.mkdirSync(path.join(root, 'empty'));
+    const r = select(['empty']);
+    expect(r.failure.envelope.hint).toBe(
+      'Pass scenario files or directories holding *.json scenarios; --include-tags and --exclude-tags then filter them by their tags.'
+    );
+  });
+
+  test('given paths do not also read the default', () => {
+    write('.glight/scenarios/a.json', scenario('a'));
+    write('f/b.json', scenario('b'));
+    expect(ids(select(['f']))).toEqual(['b']);
+  });
+});

@@ -1,17 +1,21 @@
 'use strict';
 
-// `glight suite <path...>` (#438): which scenarios it runs, in which order,
+// `glight suite [path...]` (#438): which scenarios it runs, in which order,
 // decided before any device work.
 //
 // Each path is a scenario file or a directory. A directory contributes its
 // `*.json` files, top level only (a `subscenarios/` directory under it is not
-// swept in), sorted by name. Inputs keep the order given; a file named twice
+// swept in), sorted by name. With no path (#587) the one input is the
+// workspace's scenarios directory (scenariosDir), read the same way; the
+// default lives here only, and a workspace without that directory simply
+// contributes no file. Inputs keep the order given; a file named twice
 // runs once, at its first place (deduped by resolved path). Every file is
 // loaded strict through prepareScenario, the load `glight run` makes, and any
 // refusal refuses the whole suite: a file that cannot be read cannot be
 // filtered by its tags either. Then the tag filters: --include-tags keeps a
 // scenario carrying any listed tag, --exclude-tags drops one carrying any
-// listed tag, and exclude wins. Nothing left is invalid_input.
+// listed tag, and exclude wins. Nothing left is invalid_input, with a hint
+// naming the scenarios directory when no path was given.
 
 const fs = require('fs');
 const path = require('path');
@@ -21,6 +25,7 @@ const { splitList } = require('../../config/coerce');
 const { asArray } = require('../../util/as-array');
 const { prepareScenario } = require('../prepare');
 const { jsonFileNames } = require('../../util/json-file-names');
+const { scenariosDir } = require('../../scenario/scenario-store');
 
 function isDirectory(p) {
   try {
@@ -37,13 +42,35 @@ function filesOf(p) {
   return jsonFileNames(p).map((name) => path.join(p, name));
 }
 
+// No path given: the workspace's scenarios directory, read like any directory.
+// Missing, it contributes no file (the empty selection says what to do),
+// rather than a load failure on a path the user never named.
+function defaultFiles(projectRoot) {
+  const dir = scenariosDir(projectRoot);
+  return isDirectory(dir) ? filesOf(dir) : [];
+}
+
+const GIVEN_PATHS_HINT =
+  'Pass scenario files or directories holding *.json scenarios; --include-tags and --exclude-tags then filter them by their tags.';
+
+// The scenarios directory as the user sees it, relative to the project root.
+function noPathHint(projectRoot) {
+  const shown = `${path.relative(projectRoot, scenariosDir(projectRoot)).split(path.sep).join('/')}/`;
+  return `With no path, the suite is every *.json scenario at the top of ${shown}; save scenarios there or pass scenario files or directories. --include-tags and --exclude-tags then filter them by their tags.`;
+}
+
 const hasAny = (scenario, tags) => asArray(scenario.tags).some((tag) => tags.includes(tag));
 
-// `paths` as given (resolved against `cwd`), `includeTags` / `excludeTags` the
-// raw comma lists (undefined when not given). Returns `{ selected: [{ scenario,
+// `paths` as given (resolved against `cwd`; none means the workspace's
+// scenarios directory), `includeTags` / `excludeTags` the raw comma lists
+// (undefined when not given). Returns `{ selected: [{ scenario,
 // file, sha256 }] }` or `{ failure: { envelope, exitKind } }`.
 function selectScenarios({ validators, projectRoot, cwd = process.cwd(), paths, includeTags, excludeTags }) {
-  const files = [...new Set(asArray(paths).flatMap((p) => filesOf(path.resolve(cwd, String(p)))))];
+  const given = asArray(paths);
+  const byDefault = given.length === 0;
+  const files = byDefault
+    ? defaultFiles(projectRoot)
+    : [...new Set(given.flatMap((p) => filesOf(path.resolve(cwd, String(p)))))];
 
   const loaded = [];
   for (const file of files) {
@@ -61,11 +88,7 @@ function selectScenarios({ validators, projectRoot, cwd = process.cwd(), paths, 
     const kind = 'invalid_input';
     return {
       failure: {
-        envelope: fail(
-          kind,
-          'no scenario selected',
-          'Pass scenario files or directories holding *.json scenarios; --include-tags and --exclude-tags then filter them by their tags.'
-        ),
+        envelope: fail(kind, 'no scenario selected', byDefault ? noPathHint(projectRoot) : GIVEN_PATHS_HINT),
         exitKind: kind,
       },
     };
