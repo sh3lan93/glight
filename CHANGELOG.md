@@ -39,6 +39,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the ask-before-saving, never-overwrite, append or decline rules, skips a key
   form before writing, or names another config key.
 
+### 🔄 Changed
+
+- **`/glight-setup` is an optional deep pass that works in a fresh project**
+  ([#574](https://github.com/sh3lan93/glight/issues/574), part of
+  [#571](https://github.com/sh3lan93/glight/issues/571)). The setup guide,
+  its directives and the setup command and skill `glight init` installs now
+  tell the agent to run `glight setup` first (it is idempotent) instead of
+  claiming it already ran, and say the pass is optional: generate gathers the
+  app ID itself. `glight setup`'s `data.next` now points at generating a
+  first scenario with your agent and names `glight guide setup` only as the
+  optional full analysis. Re-run `glight init` to update the installed setup
+  files; `glight doctor` reports older ones as stale. A new lint guard,
+  `tests/lint/setup-optional-pass.test.js`, holds every setup surface to
+  this and fails when the generate guide loses its app-ID step.
+
+---
+
 ## [3.1.0]
 
 ### ✨ Added

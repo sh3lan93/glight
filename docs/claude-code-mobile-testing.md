@@ -96,7 +96,7 @@ glight setup
       "reason": "not_configured",
       "notice": "Telemetry is off by default and nothing is sent until you turn it on. …"
     },
-    "next": "run `glight guide setup`"
+    "next": "ask your agent to generate a first scenario (it asks only for the app ID); optional: `glight guide setup` runs the full project analysis up front"
   },
   "schema_version": "2.1"
 }
