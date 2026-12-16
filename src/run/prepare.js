@@ -7,7 +7,9 @@ const { fail } = require('../output/envelope');
 const { typedFail } = require('../output/typed-fail');
 const { isTypedRefusal } = require('../output/typed-refusal');
 const { userFile } = require('../workspace/safe-fs');
-const { loadScenario, readScenarioById } = require('../scenario/load');
+const { loadScenario } = require('../scenario/load');
+const { invalidInput } = require('../scenario/invalid-input');
+const { scenarioPath } = require('../scenario/scenario-store');
 const { idRefusal } = require('../scenario/subscenario-store');
 const { isResultRunId } = require('../result/store');
 const { resolveRunId } = require('../observe/settings');
@@ -145,29 +147,40 @@ function isScenarioId(arg, cwd) {
   }
 }
 
-// One scenario, loaded strict (a blocking replayability finding refuses):
-// `{ scenario, file, sha256 }` — `file` the absolute path actually read,
-// `sha256` loadScenario's hash of it, both for the run's executor — or
-// `{ failure }`. `scenario` is the argument as given: a scenario id
-// (isScenarioId) is read from the workspace's scenarios/ (readScenarioById),
-// anything else is a path resolved against `cwd`. What `glight run` loads for
-// its one scenario and `glight suite` for each selected one (suite passes
-// absolute paths, which are never ids). `validators` is loadScenario's
-// `{ scenario, subscenario }` pair.
-function prepareScenario({ validators, projectRoot, scenario, cwd = process.cwd() }) {
+// What `glight run`'s argument names, for prepareScenario to load: a path
+// is `{ file }`, resolved against `cwd`; an id (isScenarioId) is its file in
+// the workspace's scenarios/, which must declare that id (`expectedId`, the
+// loader's check) and whose absence is invalid_input naming where it was
+// looked for (`onAbsent`).
+function resolveScenarioArg({ projectRoot, scenario, cwd }) {
   const arg = String(scenario);
-  const byId = isScenarioId(arg, cwd);
-  const file = byId ? null : path.resolve(cwd, arg);
-  const loaded = byId
-    ? readScenarioById(validators, projectRoot, arg, { strict: true })
-    : loadScenario(validators, file, { strict: true, projectRoot });
+  if (!isScenarioId(arg, cwd)) return { file: path.resolve(cwd, arg) };
+  const file = scenarioPath(projectRoot, arg);
+  return {
+    file,
+    expectedId: arg,
+    onAbsent: () => invalidInput(
+      `no scenario "${arg}": ${file} does not exist`,
+      `Save the scenario as ${path.relative(projectRoot, file)}, check the id, or pass the scenario's file path.`
+    ).failure,
+  };
+}
+
+// One scenario file, loaded strict (a blocking replayability finding
+// refuses): `{ scenario, file, sha256 }` — `sha256` is loadScenario's hash of
+// the file, for the run's executor — or `{ failure }`. What `glight run` loads
+// for its one scenario and `glight suite` for each selected one. `validators`
+// is loadScenario's `{ scenario, subscenario }` pair; `expectedId` and
+// `onAbsent` come from resolveScenarioArg for a run by id.
+function prepareScenario({ validators, projectRoot, file, expectedId, onAbsent }) {
+  const loaded = loadScenario(validators, file, { strict: true, projectRoot, expectedId, onAbsent });
   if (loaded.failure) return { failure: loaded.failure };
-  return { scenario: loaded.scenario, file: byId ? loaded.file : file, sha256: loaded.sha256 };
+  return { scenario: loaded.scenario, file, sha256: loaded.sha256 };
 }
 
 // Everything `glight run` decides before it touches a device, in this order:
-// the options (prepareRunOptions), the scenario (prepareScenario: `scenario`
-// is the argument as given, a path or an id, resolved against `cwd`), then the
+// the options (prepareRunOptions), the scenario (`scenario` is the argument
+// as given, a path or an id: resolveScenarioArg, then prepareScenario), then the
 // run id (the --run-id flag, else GLIGHT_RUN_ID, else minted from `now()`),
 // which must name a result file. Returns `{ scenario, runId, file, sha256,
 // timeoutMs, junitPath, htmlPath }` or `{ failure: { envelope, exitKind } }`.
@@ -178,7 +191,7 @@ function prepareRun(input) {
   const options = prepareRunOptions(input);
   if (options.failure) return options;
 
-  const loaded = prepareScenario({ validators, projectRoot, scenario, cwd });
+  const loaded = prepareScenario({ validators, projectRoot, ...resolveScenarioArg({ projectRoot, scenario, cwd }) });
   if (loaded.failure) return loaded;
 
   const runId = flag || resolveRunId(env) || makeRunId(now());

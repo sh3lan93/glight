@@ -173,6 +173,58 @@ describe('the scenario argument: a path or an id (#586)', () => {
     expect(p.failure).toBeUndefined();
     expect(p.file).toBe(file);
   });
+
+  test('an id carries the hash of the file read', () => {
+    const file = save(path.join(scenarios, 'demo.json'));
+    const p = prepare({ scenario: 'demo', cwd: root, runId: RUN_ID });
+    expect(p.sha256).toBe(require('crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex'));
+  });
+
+  test('a missing id\'s hint names .glight/scenarios/<id>.json', () => {
+    const p = prepare({ scenario: 'checkout_flow', cwd: root, runId: RUN_ID });
+    expect(p.failure.envelope.hint).toContain(path.join('.glight', 'scenarios', 'checkout_flow.json'));
+  });
+
+  test('a file whose scenario_id differs from the id asked for is invalid_input: rename it or pass its path', () => {
+    save(path.join(scenarios, 'demo.json'), { ...scenario(), scenario_id: 'other' });
+    const p = prepare({ scenario: 'demo', cwd: root, runId: RUN_ID });
+    expect(p.failure.exitKind).toBe('invalid_input');
+    expect(p.failure.envelope.error.message).toBe('scenario file demo.json has scenario_id "other", not "demo"');
+    expect(p.failure.envelope.hint).toMatch(/Rename the file to other\.json, or pass its path: glight run /);
+  });
+
+  test('the mismatch wins over a strict blocking finding', () => {
+    save(path.join(scenarios, 'demo.json'), {
+      ...scenario([
+        { id: 'launch', action: 'launch_app', description: 'Launch' },
+        { id: 'launch', action: 'tap', description: 'Tap', target: 'More' },
+      ]),
+      scenario_id: 'other',
+    });
+    const p = prepare({ scenario: 'demo', cwd: root, runId: RUN_ID });
+    expect(p.failure.exitKind).toBe('invalid_input');
+    expect(p.failure.envelope.error.message).toMatch(/has scenario_id "other"/);
+  });
+
+  test('a path has no id to match: the same file loads as named', () => {
+    const file = save(path.join(scenarios, 'demo.json'), { ...scenario(), scenario_id: 'other' });
+    const p = prepare({ scenario: file, cwd: root, runId: RUN_ID });
+    expect(p.failure).toBeUndefined();
+    expect(p.scenario.scenario_id).toBe('other');
+  });
+
+  test('an id whose file is a link inside the checkout is refused environment, as for a path', () => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-outside-'));
+    try {
+      fs.writeFileSync(path.join(outside, 'real.json'), JSON.stringify({ ...scenario(), description: 'SECRET-CANARY-586' }));
+      fs.symlinkSync(path.join(outside, 'real.json'), path.join(scenarios, 'demo.json'));
+      const p = prepare({ scenario: 'demo', cwd: root, runId: RUN_ID });
+      expect(p.failure.exitKind).toBe('environment');
+      expect(JSON.stringify(p)).not.toContain('SECRET-CANARY-586');
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
 });
 
 describe('--timeout-ms', () => {
@@ -425,7 +477,7 @@ describe('prepareRunOptions and prepareScenario (#438)', () => {
 
   test('a scenario loads strict, with its file and hash', () => {
     const file = write(scenario());
-    const p = prepareScenario({ validators, projectRoot: root, scenario: file });
+    const p = prepareScenario({ validators, projectRoot: root, file });
     expect(p).toEqual({ scenario: scenario(), file, sha256: expect.stringMatching(/^[0-9a-f]{64}$/) });
   });
 
@@ -434,6 +486,6 @@ describe('prepareRunOptions and prepareScenario (#438)', () => {
       { id: 'a', action: 'launch_app', description: 'd' },
       { id: 'a', action: 'tap', description: 'd', target: 'More' },
     ]));
-    expect(prepareScenario({ validators, projectRoot: root, scenario: file }).failure.exitKind).toBe('invalid_input');
+    expect(prepareScenario({ validators, projectRoot: root, file }).failure.exitKind).toBe('invalid_input');
   });
 });

@@ -10,7 +10,6 @@ const { readUserFile } = require('../workspace/safe-fs');
 const { findReplayWarnings, summarize } = require('./replayability');
 const { findSubscenarioWarnings, summarizeSubscenarioWarnings } = require('./subscenario-checks');
 const { subscenarioPath, idRefusal, SUBSCENARIOS_DIRNAME } = require('./subscenario-store');
-const { scenarioPath } = require('./scenario-store');
 const { expandCalls, subscenariosUsed } = require('./expand');
 const { malformedEnvErrors } = require('./references');
 
@@ -215,7 +214,8 @@ function loadFile(file, opts, pick) {
 // it out is a bug: readUserFile's TypeError propagates.
 //
 // `onAbsent` as for readJsonFile; `expectedId`, when given, is the
-// scenario_id the file must declare (readScenarioById).
+// scenario_id the file must declare (checkScenarioId): `glight run
+// <scenario_id>` passes both (resolveScenarioArg in src/run/prepare.js).
 function loadScenario(validators, file, opts = {}) {
   const { projectRoot, strict, onAbsent, expectedId } = opts;
   return loadFile(file, { projectRoot, strict, onAbsent, expectedId, validators }, () => ({
@@ -293,42 +293,6 @@ function readSubscenario(validator, projectRoot, id, chain) {
   return { ...loaded, file };
 }
 
-// Read a scenario by id from the workspace's `scenarios/` directory (#586),
-// for `glight run <scenario_id>`: loadScenario on `scenarioPath(projectRoot,
-// id)`, through the same link-refusing reader as a load by path, the file
-// required to declare that id (checkScenarioId, before the findings, so a
-// strict blocking finding cannot hide a misnamed file). A missing file is
-// invalid_input naming where it was looked for. The id is checked with
-// subscenario-store's idRefusal first, as readSubscenario does; the caller
-// (src/run/prepare.js) only passes one that passes it. `strict` as for
-// loadScenario.
-//
-// Returns loadScenario's result plus `file`, the path read (null when the id
-// was refused), on success and failure alike.
-function readScenarioById(validators, projectRoot, id, { strict } = {}) {
-  const refusal = idRefusal(id);
-  if (refusal) {
-    return {
-      ...invalidInput(
-        `invalid scenario id ${JSON.stringify(id === undefined ? null : id)}: ${refusal}`,
-        'A scenario id is snake_case (lowercase letters, digits and underscores, starting with a letter).'
-      ),
-      file: null,
-    };
-  }
-  const file = scenarioPath(projectRoot, id);
-  const loaded = loadScenario(validators, file, {
-    projectRoot,
-    strict,
-    expectedId: id,
-    onAbsent: () => invalidInput(
-      `no scenario "${id}": ${file} does not exist`,
-      `Save the scenario as ${path.relative(projectRoot, file)}, check the id, or pass the scenario's file path.`
-    ).failure,
-  });
-  return { ...loaded, file };
-}
-
 // Read a file once and check it as the kind it declares (`validate`'s load):
 // a subscenario when isSubscenarioDoc says so, a scenario otherwise.
 // `validators` is `{ scenario, subscenario }`, both validators; each compiles
@@ -348,4 +312,4 @@ function loadValidatable(validators, file, opts = {}) {
   });
 }
 
-module.exports = { loadScenario, loadSubscenario, loadValidatable, readSubscenario, readScenarioById };
+module.exports = { loadScenario, loadSubscenario, loadValidatable, readSubscenario };
