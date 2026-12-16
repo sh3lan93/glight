@@ -1637,18 +1637,8 @@ function initEach({ projectRoot, adapters, inspect }, agents, { data = {}, hint 
 
 // `glight init` with no --agent (#569): install for every agent the project
 // root's marker files or the environment name (src/init/detect-agents.js).
-function initDetected(deps, env, detect) {
-  const detected = detect(deps.projectRoot, env);
-  if (detected.length === 0) {
-    return {
-      envelope: fail(
-        'invalid_input',
-        'no agent detected',
-        `No agent detected. Run: ${initAgentUsage()}`
-      ),
-      exitKind: 'invalid_input',
-    };
-  }
+// `detected` is non-empty: handleInit refuses an empty detection first.
+function initDetected(deps, detected) {
   const named = detected.map((d) => `${d.agent} (${d.by} ${d.marker})`).join(', ');
   return initEach(deps, detected.map((d) => d.agent), {
     data: { detected },
@@ -1656,24 +1646,8 @@ function initDetected(deps, env, detect) {
   });
 }
 
-function handleInit(
-  { projectRoot, adapters = ADAPTERS, inspect = inspectHosts, env = process.env, detect = detectAgents },
-  agent
-) {
-  if (agent === undefined) return initDetected({ projectRoot, adapters, inspect }, env, detect);
-  const known = Object.keys(adapters);
-  if (agent === 'all') return initEach({ projectRoot, adapters, inspect }, known);
-  const adapter = ownValue(adapters, agent);
-  if (!adapter) {
-    return {
-      envelope: fail(
-        'invalid_input',
-        `unknown agent "${agent}"`,
-        `supported: ${INIT_AGENT_CHOICES.join(', ')}`
-      ),
-      exitKind: 'invalid_input',
-    };
-  }
+// One named agent.
+function initOne({ projectRoot, inspect }, adapter, agent) {
   const wasInstalled = installedBefore(inspect, projectRoot);
   const { record: r, err } = applyOneAdapter(adapter, agent, projectRoot);
   if (!r.ok) {
@@ -1700,6 +1674,82 @@ function handleInit(
     envelope: ok({ agent: r.agent, changes: r.changes }, refreshHint([r], wasInstalled)),
     exitKind: 'ok',
   };
+}
+
+// The shared workspace step (src/workspace/prepare.js, #572) as init reports
+// it: `report` is `data.workspace`, `hint` is what init appends to its own.
+// A refusal does not fail init, whose exit reflects the host files alone, and
+// neither does anything the step throws (EACCES, a link under .glight/ refused
+// by safe-fs): it is classified by toEnvelope, as the boundary would for
+// setup, and reported as a refusal.
+function initWorkspace({ projectRoot, workspace, env }) {
+  const refused = ({ envelope }) => ({
+    report: { ok: false, kind: envelope.error.kind, message: envelope.error.message, hint: envelope.hint },
+    hint: envelope.hint,
+  });
+  let step;
+  try {
+    step = workspacePrep.prepareWorkspace({ projectRoot, workspace: workspace || findWorkspaceRoot(projectRoot), env });
+  } catch (err) {
+    return refused(toEnvelope(err));
+  }
+  if (!step.ok) return refused(step.failure);
+  return {
+    report: { ok: true, created: step.created, upgraded: step.upgraded, telemetry: step.telemetry },
+    hint: step.ancestorHint,
+  };
+}
+
+// Add `data.workspace` to an init result, success or failure, and append the
+// step's hint after init's own.
+function withWorkspace({ envelope, exitKind }, { report, hint }) {
+  const merged = { ...envelope, data: { ...envelope.data, workspace: report } };
+  const hints = [envelope.hint, hint].filter(Boolean);
+  if (hints.length) merged.hint = hints.join('; ');
+  return { envelope: merged, exitKind };
+}
+
+// `workspace` is the discovery result for cwd (buildProgram passes it); without
+// one, init discovers from projectRoot. Init installs the host files, then
+// runs the workspace step once, whatever the host outcome. It does not run the
+// step when init refuses before installing anything (an unknown --agent, no
+// agent detected).
+function handleInit(
+  { projectRoot, adapters = ADAPTERS, inspect = inspectHosts, env = process.env, detect = detectAgents, workspace },
+  agent
+) {
+  const deps = { projectRoot, adapters, inspect };
+  let installed;
+  if (agent === undefined) {
+    const detected = detect(projectRoot, env);
+    if (detected.length === 0) {
+      return {
+        envelope: fail(
+          'invalid_input',
+          'no agent detected',
+          `No agent detected. Run: ${initAgentUsage()}`
+        ),
+        exitKind: 'invalid_input',
+      };
+    }
+    installed = initDetected(deps, detected);
+  } else if (agent === 'all') {
+    installed = initEach(deps, Object.keys(adapters));
+  } else {
+    const adapter = ownValue(adapters, agent);
+    if (!adapter) {
+      return {
+        envelope: fail(
+          'invalid_input',
+          `unknown agent "${agent}"`,
+          `supported: ${INIT_AGENT_CHOICES.join(', ')}`
+        ),
+        exitKind: 'invalid_input',
+      };
+    }
+    installed = initOne(deps, adapter, agent);
+  }
+  return withWorkspace(installed, initWorkspace({ projectRoot, workspace, env }));
 }
 
 // `glight doctor` (#144): report whether the host integration `glight init`
@@ -2959,7 +3009,7 @@ function buildProgram(deps = {}) {
     .action(withEnvelope((opts) => {
       // cwd, as before discovery existed: init writes host files where the
       // user invoked it.
-      const r = handleInit({ projectRoot: cwd }, opts.agent);
+      const r = handleInit({ projectRoot: cwd, workspace }, opts.agent);
       emit(r, humanFlag());
     }));
 
