@@ -281,6 +281,62 @@ describe('glight run — refusals before any device work', () => {
   });
 });
 
+// `glight run <scenario_id>` (#586): an id is read from the workspace's
+// scenarios/, from whatever directory the run starts in.
+describe('glight run <scenario_id> (#586)', () => {
+  async function runFrom(cwd, args, bridge = makeFakeBridge({ elements: [homeElements()] })) {
+    const emitted = [];
+    const factory = jest.fn(async () => ({ bridge, close: async () => {} }));
+    await buildProgram({
+      projectRoot: root,
+      cwd,
+      deviceBridgeFactory: factory,
+      emit: (r) => emitted.push(r),
+      clock: makeFakeClock(),
+      platform: 'darwin',
+    }).parseAsync(['node', 'glight', 'run', ...args]);
+    expect(emitted).toHaveLength(1);
+    return { r: emitted[0], factory };
+  }
+
+  test('a missing id is invalid_input (exit 3) before any device work', async () => {
+    const { r, factory } = await runFrom(root, ['checkout_flow', '--run-id', RUN_ID]);
+    expect(r.exitKind).toBe('invalid_input');
+    expect(exitCodeFor(r.exitKind)).toBe(3);
+    expect(r.envelope.error.message).toMatch(/^no scenario "checkout_flow"/);
+    expect(r.envelope.hint).toContain(path.join('.glight', 'scenarios', 'checkout_flow.json'));
+    expect(factory).not.toHaveBeenCalled();
+  });
+
+  test('a file whose scenario_id differs is invalid_input before any device work', async () => {
+    writeScenario({ ...scenario(), scenario_id: 'other' }, path.join('.glight', 'scenarios', 'demo.json'));
+    const { r, factory } = await runFrom(root, ['demo', '--run-id', RUN_ID]);
+    expect(r.exitKind).toBe('invalid_input');
+    expect(r.envelope.hint).toMatch(/Rename the file to other\.json, or pass its path/);
+    expect(factory).not.toHaveBeenCalled();
+  });
+
+  test('runs the scenario by id from a subdirectory and records the scenarios file as executor.scenario_path', async () => {
+    const file = writeScenario(scenario(), path.join('.glight', 'scenarios', 'demo.json'));
+    const sub = path.join(root, 'app');
+    fs.mkdirSync(sub);
+    const { r } = await runFrom(sub, ['demo', '--run-id', RUN_ID]);
+    expect(r.exitKind).toBe('ok');
+    const sha256 = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+    expect(r.envelope.data.executor).toMatchObject({
+      scenario_path: path.join('.glight', 'scenarios', 'demo.json'),
+      scenario_sha256: sha256,
+    });
+  });
+
+  test('a relative path resolves against the cwd the run starts in', async () => {
+    writeScenario(scenario(), path.join('app', 'flows', 'demo.json'));
+    const { r } = await runFrom(path.join(root, 'app'), [path.join('flows', 'demo.json'), '--run-id', RUN_ID]);
+    expect(r.exitKind).toBe('ok');
+    expect(r.envelope.data.executor.scenario_path).toBe(path.join('app', 'flows', 'demo.json'));
+  });
+});
+
 describe('glight run — a run', () => {
   test('a passing scenario is ok, finalizes a passed result file and measures from the run trace', async () => {
     const bridge = makeFakeBridge({ elements: [homeElements()], methods: { restartApp: slow(), tap: slow() } });
@@ -498,7 +554,7 @@ describe('glight run — a run', () => {
       const reports = reportValues(run.opts());
       expect(reports).toEqual(Object.fromEntries(REPORTS.map((o) => [o.format, o === report ? 'r.out' : undefined])));
       const prepared = prepareRun({
-        validators: createValidators(), projectRoot: root, file: writeScenario(scenario()), runId: RUN_ID,
+        validators: createValidators(), projectRoot: root, scenario: writeScenario(scenario()), runId: RUN_ID,
         reports, cwd: root, env: {},
       });
       expect(prepared[report.option]).toBe(path.join(root, 'r.out'));

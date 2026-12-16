@@ -51,7 +51,7 @@ const prepare = (args) => prepareRun({ validators, projectRoot: root, env: {}, .
 
 describe('the scenario', () => {
   test('an unreadable file is invalid_input', () => {
-    const p = prepare({ file: path.join(root, 'missing.json'), runId: RUN_ID });
+    const p = prepare({ scenario: path.join(root, 'missing.json'), runId: RUN_ID });
     expect(p.failure.exitKind).toBe('invalid_input');
     expect(p.failure.envelope.error.message).toMatch(/^cannot read file/);
   });
@@ -59,7 +59,7 @@ describe('the scenario', () => {
   test('a schema-invalid scenario is invalid_input', () => {
     const bad = scenario();
     delete bad.app_package;
-    const p = prepare({ file: write(bad), runId: RUN_ID });
+    const p = prepare({ scenario: write(bad), runId: RUN_ID });
     expect(p.failure.exitKind).toBe('invalid_input');
     expect(p.failure.envelope.error.message).toBe('scenario failed schema validation');
   });
@@ -69,20 +69,20 @@ describe('the scenario', () => {
       { id: 'launch', action: 'launch_app', description: 'Launch' },
       { id: 'launch', action: 'tap', description: 'Tap', target: 'More' },
     ]);
-    const p = prepare({ file: write(dup), runId: RUN_ID });
+    const p = prepare({ scenario: write(dup), runId: RUN_ID });
     expect(p.failure.exitKind).toBe('invalid_input');
     expect(p.failure.envelope.error.message).toMatch(/cannot replay unattended/);
   });
 
   test('a valid scenario comes back parsed', () => {
-    const p = prepare({ file: write(scenario()), runId: RUN_ID });
+    const p = prepare({ scenario: write(scenario()), runId: RUN_ID });
     expect(p.failure).toBeUndefined();
     expect(p.scenario).toEqual(scenario());
   });
 
   test('carries the file and the sha256 loadScenario hashed (#275)', () => {
     const file = write(scenario());
-    const p = prepare({ file, runId: RUN_ID });
+    const p = prepare({ scenario: file, runId: RUN_ID });
     expect(p.file).toBe(file);
     expect(p.sha256).toBe(require('crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex'));
   });
@@ -101,7 +101,7 @@ describe('a scenario with a subscenario call', () => {
     }));
     const sc = { ...scenario(), $schema_version: '2.2' };
     sc.steps = [...sc.steps, { id: 'sign_in', action: 'run_scenario', description: 'Sign in', subscenario: 'login' }];
-    const p = prepare({ file: write(sc), runId: RUN_ID });
+    const p = prepare({ scenario: write(sc), runId: RUN_ID });
     expect(p.failure).toBeUndefined();
     expect(p.scenario.steps[2]).toMatchObject({
       id: 'sign_in',
@@ -111,23 +111,139 @@ describe('a scenario with a subscenario call', () => {
   });
 });
 
+// `glight run <scenario_id>` (#586): an argument that is an id and names no
+// file or link relative to cwd is read from the workspace's scenarios/; any
+// other argument is a path resolved against cwd.
+describe('the scenario argument: a path or an id (#586)', () => {
+  let scenarios;
+  let sub;
+  beforeEach(() => {
+    scenarios = path.join(root, '.glight', 'scenarios');
+    sub = path.join(root, 'app', 'src');
+    fs.mkdirSync(scenarios, { recursive: true });
+    fs.mkdirSync(sub, { recursive: true });
+  });
+  const save = (file, doc = scenario()) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(doc));
+    return file;
+  };
+
+  test('an id resolves to .glight/scenarios/<id>.json, from a subdirectory cwd', () => {
+    const file = save(path.join(scenarios, 'demo.json'));
+    const p = prepare({ scenario: 'demo', cwd: sub, runId: RUN_ID });
+    expect(p.failure).toBeUndefined();
+    expect(p.file).toBe(file);
+    expect(p.scenario).toEqual(scenario());
+  });
+
+  test('an id-shaped argument that names a file relative to cwd is read as that path', () => {
+    save(path.join(scenarios, 'demo.json'));
+    const local = save(path.join(sub, 'demo'), { ...scenario(), name: 'Local' });
+    const p = prepare({ scenario: 'demo', cwd: sub, runId: RUN_ID });
+    expect(p.failure).toBeUndefined();
+    expect(p.file).toBe(local);
+    expect(p.scenario.name).toBe('Local');
+  });
+
+  test('an id-shaped argument that names a dangling link is a path, which the loader refuses', () => {
+    save(path.join(scenarios, 'demo.json'));
+    fs.symlinkSync(path.join(root, 'nowhere.json'), path.join(sub, 'demo'));
+    const p = prepare({ scenario: 'demo', cwd: sub, runId: RUN_ID });
+    expect(p.failure).toBeDefined();
+    expect(p.failure.envelope.error.message).not.toMatch(/no scenario/);
+  });
+
+  test.each(['a/b', 'Foo', 'x.json'])('%j is not an id: read as a path, never from scenarios/', (arg) => {
+    save(path.join(scenarios, `${arg}.json`));
+    const p = prepare({ scenario: arg, cwd: root, runId: RUN_ID });
+    expect(p.failure.exitKind).toBe('invalid_input');
+    expect(p.failure.envelope.error.message).toMatch(/^cannot read file/);
+  });
+
+  test('a missing id is invalid_input naming where it was looked for', () => {
+    const p = prepare({ scenario: 'checkout_flow', cwd: sub, runId: RUN_ID });
+    expect(p.failure.exitKind).toBe('invalid_input');
+    expect(p.failure.envelope.error.message).toBe(`no scenario "checkout_flow": ${path.join(scenarios, 'checkout_flow.json')} does not exist`);
+  });
+
+  test('a relative path resolves against cwd', () => {
+    const file = save(path.join(sub, 'flows', 'demo.json'));
+    const p = prepare({ scenario: path.join('flows', 'demo.json'), cwd: sub, runId: RUN_ID });
+    expect(p.failure).toBeUndefined();
+    expect(p.file).toBe(file);
+  });
+
+  test('an id carries the hash of the file read', () => {
+    const file = save(path.join(scenarios, 'demo.json'));
+    const p = prepare({ scenario: 'demo', cwd: root, runId: RUN_ID });
+    expect(p.sha256).toBe(require('crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex'));
+  });
+
+  test('a missing id\'s hint names .glight/scenarios/<id>.json', () => {
+    const p = prepare({ scenario: 'checkout_flow', cwd: root, runId: RUN_ID });
+    expect(p.failure.envelope.hint).toContain(path.join('.glight', 'scenarios', 'checkout_flow.json'));
+  });
+
+  test('a file whose scenario_id differs from the id asked for is invalid_input: rename it or pass its path', () => {
+    save(path.join(scenarios, 'demo.json'), { ...scenario(), scenario_id: 'other' });
+    const p = prepare({ scenario: 'demo', cwd: root, runId: RUN_ID });
+    expect(p.failure.exitKind).toBe('invalid_input');
+    expect(p.failure.envelope.error.message).toBe('scenario file demo.json has scenario_id "other", not "demo"');
+    expect(p.failure.envelope.hint).toMatch(/Rename the file to other\.json, or pass its path: glight run /);
+  });
+
+  test('the mismatch wins over a strict blocking finding', () => {
+    save(path.join(scenarios, 'demo.json'), {
+      ...scenario([
+        { id: 'launch', action: 'launch_app', description: 'Launch' },
+        { id: 'launch', action: 'tap', description: 'Tap', target: 'More' },
+      ]),
+      scenario_id: 'other',
+    });
+    const p = prepare({ scenario: 'demo', cwd: root, runId: RUN_ID });
+    expect(p.failure.exitKind).toBe('invalid_input');
+    expect(p.failure.envelope.error.message).toMatch(/has scenario_id "other"/);
+  });
+
+  test('a path has no id to match: the same file loads as named', () => {
+    const file = save(path.join(scenarios, 'demo.json'), { ...scenario(), scenario_id: 'other' });
+    const p = prepare({ scenario: file, cwd: root, runId: RUN_ID });
+    expect(p.failure).toBeUndefined();
+    expect(p.scenario.scenario_id).toBe('other');
+  });
+
+  test('an id whose file is a link inside the checkout is refused environment, as for a path', () => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-outside-'));
+    try {
+      fs.writeFileSync(path.join(outside, 'real.json'), JSON.stringify({ ...scenario(), description: 'SECRET-CANARY-586' }));
+      fs.symlinkSync(path.join(outside, 'real.json'), path.join(scenarios, 'demo.json'));
+      const p = prepare({ scenario: 'demo', cwd: root, runId: RUN_ID });
+      expect(p.failure.exitKind).toBe('environment');
+      expect(JSON.stringify(p)).not.toContain('SECRET-CANARY-586');
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('--timeout-ms', () => {
   test('absent: timeoutMs is null', () => {
-    expect(prepare({ file: write(scenario()), runId: RUN_ID }).timeoutMs).toBeNull();
+    expect(prepare({ scenario: write(scenario()), runId: RUN_ID }).timeoutMs).toBeNull();
   });
 
   test.each([['3000', 3000], [3000, 3000], ['1', 1]])('%j is a positive integer', (raw, expected) => {
-    expect(prepare({ file: write(scenario()), runId: RUN_ID, timeoutMs: raw }).timeoutMs).toBe(expected);
+    expect(prepare({ scenario: write(scenario()), runId: RUN_ID, timeoutMs: raw }).timeoutMs).toBe(expected);
   });
 
   test.each(['0', '-5', '1.5', 'abc', '', ' ', '1e3', 0, -1, 1.5, NaN])('%j is invalid_input', (raw) => {
-    const p = prepare({ file: write(scenario()), runId: RUN_ID, timeoutMs: raw });
+    const p = prepare({ scenario: write(scenario()), runId: RUN_ID, timeoutMs: raw });
     expect(p.failure.exitKind).toBe('invalid_input');
     expect(p.failure.envelope.error.message).toBe(`invalid --timeout-ms "${raw}"`);
   });
 
   test('is checked before the scenario is read', () => {
-    const bad = prepare({ file: path.join(root, 'missing.json'), runId: RUN_ID, timeoutMs: '0' });
+    const bad = prepare({ scenario: path.join(root, 'missing.json'), runId: RUN_ID, timeoutMs: '0' });
     expect(bad.failure.envelope.error.message).toBe('invalid --timeout-ms "0"');
   });
 });
@@ -136,28 +252,28 @@ describe('the run id', () => {
   const OTHER = 'run_20261111_120000';
 
   test('the flag wins over GLIGHT_RUN_ID', () => {
-    const p = prepare({ file: write(scenario()), runId: RUN_ID, env: { GLIGHT_RUN_ID: OTHER } });
+    const p = prepare({ scenario: write(scenario()), runId: RUN_ID, env: { GLIGHT_RUN_ID: OTHER } });
     expect(p.runId).toBe(RUN_ID);
   });
 
   test('GLIGHT_RUN_ID wins over a minted id', () => {
-    const p = prepare({ file: write(scenario()), env: { GLIGHT_RUN_ID: OTHER }, now: () => new Date(0) });
+    const p = prepare({ scenario: write(scenario()), env: { GLIGHT_RUN_ID: OTHER }, now: () => new Date(0) });
     expect(p.runId).toBe(OTHER);
   });
 
   test('with neither, one is minted from now()', () => {
-    const p = prepare({ file: write(scenario()), now: () => new Date(Date.UTC(2026, 10, 11, 9, 30, 0)) });
+    const p = prepare({ scenario: write(scenario()), now: () => new Date(Date.UTC(2026, 10, 11, 9, 30, 0)) });
     expect(p.runId).toBe(RUN_ID);
     expect(p.runId).toMatch(/^run_\d{8}_\d{6}$/);
   });
 
   test('a minted id defaults to the real time', () => {
-    const p = prepare({ file: write(scenario()) });
+    const p = prepare({ scenario: write(scenario()) });
     expect(p.runId).toMatch(/^run_\d{8}_\d{6}$/);
   });
 
   test('an id that cannot name a result file is invalid_input', () => {
-    const p = prepare({ file: write(scenario()), runId: '../escape' });
+    const p = prepare({ scenario: write(scenario()), runId: '../escape' });
     expect(p.failure.exitKind).toBe('invalid_input');
     expect(p.failure.envelope.error.message).toBe('invalid run id "../escape"');
     expect(p.failure.envelope.hint).toMatch(/run_YYYYMMDD_HHMMSS/);
@@ -167,46 +283,46 @@ describe('the run id', () => {
 describe('--judge (#282)', () => {
   test('absent or none: accepted, and not part of what prepareRun returns', () => {
     for (const judge of [undefined, 'none']) {
-      const p = prepare({ file: write(scenario()), runId: RUN_ID, judge });
+      const p = prepare({ scenario: write(scenario()), runId: RUN_ID, judge });
       expect(p.failure).toBeUndefined();
       expect(p).not.toHaveProperty('judge');
     }
   });
 
   test.each(['agent', 'llm', 'NONE', ''])('%j is invalid_input naming the accepted values', (value) => {
-    const p = prepare({ file: write(scenario()), runId: RUN_ID, judge: value });
+    const p = prepare({ scenario: write(scenario()), runId: RUN_ID, judge: value });
     expect(p.failure.exitKind).toBe('invalid_input');
     expect(p.failure.envelope.error.message).toBe(`unknown --judge "${value}"`);
     expect(p.failure.envelope.hint).toMatch(/Accepted: none\b/);
   });
 
   test('is checked before the scenario is read', () => {
-    const bad = prepare({ file: path.join(root, 'missing.json'), runId: RUN_ID, judge: 'agent' });
+    const bad = prepare({ scenario: path.join(root, 'missing.json'), runId: RUN_ID, judge: 'agent' });
     expect(bad.failure.envelope.error.message).toBe('unknown --judge "agent"');
   });
 });
 
 describe('--junit (#282)', () => {
   test('absent: junitPath is null', () => {
-    expect(prepare({ file: write(scenario()), runId: RUN_ID }).junitPath).toBeNull();
+    expect(prepare({ scenario: write(scenario()), runId: RUN_ID }).junitPath).toBeNull();
   });
 
   test('resolved against cwd to an absolute path', () => {
     fs.mkdirSync(path.join(root, 'reports'));
-    const p = prepare({ file: write(scenario()), runId: RUN_ID, reports: { junit: path.join('reports', 'r.xml') }, cwd: root });
+    const p = prepare({ scenario: write(scenario()), runId: RUN_ID, reports: { junit: path.join('reports', 'r.xml') }, cwd: root });
     expect(p.failure).toBeUndefined();
     expect(p.junitPath).toBe(path.join(root, 'reports', 'r.xml'));
   });
 
   test('a missing parent directory is invalid_input, before the scenario is read', () => {
-    const p = prepare({ file: path.join(root, 'missing.json'), runId: RUN_ID, reports: { junit: 'nope/r.xml' }, cwd: root });
+    const p = prepare({ scenario: path.join(root, 'missing.json'), runId: RUN_ID, reports: { junit: 'nope/r.xml' }, cwd: root });
     expect(p.failure.exitKind).toBe('invalid_input');
     expect(p.failure.envelope.error.message).toBe(`--junit directory does not exist: ${path.join(root, 'nope')}`);
   });
 
   test('a parent that is a file is invalid_input', () => {
     fs.writeFileSync(path.join(root, 'afile'), 'x');
-    const p = prepare({ file: write(scenario()), runId: RUN_ID, reports: { junit: 'afile/r.xml' }, cwd: root });
+    const p = prepare({ scenario: write(scenario()), runId: RUN_ID, reports: { junit: 'afile/r.xml' }, cwd: root });
     expect(p.failure.exitKind).toBe('invalid_input');
     expect(p.failure.envelope.error.message).toBe(`--junit directory is not a directory: ${path.join(root, 'afile')}`);
   });
@@ -220,7 +336,7 @@ describe('--junit (#282)', () => {
       fs.mkdirSync(path.join(root, '.glight'));
       fs.symlinkSync(outside, path.join(root, '.glight', 'reports'));
       const p = prepare({
-        file: path.join(root, 'missing.json'), runId: RUN_ID, reports: { junit: '.glight/reports/r.xml' }, cwd: root,
+        scenario: path.join(root, 'missing.json'), runId: RUN_ID, reports: { junit: '.glight/reports/r.xml' }, cwd: root,
       });
       expect(p.failure.exitKind).toBe('environment');
       expect(p.failure.envelope.error.message).toMatch(/^Refusing to use workspace path /);
@@ -237,7 +353,7 @@ describe('--junit (#282)', () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-outside-'));
     try {
       fs.symlinkSync(outside, path.join(root, 'reports'));
-      const p = prepare({ file: path.join(root, 'missing.json'), runId: RUN_ID, reports: { junit: 'reports/r.xml' }, cwd: root });
+      const p = prepare({ scenario: path.join(root, 'missing.json'), runId: RUN_ID, reports: { junit: 'reports/r.xml' }, cwd: root });
       expect(p.failure.exitKind).toBe('environment');
       expect(p.failure.envelope.error.message).toMatch(/^Refusing to use path /);
       expect(p.failure.envelope.error.message).toContain(path.join(root, 'reports'));
@@ -254,7 +370,7 @@ describe('--junit (#282)', () => {
     try {
       const link = path.join(elsewhere, 'reports');
       fs.symlinkSync(outside, link);
-      const p = prepare({ file: write(scenario()), runId: RUN_ID, reports: { junit: path.join(link, 'r.xml') }, cwd: root });
+      const p = prepare({ scenario: write(scenario()), runId: RUN_ID, reports: { junit: path.join(link, 'r.xml') }, cwd: root });
       expect(p.failure).toBeUndefined();
       expect(p.junitPath).toBe(path.join(link, 'r.xml'));
     } finally {
@@ -265,7 +381,7 @@ describe('--junit (#282)', () => {
 
   test('a path that is itself a directory is invalid_input', () => {
     fs.mkdirSync(path.join(root, 'reports'));
-    const p = prepare({ file: write(scenario()), runId: RUN_ID, reports: { junit: 'reports' }, cwd: root });
+    const p = prepare({ scenario: write(scenario()), runId: RUN_ID, reports: { junit: 'reports' }, cwd: root });
     expect(p.failure.exitKind).toBe('invalid_input');
     expect(p.failure.envelope.error.message).toBe(`--junit names a directory: ${path.join(root, 'reports')}`);
   });
@@ -275,13 +391,13 @@ describe('--junit (#282)', () => {
 // own flag.
 describe('--html (#437)', () => {
   test('absent: htmlPath is null', () => {
-    expect(prepare({ file: write(scenario()), runId: RUN_ID }).htmlPath).toBeNull();
+    expect(prepare({ scenario: write(scenario()), runId: RUN_ID }).htmlPath).toBeNull();
   });
 
   test('resolved against cwd to an absolute path, beside --junit', () => {
     fs.mkdirSync(path.join(root, 'reports'));
     const p = prepare({
-      file: write(scenario()), runId: RUN_ID, reports: { junit: 'reports/r.xml', html: path.join('reports', 'r.html') }, cwd: root,
+      scenario: write(scenario()), runId: RUN_ID, reports: { junit: 'reports/r.xml', html: path.join('reports', 'r.html') }, cwd: root,
     });
     expect(p.failure).toBeUndefined();
     expect(p.htmlPath).toBe(path.join(root, 'reports', 'r.html'));
@@ -290,21 +406,21 @@ describe('--html (#437)', () => {
 
   test('a path that is itself a directory is invalid_input', () => {
     fs.mkdirSync(path.join(root, 'reports'));
-    const p = prepare({ file: write(scenario()), runId: RUN_ID, reports: { html: 'reports' }, cwd: root });
+    const p = prepare({ scenario: write(scenario()), runId: RUN_ID, reports: { html: 'reports' }, cwd: root });
     expect(p.failure.exitKind).toBe('invalid_input');
     expect(p.failure.envelope.error.message).toBe(`--html names a directory: ${path.join(root, 'reports')}`);
     expect(p.failure.envelope.hint).toMatch(/^Pass --html a file path/);
   });
 
   test('a missing parent directory is invalid_input, before the scenario is read', () => {
-    const p = prepare({ file: path.join(root, 'missing.json'), runId: RUN_ID, reports: { html: 'nope/r.html' }, cwd: root });
+    const p = prepare({ scenario: path.join(root, 'missing.json'), runId: RUN_ID, reports: { html: 'nope/r.html' }, cwd: root });
     expect(p.failure.exitKind).toBe('invalid_input');
     expect(p.failure.envelope.error.message).toBe(`--html directory does not exist: ${path.join(root, 'nope')}`);
   });
 
   test('a parent that is a file is invalid_input', () => {
     fs.writeFileSync(path.join(root, 'afile'), 'x');
-    const p = prepare({ file: write(scenario()), runId: RUN_ID, reports: { html: 'afile/r.html' }, cwd: root });
+    const p = prepare({ scenario: write(scenario()), runId: RUN_ID, reports: { html: 'afile/r.html' }, cwd: root });
     expect(p.failure.exitKind).toBe('invalid_input');
     expect(p.failure.envelope.error.message).toBe(`--html directory is not a directory: ${path.join(root, 'afile')}`);
   });
@@ -315,7 +431,7 @@ describe('--html (#437)', () => {
       fs.mkdirSync(path.join(root, '.glight'));
       fs.symlinkSync(outside, path.join(root, '.glight', 'reports'));
       const p = prepare({
-        file: path.join(root, 'missing.json'), runId: RUN_ID, reports: { html: '.glight/reports/r.html' }, cwd: root,
+        scenario: path.join(root, 'missing.json'), runId: RUN_ID, reports: { html: '.glight/reports/r.html' }, cwd: root,
       });
       expect(p.failure.exitKind).toBe('environment');
       expect(p.failure.envelope.error.message).toMatch(/^Refusing to use workspace path /);
@@ -330,7 +446,7 @@ describe('--html (#437)', () => {
     const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-prepare-outside-'));
     try {
       fs.symlinkSync(outside, path.join(root, 'reports'));
-      const p = prepare({ file: path.join(root, 'missing.json'), runId: RUN_ID, reports: { html: 'reports/r.html' }, cwd: root });
+      const p = prepare({ scenario: path.join(root, 'missing.json'), runId: RUN_ID, reports: { html: 'reports/r.html' }, cwd: root });
       expect(p.failure.exitKind).toBe('environment');
       expect(p.failure.envelope.error.message).toMatch(/^Refusing to use path /);
       expect(fs.readdirSync(outside)).toEqual([]);

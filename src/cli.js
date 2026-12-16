@@ -2572,9 +2572,11 @@ function buildProgram(deps = {}) {
     .option(...JUDGE_OPTION))
     .option(...APP_VERSION_OPTION)
     .option(...ENVIRONMENT_OPTION)
-    .action(withEnvelope(requireWorkspace(async (file, opts) => {
+    .action(withEnvelope(requireWorkspace(async (scenario, opts) => {
+      // `scenario` as typed: a file path or a scenario id (#586); prepareRun
+      // resolves it against cwd and returns the file it read.
       const prepared = prepareRun({
-        validators, projectRoot, file: path.resolve(cwd, file), runId: opts.runId, timeoutMs: opts.timeoutMs, judge: opts.judge,
+        validators, projectRoot, scenario, runId: opts.runId, timeoutMs: opts.timeoutMs, judge: opts.judge,
         reports: reportValues(opts), cwd, env: process.env,
       });
       if (prepared.failure) return emit(prepared.failure, humanFlag());
