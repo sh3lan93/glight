@@ -169,7 +169,7 @@ On `glight result finalize`, the **memory subsystem** (`src/memory/`) auto-harve
 ## File Structure
 
 ```
-.glight/                          # created in the user's project by glight setup
+.glight/                          # created in the user's project by glight init (or glight setup)
 ├── config.json                            # project knowledge
 ├── scenarios/                             # test scenario JSON files
 │   ├── login_flow.json

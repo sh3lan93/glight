@@ -32,9 +32,9 @@ Generated scenarios are saved to: `.glight/scenarios/<name>.json`
 
 Before generating, ensure:
 
-1. **Setup is complete**
-   - `.glight/config.json` exists (created by `glight setup`)
-   - Your agent is wired up via `glight init --agent <host>` (installs the native Agent Skill / slash-commands for your host)
+1. **The project is initialised**
+   - `glight init` has run: it installs the native Agent Skill and slash commands for your host and creates the `.glight/` workspace (`glight setup` creates the same workspace without the agent files, for scripts and CI)
+   - The optional setup analysis (`/glight-setup` or `glight guide setup`) is not needed: the agent asks only for the app ID, as described under [App ID first](#app-id-first)
 
 2. **Device is connected**
    - Confirm with `glight devices` (lists reachable devices)
@@ -49,8 +49,13 @@ Before generating, ensure:
 When you start generation, the agent performs these checks:
 
 ```
-✓ Checking setup state...
+✓ Checking the workspace...
 ✓ Found: .glight/config.json
+
+✓ Checking the app ID (glight config get android_package)...
+  Not set. Found in app/build.gradle: com.example.myapp
+  Use com.example.myapp? (y/n): y
+✓ Saved: glight config set android_package com.example.myapp
 
 ✓ Detecting devices (glight devices)...
   Available devices:
@@ -71,6 +76,17 @@ agent installs it with `glight install`. Without an artifact, the agent never
 builds the app: it asks you to install it yourself.
 
 ---
+
+## App ID first
+
+The scenario launches the app by its ID, so the agent settles the app ID before any device work, and asks for nothing else:
+
+1. It reads `android_package` and `ios_bundle_id` with `glight config get`. If either is set, it carries on.
+2. If neither is set, it reads the ID from your build files: the Gradle `applicationId` (plus any flavor or build-type suffix) and the Xcode `PRODUCT_BUNDLE_IDENTIFIER` or `Info.plist`.
+3. It confirms a single candidate with you, asks you to pick when there are several flavors or targets, and asks you for the ID when there are no build files (a prebuilt app only).
+4. It saves the ID with `glight config set` and reads it back.
+
+The ID lands in the committed `.glight/config.json`, so later runs and your teammates skip this step.
 
 ## The Generation Workflow
 
@@ -288,6 +304,16 @@ After generation, you can:
 - Add more specific element references
 - Provide additional context
 
+### Step 7: Save what you learned
+
+Once the scenario is saved and `glight validate` passes, the agent offers to save what the run taught it about the app, so the config fills in as a side effect of real work:
+
+- `loading_indicators`: how loading looked during the run (for example "a centered circular spinner"), only if it saw loading
+- `business_domain`: one sentence on what the app does
+- `business_critical_paths`: the flow this scenario covers, appended to the existing list, never replacing it
+
+It proposes a value only for a key that is unset, or for the critical-path list when the flow is not in it yet. It asks you to accept, edit or decline each one in a single message, and writes only what you accept with `glight config set`. It never overwrites a value that is already set without asking. Decline everything and the config stays untouched.
+
 ---
 
 ## Advanced Features
@@ -355,13 +381,13 @@ Set the variable in the shell that runs `glight`:
 
 ```bash
 export LOGIN_PASSWORD='the test account password'
-glight run .glight/scenarios/login_happy_path.json
+glight run login_happy_path
 ```
 
 In CI, map a secret to the variable. On GitHub Actions:
 
 ```yaml
-- run: glight run .glight/scenarios/login_happy_path.json
+- run: glight run login_happy_path
   env:
     LOGIN_PASSWORD: ${{ secrets.LOGIN_PASSWORD }}
 ```
