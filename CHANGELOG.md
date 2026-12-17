@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.4.0]
+
+The agent checks what saved scenarios already cover before it records one.
+
+### ✨ Added
+
+- **`glight scenario list [--match <text>]`**
+  ([#539](https://github.com/sh3lan93/glight/issues/539)). A compact coverage
+  view of the workspace's saved scenarios, read-only: per file in
+  `.glight/scenarios/`, its id, name, description, tags, the targets its own
+  steps act on, the subscenarios it calls and its assertion count, without
+  its steps. `--match` keeps the entries whose id, name, description, tags,
+  targets or subscenario ids contain the text, ignoring case, and
+  `data.total` counts the entries before the filter. Each file is read as
+  `glight run` reads it; one that would not load is listed with
+  `valid: false` and the reason, and never fails the list.
+- **The generate guide checks existing coverage before recording.** It runs
+  `glight scenario list --match` with a word from the user's steps, tells
+  the user when a saved scenario already covers the flow and asks before
+  recording another, and offers a subscenario when part of the flow is
+  already in another scenario. The skill invariants carry the same check.
+
 ## [3.3.1]
 
 The npm page names the project's current authors. No behaviour changes.

@@ -31,7 +31,7 @@ These surfaces only grow within a major version. Anything they accept or produce
 
 ### `data` payloads
 
-The keys a verb documents in `data` on the [CLI Verbs](cli-verbs.md) page are additive only: a release within a major may add a key, never remove or rename one. Only the keys of `glight run`'s and `glight suite`'s `data` are checked by a test. The other verbs keep this promise by review, `glight subscenario list`, `glight validate --expanded`, `glight migrate` and the `checks[]` of `glight doctor` among them.
+The keys a verb documents in `data` on the [CLI Verbs](cli-verbs.md) page are additive only: a release within a major may add a key, never remove or rename one. Only the keys of `glight run`'s and `glight suite`'s `data` are checked by a test. The other verbs keep this promise by review, `glight scenario list`, `glight subscenario list`, `glight validate --expanded`, `glight migrate` and the `checks[]` of `glight doctor` among them.
 
 `glight run <scenario>` is frozen and grew since 3.3.0 without a break: its argument may also be a scenario id, which reads `.glight/scenarios/<scenario_id>.json`, and the argument `.` makes it an alias of `glight suite` with no path. `glight run .` returns the suite's `data` (the keys of `glight suite`'s `data`, not `glight run`'s), with the suite's exit codes and reports. Every argument that ran a scenario before 3.3.0 still runs the same scenario.
 

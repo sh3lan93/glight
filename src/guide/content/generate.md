@@ -112,6 +112,17 @@ For every instruction fragment, determine its grammatical intent:
 **Pass 2 — Type Selection:**
 Once classified, map each fragment to the most specific action type or assertion type from the tables below. A back, keyboard, permission or clear-field step always maps to its semantic action in the Step Translation Guide.
 
+### Check existing coverage
+
+**Before you record**, check whether a saved scenario already covers the flow. Run `glight scenario list --match "<word>"` with a word the user's steps name: a screen, a button, a feature. Run it again with another word when the first one finds nothing. `glight scenario list` with no `--match` lists every scenario; `data.total` says how many the workspace has, so prefer `--match` when it is large. Each entry in `data.scenarios` has an `id`, a `file` and `valid`. A valid entry also has its `name`, `description`, `tags`, the `targets` its own steps act on, the `subscenarios` it calls and its `assertions` count. It does not list the steps.
+
+- **A scenario already covers the flow** (its description and targets match the user's steps): do not record yet. Tell the user its `id` and `description`, and ask whether to record a new scenario anyway, extend that one, or stop.
+- **Part of the flow is already in a saved scenario** (the same sign-in or onboarding targets): tell the user, and offer to write that part as a subscenario both can call (see "When to extract" below).
+- **Nothing matches:** record as usual.
+- An entry with `"valid": false` cannot be read; tell the user its `file` is broken, quoting `error.message` and `error.hint`.
+
+To compare in detail, read one scenario's steps with `glight validate <its file> --expanded`; never read every scenario file.
+
 ### Reuse subscenarios
 
 A subscenario is a reusable block of steps with typed inputs and outputs, saved as `.glight/subscenarios/<subscenario_id>.json`. A scenario calls one with a `run_scenario` step instead of repeating its steps.
@@ -372,6 +383,8 @@ If the user declines everything, run no `glight config set` and leave the config
 ```
 1. Accept user input (natural language steps)
 2. Parse natural language steps using the Two-Pass Semantic Intent Model
+   - Check existing coverage with `glight scenario list --match "<word>"`; if a
+     saved scenario covers the flow, ask the user before recording
 3. For each step, apply the Two-Pass Semantic Intent Model:
    - Pass 1: Classify as action (imperative verbs) or assertion (declarative statements)
    - Pass 2: Map to specific action types (from the Step Translation Guide);

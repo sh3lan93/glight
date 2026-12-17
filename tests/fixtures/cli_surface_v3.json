@@ -47,6 +47,16 @@
       "arguments": [],
       "options": {}
     },
+    "glight scenario": {
+      "arguments": [],
+      "options": {}
+    },
+    "glight scenario list": {
+      "arguments": [],
+      "options": {
+        "--match": "<value>"
+      }
+    },
     "glight run": {
       "arguments": [
         {
@@ -71,7 +81,7 @@
       "arguments": [
         {
           "name": "paths",
-          "required": true,
+          "required": false,
           "variadic": true
         }
       ],
