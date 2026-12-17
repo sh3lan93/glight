@@ -95,7 +95,7 @@ The `glight` equivalent puts the app identity in the scenario and the device cho
 }
 ```
 
-Run it with `glight run .glight/scenarios/login_happy_path.json`. The runner resolves "Email", "Password", and "Sign in" against the current screen, performs the steps, evaluates the two mechanical assertions, writes a result file, and exits `0`, `6`, or `7`.
+Run it with `glight run login_happy_path`. The runner resolves "Email", "Password", and "Sign in" against the current screen, performs the steps, evaluates the two mechanical assertions, writes a result file, and exits `0`, `6`, or `7`.
 
 ## Expanded comparison
 

@@ -91,12 +91,12 @@ Validation reads `sign_in.json`, expands the call and checks the whole tree befo
 ## 4. Run it
 
 ```bash
-glight run .glight/scenarios/checkout_signed_in.json
+glight run checkout_signed_in
 ```
 
 The run replays the inner steps as part of the `sign_in` step. If an inner step fails, the message names the call, the subscenario and the step (`step sign_in (run_scenario): subscenario "sign_in", sub-step sign_in.tap_log_in: …`). The result file records `sign_in` as one step with its inner steps in `sub_steps_executed`, and lists `sign_in` with its hash in `executor.subscenarios`.
 
-`glight suite .glight/scenarios` runs every scenario in that directory. The `subscenarios/` directory sits beside it and is never run as a test.
+`glight suite` with no path (or `glight run .`) runs every scenario in `.glight/scenarios/`. The `subscenarios/` directory sits beside it and is never run as a test.
 
 ## Find what already exists
 

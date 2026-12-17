@@ -72,7 +72,7 @@ jobs:
             bash ci/settle-emulator.sh
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             for f in .glight/scenarios/*.json; do glight validate --strict "$f"; done
-            glight suite .glight/scenarios --junit reports/suite.xml --html reports/suite.html
+            glight suite --junit reports/suite.xml --html reports/suite.html
 
       - name: Upload reports and results
         if: always()
@@ -117,7 +117,7 @@ A CI scenario must use only the first two groups. `glight validate --strict` che
 For `screenshot_match`, record the baseline on a screen you know is correct:
 
 ```bash
-glight run .glight/scenarios/login.json --update-references
+glight run login --update-references
 ```
 
 Then commit the images under `.glight/screenshots/reference/`. A `glight setup` workspace from 0.40.3 or later tracks that directory and ignores the rest of `screenshots/`. A missing baseline is not a failure; it returns `needs_agent`, which is still exit `7` in CI.
@@ -172,7 +172,7 @@ xcrun simctl boot "iPhone 16" || true
 xcrun simctl install booted "build/ios/Build/Products/Debug-iphonesimulator/MyApp.app"
 mkdir -p reports
 glight setup
-glight suite .glight/scenarios --junit reports/suite.xml --html reports/suite.html
+glight suite --junit reports/suite.xml --html reports/suite.html
 ```
 
 iOS simulators are the verified iOS target: CI drives them weekly, but those runs are not a required check. Real iOS devices are not verified by any CI job or recorded manual run. If your release gate needs real devices, plan for that gap explicitly. See [iOS support and verification](../reference/ios-verification.md).

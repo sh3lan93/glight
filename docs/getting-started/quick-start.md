@@ -111,7 +111,7 @@ The agent replays the scenario and:
 
 Results are saved to `.glight/results/<run_id>.json`.
 
-You can also replay a saved scenario yourself, with no agent: `glight run .glight/scenarios/<scenario>.json` exits `0` when it passed, `6` when the test failed, and `7` when an assertion still needs an agent's judgment. See the [Execute guide](../guides/execute.md#unattended-replay-with-glight-run).
+You can also replay a saved scenario yourself, with no agent: `glight run <scenario_id>` exits `0` when it passed, `6` when the test failed, and `7` when an assertion still needs an agent's judgment. See the [Execute guide](../guides/execute.md#unattended-replay-with-glight-run).
 
 ## Step 6: Review Results
 

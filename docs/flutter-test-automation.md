@@ -136,7 +136,7 @@ Two target choices are worth explaining:
 ### Replay
 
 ```bash
-glight run .glight/scenarios/smoke_nav.json --junit reports/smoke_nav.xml
+glight run smoke_nav --junit reports/smoke_nav.xml
 ```
 
 On Android with the pinned build, the run reaches the device and reports the actual result. On an iOS simulator, expect the known three failures on Flutter 3.35.6; that is a documented xfail in `sample-app/scenarios/golden/known-failures.json`, not a reason to change the scenario.
@@ -153,7 +153,7 @@ The repository runs two patterns:
 For your own app:
 
 ```bash
-glight suite .glight/scenarios --include-tags smoke \
+glight suite --include-tags smoke \
   --junit reports/suite.xml --html reports/suite.html
 ```
 

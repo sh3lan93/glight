@@ -330,7 +330,7 @@ The agent then:
 3. **Confirms app installation** — installs a named artifact if you gave one; otherwise asks you to install the app yourself (it never builds the app)
 4. **Runs the test** — replays the scenario with `glight run`, then judges any assertion the CLI could not decide
 
-No agent at hand? Run `glight run .glight/scenarios/<scenario>.json` yourself; see [How do I integrate with CI/CD?](#how-do-i-integrate-with-cicd) for the exit codes.
+No agent at hand? Run `glight run <scenario_id>` yourself; see [How do I integrate with CI/CD?](#how-do-i-integrate-with-cicd) for the exit codes.
 
 Results saved to: `.glight/results/<run_id>.json`
 
@@ -521,7 +521,7 @@ To run several scenarios in one job, use `glight suite`. It takes scenario files
 
 ```bash
 # Every scenario tagged smoke, except those tagged flaky; one JUnit and one HTML report
-glight suite .glight/scenarios --include-tags smoke --exclude-tags flaky \
+glight suite --include-tags smoke --exclude-tags flaky \
   --junit reports/suite.xml --html reports/suite.html
 ```
 
@@ -605,7 +605,7 @@ jobs:
           script: |
             adb install app/build/outputs/apk/debug/app-debug.apk
             glight validate --strict .glight/scenarios/login_flow.json
-            glight run .glight/scenarios/login_flow.json --junit reports/login_flow.xml --html reports/login_flow.html
+            glight run login_flow --junit reports/login_flow.xml --html reports/login_flow.html
 
       - name: Upload reports and results
         if: always()
