@@ -106,6 +106,14 @@ glight subscenario list
 
 lists every subscenario in the workspace with its inputs and outputs, and marks any file that cannot be called `valid: false`. Agents generating scenarios run it first, so they call a matching subscenario instead of recording its steps again.
 
+To find steps worth extracting, look at what your scenarios repeat:
+
+```bash
+glight scenario list --match "sign in"
+```
+
+summarises each saved scenario without its steps, including the `targets` its own steps act on and the `subscenarios` it calls. Several scenarios that share the same sign-in targets and call no subscenario for them are a flow to move into one. See [`scenario list` entries](../reference/cli-verbs.md#scenario-list).
+
 ## A runnable example
 
 The repository's sample app has a fixture that exercises an input, an output and a nested call: `sample-app/scenarios/subscenario_tabs.json` calls `visit_tab` with the tab `More`, `visit_tab` calls `open_tab`, and the tab's header comes back through both levels into the scenario's `more_header` variable. The subscenarios are in `sample-app/scenarios/subscenarios/`. The sample app's E2E harness copies them into its workspace's `subscenarios/` directory, validates each one, and replays the scenario with `glight run` and again in `glight suite`.
