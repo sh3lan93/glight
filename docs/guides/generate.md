@@ -149,6 +149,16 @@ Go back to main screen
 Verify dark mode is persisted
 ```
 
+### Step 1b: Check existing coverage
+
+Before it records, the agent checks whether a saved scenario already covers your flow, without reading every scenario file:
+
+```bash
+glight scenario list --match "checkout"
+```
+
+Each entry summarises one saved scenario: its id, name, description, tags, the targets its own steps act on, the subscenarios it calls and how many assertions it has, but not its steps (see [`scenario list` entries](../reference/cli-verbs.md#scenario-list)). When a scenario already covers the flow, the agent names it and asks you whether to record a new one anyway, extend it, or stop. When part of the flow is already in another scenario, it offers to write that part as a [subscenario](../reference/subscenarios.md) both can call.
+
 ### Step 2: Action Recognition
 
 The generator parses your natural language and recognizes actions:
