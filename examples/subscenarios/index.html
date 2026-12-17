@@ -2261,6 +2261,10 @@
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>subscenario<span class="w"> </span>list
 </code></pre></div>
 <p>lists every subscenario in the workspace with its inputs and outputs, and marks any file that cannot be called <code>valid: false</code>. Agents generating scenarios run it first, so they call a matching subscenario instead of recording its steps again.</p>
+<p>To find steps worth extracting, look at what your scenarios repeat:</p>
+<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>scenario<span class="w"> </span>list<span class="w"> </span>--match<span class="w"> </span><span class="s2">"sign in"</span>
+</code></pre></div>
+<p>summarises each saved scenario without its steps, including the <code>targets</code> its own steps act on and the <code>subscenarios</code> it calls. Several scenarios that share the same sign-in targets and call no subscenario for them are a flow to move into one. See <a href="../../reference/cli-verbs/#scenario-list"><code>scenario list</code> entries</a>.</p>
 <h2 id="a-runnable-example">A runnable example<a class="headerlink" href="#a-runnable-example" title="Permanent link">&para;</a></h2>
 <p>The repository's sample app has a fixture that exercises an input, an output and a nested call: <code>sample-app/scenarios/subscenario_tabs.json</code> calls <code>visit_tab</code> with the tab <code>More</code>, <code>visit_tab</code> calls <code>open_tab</code>, and the tab's header comes back through both levels into the scenario's <code>more_header</code> variable. The subscenarios are in <code>sample-app/scenarios/subscenarios/</code>. The sample app's E2E harness copies them into its workspace's <code>subscenarios/</code> directory, validates each one, and replays the scenario with <code>glight run</code> and again in <code>glight suite</code>.</p>
 
@@ -2283,7 +2287,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 15:38:24 UTC">December 17, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 18:06:37 UTC">December 17, 2026</span>
   </span>
 
     

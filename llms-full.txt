@@ -646,6 +646,7 @@ A typical exchange looks like this:
 
 The user selects the generate prompt and describes a login flow.
 The host injects the guide as a user message.
+The agent runs glight scenario list --match with a word from the flow, to check that no saved scenario covers it already.
 The agent runs glight devices, then glight elements to see the current screen.
 The agent resolves "the Sign in button" to a visible element, then calls glight tap and glight type.
 The agent writes a scenario JSON file and checks it with glight validate.
@@ -726,7 +727,7 @@ Telemetry and privacy for what glight does and does not send.
     
       
     
-    December 15, 2026
+    December 17, 2026
 
 ---
 
@@ -5879,6 +5880,11 @@ Answer: Read the data from environment variables with ${env.NAME}. Any step valu
 }
 
 Run the same scenario with different values by exporting different values (TEST_EMAIL=qa2@example.com glight run ...), or set them from your CI secrets. An unset or empty variable fails the step that reads it, and every value read this way is written as *** in results and reports. Values the app shows at run time go in the variables block instead, captured with a capture_value step.
+How do I see what my scenarios already cover?
+Answer: Run glight scenario list. It summarises each saved scenario in .glight/scenarios/ without its steps: its id, name, description and tags, the targets its own steps act on, the subscenarios it calls and how many assertions it has. Narrow it with --match, which keeps the scenarios whose id, name, description, tags, targets or subscenario ids contain the text, ignoring case:
+glight scenario list --match checkout
+
+data.total says how many scenarios the workspace has before the filter. A file that would not load is listed with valid: false and the reason, instead of failing the list. An agent generating a scenario runs this before it records: when a saved scenario already covers the flow, it tells you and asks before recording another, so you don't end up with near-duplicates. See scenario list entries.
 How do I reuse the same steps in several scenarios?
 Answer: Put the shared steps in a subscenario: a file at .glight/subscenarios/<subscenario_id>.json with typed inputs and outputs, its own steps and, optionally, assertions. Each scenario calls it with one run_scenario step, passes inputs in with and maps outputs to its own variables in outputs. The calling scenario uses "$schema_version": "2.2".
 glight validate checks the subscenario file on its own and checks a scenario together with every subscenario it calls, before any device work. glight run and glight suite replay the calls unattended, and a suite never runs a subscenario as a test of its own. glight subscenario list shows the subscenarios a workspace has. See the Subscenarios reference and the how-to.
@@ -8986,6 +8992,10 @@ Find what already exists
 glight subscenario list
 
 lists every subscenario in the workspace with its inputs and outputs, and marks any file that cannot be called valid: false. Agents generating scenarios run it first, so they call a matching subscenario instead of recording its steps again.
+To find steps worth extracting, look at what your scenarios repeat:
+glight scenario list --match "sign in"
+
+summarises each saved scenario without its steps, including the targets its own steps act on and the subscenarios it calls. Several scenarios that share the same sign-in targets and call no subscenario for them are a flow to move into one. See scenario list entries.
 A runnable example
 The repository's sample app has a fixture that exercises an input, an output and a nested call: sample-app/scenarios/subscenario_tabs.json calls visit_tab with the tab More, visit_tab calls open_tab, and the tab's header comes back through both levels into the scenario's more_header variable. The subscenarios are in sample-app/scenarios/subscenarios/. The sample app's E2E harness copies them into its workspace's subscenarios/ directory, validates each one, and replays the scenario with glight run and again in glight suite.
 
