@@ -40,7 +40,7 @@ The replay workflow does the same in its "Install the subscenarios" step.
 
 ## Replay a shipped scenario
 
-The app needs your own free TMDB key, and the walkthrough in `showcase-app/README.md` covers cloning, adding the key, and building for an emulator and simulator. Once the app is installed and `glight setup` has created the workspace:
+The app needs your own free TMDB key, and the walkthrough in `showcase-app/README.md` covers cloning, adding the key, and building for an emulator and simulator. Once the app is installed and `glight init` (or `glight setup`) has created the workspace:
 
 ```bash
 cd showcase-app
@@ -56,7 +56,7 @@ Recording needs an agent: run `/glight-generate` in Claude Code, or have any oth
 
 ```bash
 glight validate --strict .glight/scenarios/<id>.json
-glight run .glight/scenarios/<id>.json --device <other-id>
+glight run <id> --device <other-id>
 ```
 
 The repository's `showcase-replay.yml` workflow replays every shipped scenario on an Android emulator and an iPhone simulator weekly and on demand. It is never a required check, so a TMDB outage cannot block a merge.

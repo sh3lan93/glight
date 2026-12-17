@@ -33,8 +33,10 @@ Results are saved to: `.glight/results/run_YYYYMMDD_HHMMSS.json`
 Execution starts with one command. The agent runs it first, and you can run it yourself (or from CI) with no agent at all:
 
 ```bash
-glight run .glight/scenarios/login_flow.json
+glight run login_flow
 ```
+
+The argument is a scenario id, which reads `.glight/scenarios/login_flow.json` from any directory in the project; a file path works too. `glight run .` runs every scenario in the workspace, as [`glight suite`](../reference/cli-verbs.md#suite) with no path does.
 
 `glight run` performs the precondition device actions, every step, and every assertion the CLI can decide, then writes the finalized result file. What happens next depends on the outcome:
 

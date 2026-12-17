@@ -262,24 +262,30 @@ See [Cross-Session Memory](memory.md) for how run-history is harvested and how a
 ### 1. Installation (`glight init`)
 
 ```
-User runs glight init --agent <host>
+User runs glight init (--agent <host>, or auto-detected)
     ↓
 Native Agent Skill written into the host's conventions
     ↓
-(Claude Code: /glight-generate, /glight-execute)
+(Claude Code: /glight-generate, /glight-execute, /glight-setup)
+    ↓
+.glight/ workspace and a starter config.json created
     ↓
 Skill ready: it knows when to pull a guide
 ```
 
-### 2. Setup (`glight setup`)
+`glight setup` creates the same workspace without the agent files, for scripts and CI.
+
+### 2. Optional setup analysis (`glight guide setup`)
 
 ```
-User runs glight setup
+User runs /glight-setup (or asks the agent to set up the project)
     ↓
-.glight/ workspace and a skeleton config.json scaffolded
+Agent runs glight setup (idempotent), inspects the project
     ↓
-Project knowledge recorded into .glight/config.json (glight guide setup)
+Project knowledge recorded into .glight/config.json (glight config set)
 ```
+
+You can skip it: the first generate asks only for the app ID and, once the scenario is saved, offers to save what it learned.
 
 ### 3. Usage (generate / execute)
 
@@ -303,7 +309,7 @@ Scenario validated / result finalized into the workspace
 
 **Leftovers from 1.x**: `glight doctor` also reports, in `data.checks[]`, what a `mobile-automator` 1.x install left in the project: the old workspace folder, the skills, commands and MCP entry 1.x `init` generated, `.gitignore` lines and `MAUTO_*` variables. It only reports them; `glight migrate` is the verb that moves a project over. See [Upgrade to 2.0](../guides/upgrade-to-2.md).
 
-**Refresh project knowledge**: re-run `glight setup`, or edit `.glight/config.json` directly — the next `glight guide` emit picks up the new values.
+**Refresh project knowledge**: run the setup analysis again (`/glight-setup` or `glight guide setup`), set a key with `glight config set`, or edit `.glight/config.json` directly — the next `glight guide` emit picks up the new values. Re-running `glight setup` does not do this: it never rewrites an existing `config.json`.
 
 ## Accessing Project Knowledge
 

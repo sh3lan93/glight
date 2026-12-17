@@ -237,7 +237,7 @@ There are 27 assertion types in total. Eighteen are evaluated deterministically 
 Claude Code validates the scenario, confirms the device and app, then runs:
 
 ```bash
-glight run .glight/scenarios/search_no_results.json
+glight run search_no_results
 ```
 
 A passing run returns:

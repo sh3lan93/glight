@@ -119,11 +119,11 @@ After upgrading `glight`, run `glight init --agent <agent>` again in each projec
 ## Run tests in CI
 
 ```bash
-glight run .glight/scenarios/login.json --junit report.xml
-glight suite .glight/scenarios --html report.html
+glight run login --junit report.xml
+glight suite --html report.html
 ```
 
-Both commands work without an agent. Exit codes: `0` passed, `6` a test failed, `7` incomplete (a step needs an agent's judgment), `2` the device could not be driven or did not answer in time (not a verdict on your app). Any other non-zero code is a setup or input error. See the [CI recipe](https://sh3lan93.github.io/glight/faq/#how-do-i-integrate-with-cicd).
+`glight run login` runs `.glight/scenarios/login.json` by its scenario id (a file path works too); `glight suite` with no path, or `glight run .`, runs every scenario in the workspace. Both commands work without an agent. Exit codes: `0` passed, `6` a test failed, `7` incomplete (a step needs an agent's judgment), `2` the device could not be driven or did not answer in time (not a verdict on your app). Any other non-zero code is a setup or input error. See the [CI recipe](https://sh3lan93.github.io/glight/faq/#how-do-i-integrate-with-cicd).
 
 ## Known limitations
 

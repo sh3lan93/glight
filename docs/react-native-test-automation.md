@@ -127,7 +127,7 @@ A create-note scenario from the case study:
 Replay it with:
 
 ```bash
-glight run .glight/scenarios/create_note.json --junit reports/create_note.xml
+glight run create_note --junit reports/create_note.xml
 ```
 
 Its median time on the default engine was 20.7 seconds. Exit `0` means passed, `6` means the app failed, `7` means an assertion still needs an agent, and `2` means the device engine timed out. A run writes a finalized result to `.glight/results/`.
@@ -165,7 +165,7 @@ For a React Native app with mechanical assertions, the CI shape is simple:
 
 ```bash
 glight validate --strict .glight/scenarios/create_note.json
-glight suite .glight/scenarios --include-tags smoke \
+glight suite --include-tags smoke \
   --junit reports/suite.xml --html reports/suite.html
 ```
 

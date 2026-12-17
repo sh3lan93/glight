@@ -58,6 +58,8 @@ glight init --agent <host>     # or: glight init --agent all
 
 `glight doctor` reports out-of-date host files: their agents appear in `data.stale` and the hint names the `glight init` command to run.
 
+Since 3.2.0, `glight init` also creates the `.glight/` workspace. In a project that already has one, it leaves `config.json` as it is and reports what it checked in `data.workspace`.
+
 ## Related
 
 - [Stability Promise: workspace mode was removed in 3.0](../reference/stability.md#workspace-mode-was-removed-in-30)
