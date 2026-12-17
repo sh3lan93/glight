@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -49,7 +49,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.3.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.4.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Generate Command","description":"Generate test scenarios from natural language descriptions using Greenlight's AI-powered test generation.","url":"https://sh3lan93.github.io/glight/guides/generate/","mainEntityOfPage":"https://sh3lan93.github.io/glight/guides/generate/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-17"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://sh3lan93.github.io/glight/guides/"},{"@type":"ListItem","position":3,"name":"Generate Command","item":"https://sh3lan93.github.io/glight/guides/generate/"}]}</script>
 </head>
@@ -1228,6 +1228,17 @@
     <span class="md-ellipsis">
       
         Step 1: Natural Language Input
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-1b-check-existing-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 1b: Check existing coverage
       
     </span>
   </a>
@@ -2547,6 +2558,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#step-1b-check-existing-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 1b: Check existing coverage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#step-2-action-recognition" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3037,6 +3059,11 @@ Verify app background changed to dark
 Go back to main screen
 Verify dark mode is persisted
 </code></pre></div></p>
+<h3 id="step-1b-check-existing-coverage">Step 1b: Check existing coverage<a class="headerlink" href="#step-1b-check-existing-coverage" title="Permanent link">&para;</a></h3>
+<p>Before it records, the agent checks whether a saved scenario already covers your flow, without reading every scenario file:</p>
+<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>scenario<span class="w"> </span>list<span class="w"> </span>--match<span class="w"> </span><span class="s2">"checkout"</span>
+</code></pre></div>
+<p>Each entry summarises one saved scenario: its id, name, description, tags, the targets its own steps act on, the subscenarios it calls and how many assertions it has, but not its steps (see <a href="../../reference/cli-verbs/#scenario-list"><code>scenario list</code> entries</a>). When a scenario already covers the flow, the agent names it and asks you whether to record a new one anyway, extend it, or stop. When part of the flow is already in another scenario, it offers to write that part as a <a href="../../reference/subscenarios/">subscenario</a> both can call.</p>
 <h3 id="step-2-action-recognition">Step 2: Action Recognition<a class="headerlink" href="#step-2-action-recognition" title="Permanent link">&para;</a></h3>
 <p>The generator parses your natural language and recognizes actions:</p>
 <table>
@@ -3596,7 +3623,7 @@ Bad:  "Wait 3 seconds"
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 15:38:22 UTC">December 17, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 17:11:10 UTC">December 17, 2026</span>
   </span>
 
     

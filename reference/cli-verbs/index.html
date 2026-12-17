@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -49,7 +49,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-16" />
+  <meta property="article:modified_time" content="2026-12-17" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.3.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every glight CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/glight/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/cli-verbs/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-16"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.4.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"CLI Verbs Reference","description":"Complete reference for every glight CLI verb - device actions, authoring, workspace, reasoning, sessions, and memory - with the uniform JSON envelope.","url":"https://sh3lan93.github.io/glight/reference/cli-verbs/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/cli-verbs/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-17"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"CLI Verbs","item":"https://sh3lan93.github.io/glight/reference/cli-verbs/"}]}</script>
 </head>
   
@@ -2693,6 +2693,10 @@ glight<span class="w"> </span><span class="nb">type</span><span class="w"> </spa
 <td>Validate a scenario JSON file against the <a href="../schema/">scenario schema</a>, or a <a href="../schema/#subscenarios">subscenario</a> file against the subscenario schema (a file with a <code>subscenario_id</code> and no <code>scenario_id</code>; see the note below); for a scenario, warns (or, with <code>--strict</code>, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling <code>after_step</code> or condition <code>step_id</code>, steps with no <code>target</code>, undeclared variables), and warns on <code>launch_app</code> steps that leave <code>cold</code> unset and on waits with no <code>wait_config</code>. With <code>--expanded</code>, a success also returns the document with every subscenario call expanded; see <a href="#validate-expanded">the expanded document</a></td>
 </tr>
 <tr>
+<td><code>glight scenario list [--match &lt;text&gt;]</code></td>
+<td>List the workspace's saved scenarios as a compact coverage view, so an agent can see what is already tested before it records: every top-level <code>*.json</code> file in <code>.glight/scenarios/</code>, sorted by file name, each summarised (its name, description, tags, the targets its own steps act on, the subscenarios it calls and its assertion count) without its steps. <code>--match</code> keeps the entries whose id, name, description, tags, targets or subscenario ids contain the text, ignoring case; an empty <code>--match</code> is <code>invalid_input</code> (exit <code>3</code>). Read-only, and needs a workspace. Returns <code>{scenarios, total}</code>, <code>total</code> counting the entries before <code>--match</code>; an empty list when the directory is missing or holds no <code>*.json</code>. An invalid file is listed with <code>valid: false</code> instead of failing the verb, so it exits <code>0</code> whatever the entries say. See <a href="#scenario-list"><code>scenario list</code> entries</a></td>
+</tr>
+<tr>
 <td><code>glight subscenario list</code></td>
 <td>List the workspace's <a href="../schema/#subscenarios">subscenarios</a>: every top-level <code>*.json</code> file in <code>.glight/subscenarios/</code>, sorted by file name, with what a call to each needs. Read-only, and needs a workspace. Returns <code>{subscenarios}</code>; an empty list when the directory is missing or holds no <code>*.json</code>. An invalid file is listed with <code>valid: false</code> instead of failing the verb, so it exits <code>0</code> whatever the entries say. See <a href="#subscenario-list"><code>subscenario list</code> entries</a></td>
 </tr>
@@ -2766,6 +2770,34 @@ glight<span class="w"> </span><span class="nb">type</span><span class="w"> </spa
 </ul>
 <p><strong>Exit code.</strong> The suite exits with the strongest kind among its scenarios: <code>6</code> (<code>test_failed</code>) if any scenario failed; else <code>2</code> (<code>timeout</code>) if any had no verdict; else <code>7</code> (<code>incomplete</code>) if any still needs an agent; else <code>0</code>. An app failure outranks a timeout because it is the signal CI must not miss; a timeout outranks <code>incomplete</code> because no agent verdict can make that suite pass. <code>error.kind</code> is the same kind, and the <code>hint</code> points at <code>data.scenarios</code>. The <code>hint</code> carries only what applies to the whole suite (a result-store warning, a platform the device could not report, and for a suite stopped with no verdict the engine-timeout advice <code>glight run</code> gives), each once; a scenario's own hint is not repeated there. To get the commands that complete an <code>incomplete</code> scenario, run <code>glight result finalize --run-id &lt;id&gt; --scenario &lt;file&gt;</code> from the project root, with that scenario's <code>run_id</code> and <code>file</code>. A refusal before any device work exits <code>3</code> (<code>invalid_input</code>), or with the refusal's own kind for a path refused inside the project, and carries no suite <code>data</code>.</p>
 <p><strong>One merged report.</strong> With <code>--junit</code> or <code>--html</code>, one report per format is written after the last scenario, covering every scenario that ran: the same document <code>result export</code> renders for those run ids (JUnit with one <code>&lt;testsuite&gt;</code> per scenario, HTML with its summary table on top). No per-scenario report is written. If a report cannot be written, the suite fails with <code>environment</code> (exit <code>5</code>) and still carries its <code>data</code>, with that report's path <code>null</code>.</p>
+</div>
+<p><a id="scenario-list"></a></p>
+<div class="admonition note">
+<p class="admonition-title"><code>scenario list</code> entries</p>
+<p>Each entry in <code>data.scenarios</code> names the file it was read from. The file is read as <code>glight run</code> reads it, subscenario calls included, so <code>valid: true</code> means it loads.</p>
+<p>A valid entry:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"checkout_happy_path"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"file"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/path/to/project/.glight/scenarios/checkout_happy_path.json"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"valid"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Checkout happy path"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Adds an item to the cart and pays with the saved card"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"tags"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"smoke"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"targets"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"Add to cart"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Cart"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Pay now"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"subscenarios"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"sign_in"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"assertions"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>id</code> is the scenario's <code>scenario_id</code>. <code>description</code> is present only when the scenario has one, and <code>tags</code> is <code>[]</code> when it has none. <code>targets</code> lists each distinct <code>target</code> of the scenario's own steps (nested <code>sub_steps</code> included) in document order; the steps of a subscenario it calls are not walked, and that subscenario's id is listed in <code>subscenarios</code> instead (see <a href="#subscenario-list"><code>subscenario list</code></a> for what it does). <code>assertions</code> counts the scenario's own assertions, not those a called subscenario adds.</p>
+<p>An invalid entry carries the reason <code>glight run</code> would refuse the file, as the error <code>glight validate</code> would report for it, and its <code>id</code> is the file name without <code>.json</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"settings"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"file"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/path/to/project/.glight/scenarios/settings.json"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"valid"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"error"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"message"</span><span class="p">:</span><span class="w"> </span><span class="s2">"scenario failed schema validation"</span><span class="p">,</span><span class="w"> </span><span class="nt">"hint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"See data.errors for the specific schema violations."</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>A file is invalid when it is not valid JSON, fails the scenario schema, calls a subscenario that cannot be read, or is a link. Advisory replay warnings do not make it invalid. A <code>scenarios/</code> directory that is itself a link is refused with <code>environment</code> (exit <code>5</code>), as every workspace read is, and nothing is listed.</p>
 </div>
 <p><a id="subscenario-list"></a></p>
 <div class="admonition note">
@@ -3460,7 +3492,7 @@ mechanics.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 17:50:33 UTC">December 16, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 17:11:10 UTC">December 17, 2026</span>
   </span>
 
     

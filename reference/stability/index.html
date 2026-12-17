@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -49,7 +49,7 @@
     
       <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-16" />
+  <meta property="article:modified_time" content="2026-12-17" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.3.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Stability Promise","description":"What Greenlight freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and the two recorded exceptions.","url":"https://sh3lan93.github.io/glight/reference/stability/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/stability/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-16"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.4.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Stability Promise","description":"What Greenlight freezes under semantic versioning, what counts as a breaking change, how a surface is deprecated, and the two recorded exceptions.","url":"https://sh3lan93.github.io/glight/reference/stability/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/stability/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-17"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"Stability Promise","item":"https://sh3lan93.github.io/glight/reference/stability/"}]}</script>
 </head>
   
@@ -2359,7 +2359,7 @@
 </tbody>
 </table>
 <h3 id="data-payloads"><code>data</code> payloads<a class="headerlink" href="#data-payloads" title="Permanent link">&para;</a></h3>
-<p>The keys a verb documents in <code>data</code> on the <a href="../cli-verbs/">CLI Verbs</a> page are additive only: a release within a major may add a key, never remove or rename one. Only the keys of <code>glight run</code>'s and <code>glight suite</code>'s <code>data</code> are checked by a test. The other verbs keep this promise by review, <code>glight subscenario list</code>, <code>glight validate --expanded</code>, <code>glight migrate</code> and the <code>checks[]</code> of <code>glight doctor</code> among them.</p>
+<p>The keys a verb documents in <code>data</code> on the <a href="../cli-verbs/">CLI Verbs</a> page are additive only: a release within a major may add a key, never remove or rename one. Only the keys of <code>glight run</code>'s and <code>glight suite</code>'s <code>data</code> are checked by a test. The other verbs keep this promise by review, <code>glight scenario list</code>, <code>glight subscenario list</code>, <code>glight validate --expanded</code>, <code>glight migrate</code> and the <code>checks[]</code> of <code>glight doctor</code> among them.</p>
 <p><code>glight run &lt;scenario&gt;</code> is frozen and grew since 3.3.0 without a break: its argument may also be a scenario id, which reads <code>.glight/scenarios/&lt;scenario_id&gt;.json</code>, and the argument <code>.</code> makes it an alias of <code>glight suite</code> with no path. <code>glight run .</code> returns the suite's <code>data</code> (the keys of <code>glight suite</code>'s <code>data</code>, not <code>glight run</code>'s), with the suite's exit codes and reports. Every argument that ran a scenario before 3.3.0 still runs the same scenario.</p>
 <h2 id="what-counts-as-a-breaking-change">What counts as a breaking change<a class="headerlink" href="#what-counts-as-a-breaking-change" title="Permanent link">&para;</a></h2>
 <p>One rule covers every surface:</p>
@@ -2626,7 +2626,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 17:50:33 UTC">December 16, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 17:11:10 UTC">December 17, 2026</span>
   </span>
 
     

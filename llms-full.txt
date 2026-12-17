@@ -2583,6 +2583,9 @@ Description
 glight validate <file> [--strict] [--expanded]
 Validate a scenario JSON file against the scenario schema, or a subscenario file against the subscenario schema (a file with a subscenario_id and no scenario_id; see the note below); for a scenario, warns (or, with --strict, fails) on actions that cannot replay unattended and on broken references (duplicate step ids, dangling after_step or condition step_id, steps with no target, undeclared variables), and warns on launch_app steps that leave cold unset and on waits with no wait_config. With --expanded, a success also returns the document with every subscenario call expanded; see the expanded document
 
+glight scenario list [--match <text>]
+List the workspace's saved scenarios as a compact coverage view, so an agent can see what is already tested before it records: every top-level *.json file in .glight/scenarios/, sorted by file name, each summarised (its name, description, tags, the targets its own steps act on, the subscenarios it calls and its assertion count) without its steps. --match keeps the entries whose id, name, description, tags, targets or subscenario ids contain the text, ignoring case; an empty --match is invalid_input (exit 3). Read-only, and needs a workspace. Returns {scenarios, total}, total counting the entries before --match; an empty list when the directory is missing or holds no *.json. An invalid file is listed with valid: false instead of failing the verb, so it exits 0 whatever the entries say. See scenario list entries
+
 glight subscenario list
 List the workspace's subscenarios: every top-level *.json file in .glight/subscenarios/, sorted by file name, with what a call to each needs. Read-only, and needs a workspace. Returns {subscenarios}; an empty list when the directory is missing or holds no *.json. An invalid file is listed with valid: false instead of failing the verb, so it exits 0 whatever the entries say. See subscenario list entries
 
@@ -2641,6 +2644,32 @@ junit_path, html_path: the merged report's path, null when its flag is not given
 
 Exit code. The suite exits with the strongest kind among its scenarios: 6 (test_failed) if any scenario failed; else 2 (timeout) if any had no verdict; else 7 (incomplete) if any still needs an agent; else 0. An app failure outranks a timeout because it is the signal CI must not miss; a timeout outranks incomplete because no agent verdict can make that suite pass. error.kind is the same kind, and the hint points at data.scenarios. The hint carries only what applies to the whole suite (a result-store warning, a platform the device could not report, and for a suite stopped with no verdict the engine-timeout advice glight run gives), each once; a scenario's own hint is not repeated there. To get the commands that complete an incomplete scenario, run glight result finalize --run-id <id> --scenario <file> from the project root, with that scenario's run_id and file. A refusal before any device work exits 3 (invalid_input), or with the refusal's own kind for a path refused inside the project, and carries no suite data.
 One merged report. With --junit or --html, one report per format is written after the last scenario, covering every scenario that ran: the same document result export renders for those run ids (JUnit with one <testsuite> per scenario, HTML with its summary table on top). No per-scenario report is written. If a report cannot be written, the suite fails with environment (exit 5) and still carries its data, with that report's path null.
+
+scenario list entries
+Each entry in data.scenarios names the file it was read from. The file is read as glight run reads it, subscenario calls included, so valid: true means it loads.
+A valid entry:
+{
+  "id": "checkout_happy_path",
+  "file": "/path/to/project/.glight/scenarios/checkout_happy_path.json",
+  "valid": true,
+  "name": "Checkout happy path",
+  "description": "Adds an item to the cart and pays with the saved card",
+  "tags": ["smoke"],
+  "targets": ["Add to cart", "Cart", "Pay now"],
+  "subscenarios": ["sign_in"],
+  "assertions": 2
+}
+
+id is the scenario's scenario_id. description is present only when the scenario has one, and tags is [] when it has none. targets lists each distinct target of the scenario's own steps (nested sub_steps included) in document order; the steps of a subscenario it calls are not walked, and that subscenario's id is listed in subscenarios instead (see subscenario list for what it does). assertions counts the scenario's own assertions, not those a called subscenario adds.
+An invalid entry carries the reason glight run would refuse the file, as the error glight validate would report for it, and its id is the file name without .json:
+{
+  "id": "settings",
+  "file": "/path/to/project/.glight/scenarios/settings.json",
+  "valid": false,
+  "error": { "message": "scenario failed schema validation", "hint": "See data.errors for the specific schema violations." }
+}
+
+A file is invalid when it is not valid JSON, fails the scenario schema, calls a subscenario that cannot be read, or is a link. Advisory replay warnings do not make it invalid. A scenarios/ directory that is itself a link is refused with environment (exit 5), as every workspace read is, and nothing is listed.
 
 subscenario list entries
 For what subscenarios are and how a scenario calls one, see Subscenarios.
@@ -3138,7 +3167,7 @@ Internal Engine (mobile-mcp) — the primitives glight verbs wrap
     
       
     
-    December 16, 2026
+    December 17, 2026
 
 ---
 
@@ -9932,6 +9961,11 @@ Verify app background changed to dark
 Go back to main screen
 Verify dark mode is persisted
 
+Step 1b: Check existing coverage
+Before it records, the agent checks whether a saved scenario already covers your flow, without reading every scenario file:
+glight scenario list --match "checkout"
+
+Each entry summarises one saved scenario: its id, name, description, tags, the targets its own steps act on, the subscenarios it calls and how many assertions it has, but not its steps (see scenario list entries). When a scenario already covers the flow, the agent names it and asks you whether to record a new one anyway, extend it, or stop. When part of the flow is already in another scenario, it offers to write that part as a subscenario both can call.
 Step 2: Action Recognition
 The generator parses your natural language and recognizes actions:
 
@@ -11713,7 +11747,7 @@ config.json keys
 Every key glight schema config defines, with its type and its allowed values. Unknown keys are still accepted.
 
 data payloads
-The keys a verb documents in data on the CLI Verbs page are additive only: a release within a major may add a key, never remove or rename one. Only the keys of glight run's and glight suite's data are checked by a test. The other verbs keep this promise by review, glight subscenario list, glight validate --expanded, glight migrate and the checks[] of glight doctor among them.
+The keys a verb documents in data on the CLI Verbs page are additive only: a release within a major may add a key, never remove or rename one. Only the keys of glight run's and glight suite's data are checked by a test. The other verbs keep this promise by review, glight scenario list, glight subscenario list, glight validate --expanded, glight migrate and the checks[] of glight doctor among them.
 glight run <scenario> is frozen and grew since 3.3.0 without a break: its argument may also be a scenario id, which reads .glight/scenarios/<scenario_id>.json, and the argument . makes it an alias of glight suite with no path. glight run . returns the suite's data (the keys of glight suite's data, not glight run's), with the suite's exit codes and reports. Every argument that ran a scenario before 3.3.0 still runs the same scenario.
 What counts as a breaking change
 One rule covers every surface:
@@ -11918,7 +11952,7 @@ Changelog
     
       
     
-    December 16, 2026
+    December 17, 2026
 
 ---
 
