@@ -14,6 +14,7 @@ const { isTypedRefusal } = require('./output/typed-refusal');
 const { ScenarioValidator, createSubscenarioValidator } = require('./scenario/validator');
 const { loadValidatable } = require('./scenario/load');
 const { listSubscenarios } = require('./scenario/subscenario-list');
+const { listScenarios } = require('./scenario/scenario-list');
 const { evaluate, MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES } = require('./assertion/evaluator');
 const { observe } = require('./assertion/observe');
 const { fromCliFlags } = require('./assertion/fields');
@@ -376,6 +377,31 @@ function handleSubscenarioList({ validators, projectRoot }) {
   const listed = listSubscenarios(validators.subscenario, projectRoot);
   if (listed.failure) return listed.failure;
   return { envelope: ok({ subscenarios: listed.subscenarios }), exitKind: 'ok' };
+}
+
+// `glight scenario list` (#539): a compact view of what the workspace's saved
+// scenarios cover, read-only (src/scenario/scenario-list.js), for an agent to
+// check before it records: per scenario its id, name, description, tags, the
+// targets its own steps touch, the subscenarios it calls and its assertion
+// count, never its steps. A file that cannot load is listed as invalid, not
+// failed: the verb exits 0 whatever the entries say, and fails only when
+// `scenarios/` itself is refused (environment) or `--match` is blank
+// (invalid_input). `total` counts every scenario before `--match` narrows.
+function handleScenarioList({ validators, projectRoot }, opts = {}) {
+  const { match } = opts;
+  if (match !== undefined && (typeof match !== 'string' || match.trim() === '')) {
+    return {
+      envelope: fail(
+        'invalid_input',
+        '--match needs a non-empty text',
+        'Pass the text to look for, e.g. glight scenario list --match checkout, or leave --match out to list every scenario.'
+      ),
+      exitKind: 'invalid_input',
+    };
+  }
+  const listed = listScenarios(validators, projectRoot, { match });
+  if (listed.failure) return listed.failure;
+  return { envelope: ok({ scenarios: listed.scenarios, total: listed.total }), exitKind: 'ok' };
 }
 
 // The unsupported-host gate (#165), shared by every site that reaches the
@@ -2532,6 +2558,18 @@ function buildProgram(deps = {}) {
     .description("List the workspace's subscenarios with their inputs and outputs")
     .action(withEnvelope(requireWorkspace(() => {
       emit(handleSubscenarioList({ validators, projectRoot }), humanFlag());
+    })));
+
+  const scenarioCommand = program
+    .command('scenario')
+    .description('Scenarios: the saved tests in the workspace');
+
+  scenarioCommand
+    .command('list')
+    .description("List the workspace's scenarios: what each covers, without its steps")
+    .option('--match <text>', 'only the scenarios whose id, name, description, tags, targets or called subscenarios contain this text (case-insensitive)')
+    .action(withEnvelope(requireWorkspace((opts) => {
+      emit(handleScenarioList({ validators, projectRoot }, { match: opts && opts.match }), humanFlag());
     })));
 
   // --- Action verbs (one-shot; CLI owns the mechanical work) ---------------
