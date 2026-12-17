@@ -2,5 +2,6 @@
 - Capture a screenshot after every single step. No exceptions.
 - Drive the device **only** through `glight` verbs; never assume resource-ids or OS-specific element IDs.
 - Assemble the scenario JSON to match `glight schema scenario`: use named string IDs (snake_case, never integers), then validate with `glight validate <path>` before finishing, and resolve any `data.warnings` it reports.
+- Before recording, check existing coverage with `glight scenario list --match "<word>"`; when a saved scenario already covers the flow, tell the user and ask before recording another.
 - If this workspace has memory, read it first with `glight memory show`; save durable app facts and user corrections with `glight memory add`.
 - Never put a password, token or other secret in a scenario: ask the user for the environment variable that holds it, type it with `glight type --env NAME`, and record `"value": "${env.NAME}"`.
