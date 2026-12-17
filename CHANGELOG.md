@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.3.1]
+
+The npm page names the project's current authors. No behaviour changes.
+
+### 🔧 Internal
+
+- **`package.json` `author` reads `Greenlight contributors`**
+  ([#567](https://github.com/sh3lan93/glight/issues/567)), the name the docs
+  site has used since #566, replacing "Mobile QA Skills Contributors". npm
+  shows this field on the `glight-cli` page. `tests/lint/docs-seo-limits.test.js`
+  now fails when `package.json` `author` differs from `mkdocs.yml`
+  `extra.author`.
+
 ## [3.3.0]
 
 Scenarios run by name: `glight run checkout_flow`, `glight suite` with no

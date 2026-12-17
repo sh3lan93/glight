@@ -21,7 +21,8 @@
 // does not drop (read from mkdocs.yml, never restated here).
 //
 // It also pins `extra.author`, which reaches every page's JSON-LD `author`
-// (scripts/mkdocs_hooks/structured_data.py), off the project's first name.
+// (scripts/mkdocs_hooks/structured_data.py), off the project's first name,
+// and holds package.json `author` (shown on the npm page) to the same value (#567).
 
 const fs = require('fs');
 const path = require('path');
@@ -136,5 +137,10 @@ describe('docs SEO limits (#566)', () => {
   test('extra.author is not the old project name', () => {
     expect(config.extra.author).toBeTruthy();
     expect(config.extra.author).not.toBe(OLD_AUTHOR);
+  });
+
+  test('package.json author matches extra.author (#567)', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
+    expect(pkg.author).toBe(config.extra.author);
   });
 });
