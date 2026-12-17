@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-16" />
+  <meta property="article:modified_time" content="2026-12-17" />
   
   
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.3.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"React Native test automation with Greenlight","description":"React Native test automation on a real app: 11 Greenlight scenarios against Notesnook's WebView editor, 55 of 55 runs on the default engine, zero flakes.","url":"https://sh3lan93.github.io/glight/react-native-test-automation/","mainEntityOfPage":"https://sh3lan93.github.io/glight/react-native-test-automation/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-16"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"React Native test automation with Greenlight","description":"React Native test automation on a real app: 11 Greenlight scenarios against Notesnook's WebView editor, 55 of 55 runs on the default engine, zero flakes.","url":"https://sh3lan93.github.io/glight/react-native-test-automation/","mainEntityOfPage":"https://sh3lan93.github.io/glight/react-native-test-automation/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-17"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"React Native","item":"https://sh3lan93.github.io/glight/react-native-test-automation/"}]}</script>
 </head>
   
@@ -2407,7 +2407,7 @@ and check the note is listed on the home screen.
 <span class="p">}</span>
 </code></pre></div>
 <p>Replay it with:</p>
-<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>run<span class="w"> </span>.glight/scenarios/create_note.json<span class="w"> </span>--junit<span class="w"> </span>reports/create_note.xml
+<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>run<span class="w"> </span>create_note<span class="w"> </span>--junit<span class="w"> </span>reports/create_note.xml
 </code></pre></div>
 <p>Its median time on the default engine was 20.7 seconds. Exit <code>0</code> means passed, <code>6</code> means the app failed, <code>7</code> means an assertion still needs an agent, and <code>2</code> means the device engine timed out. A run writes a finalized result to <code>.glight/results/</code>.</p>
 <h2 id="what-is-easy-in-react-native">What is easy in React Native<a class="headerlink" href="#what-is-easy-in-react-native" title="Permanent link">&para;</a></h2>
@@ -2430,7 +2430,7 @@ and check the note is listed on the home screen.
 <h2 id="ci">CI<a class="headerlink" href="#ci" title="Permanent link">&para;</a></h2>
 <p>For a React Native app with mechanical assertions, the CI shape is simple:</p>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>validate<span class="w"> </span>--strict<span class="w"> </span>.glight/scenarios/create_note.json
-glight<span class="w"> </span>suite<span class="w"> </span>.glight/scenarios<span class="w"> </span>--include-tags<span class="w"> </span>smoke<span class="w"> </span><span class="se">\</span>
+glight<span class="w"> </span>suite<span class="w"> </span>--include-tags<span class="w"> </span>smoke<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--junit<span class="w"> </span>reports/suite.xml<span class="w"> </span>--html<span class="w"> </span>reports/suite.html
 </code></pre></div>
 <p><code>glight suite</code> runs the scenarios one after another on one device and writes one merged report per format. Exit <code>6</code> if any failed, <code>2</code> if any timed out, <code>7</code> if any is incomplete, otherwise <code>0</code>. The Notesnook suite is agent-free because every assertion is mechanical.</p>
@@ -2475,7 +2475,7 @@ glight<span class="w"> </span>suite<span class="w"> </span>.glight/scenarios<spa
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 13:37:51 UTC">December 16, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 15:38:24 UTC">December 17, 2026</span>
   </span>
 
     

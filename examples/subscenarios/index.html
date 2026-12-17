@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-15" />
+  <meta property="article:modified_time" content="2026-12-17" />
   
   
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.3.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Reuse a Flow with a Subscenario","description":"How to move a flow that several scenarios share into a subscenario, call it with an input and an output, validate it and replay it with glight run.","url":"https://sh3lan93.github.io/glight/examples/subscenarios/","mainEntityOfPage":"https://sh3lan93.github.io/glight/examples/subscenarios/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Reuse a Flow with a Subscenario","description":"How to move a flow that several scenarios share into a subscenario, call it with an input and an output, validate it and replay it with glight run.","url":"https://sh3lan93.github.io/glight/examples/subscenarios/","mainEntityOfPage":"https://sh3lan93.github.io/glight/examples/subscenarios/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-17"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Examples","item":"https://sh3lan93.github.io/glight/examples/"},{"@type":"ListItem","position":3,"name":"Reuse a Flow with a Subscenario","item":"https://sh3lan93.github.io/glight/examples/subscenarios/"}]}</script>
 </head>
   
@@ -2253,10 +2253,10 @@
 </code></pre></div>
 <p>Validation reads <code>sign_in.json</code>, expands the call and checks the whole tree before anything touches a device. It reports a missing required input, an unknown input or output, a type mismatch and an undeclared variable, each naming the call step. Add <code>--expanded</code> to see the tree as <code>glight run</code> executes it: the call step carries the subscenario's steps as <code>sub_steps</code> under ids like <code>sign_in.tap_log_in</code>.</p>
 <h2 id="4-run-it">4. Run it<a class="headerlink" href="#4-run-it" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>run<span class="w"> </span>.glight/scenarios/checkout_signed_in.json
+<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>run<span class="w"> </span>checkout_signed_in
 </code></pre></div>
 <p>The run replays the inner steps as part of the <code>sign_in</code> step. If an inner step fails, the message names the call, the subscenario and the step (<code>step sign_in (run_scenario): subscenario "sign_in", sub-step sign_in.tap_log_in: …</code>). The result file records <code>sign_in</code> as one step with its inner steps in <code>sub_steps_executed</code>, and lists <code>sign_in</code> with its hash in <code>executor.subscenarios</code>.</p>
-<p><code>glight suite .glight/scenarios</code> runs every scenario in that directory. The <code>subscenarios/</code> directory sits beside it and is never run as a test.</p>
+<p><code>glight suite</code> with no path (or <code>glight run .</code>) runs every scenario in <code>.glight/scenarios/</code>. The <code>subscenarios/</code> directory sits beside it and is never run as a test.</p>
 <h2 id="find-what-already-exists">Find what already exists<a class="headerlink" href="#find-what-already-exists" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>subscenario<span class="w"> </span>list
 </code></pre></div>
@@ -2283,7 +2283,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 15:38:24 UTC">December 17, 2026</span>
   </span>
 
     

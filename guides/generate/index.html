@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-15" />
+  <meta property="article:modified_time" content="2026-12-17" />
   
   
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.3.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Generate Command","description":"Generate test scenarios from natural language descriptions using Greenlight's AI-powered test generation.","url":"https://sh3lan93.github.io/glight/guides/generate/","mainEntityOfPage":"https://sh3lan93.github.io/glight/guides/generate/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Generate Command","description":"Generate test scenarios from natural language descriptions using Greenlight's AI-powered test generation.","url":"https://sh3lan93.github.io/glight/guides/generate/","mainEntityOfPage":"https://sh3lan93.github.io/glight/guides/generate/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-17"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Guides","item":"https://sh3lan93.github.io/glight/guides/"},{"@type":"ListItem","position":3,"name":"Generate Command","item":"https://sh3lan93.github.io/glight/guides/generate/"}]}</script>
 </head>
   
@@ -1190,6 +1190,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#app-id-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        App ID first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-generation-workflow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1272,6 +1283,17 @@
     <span class="md-ellipsis">
       
         Step 6: Review &amp; Refinement
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-7-save-what-you-learned" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 7: Save what you learned
       
     </span>
   </a>
@@ -2480,6 +2502,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#app-id-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        App ID first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-generation-workflow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2562,6 +2595,17 @@
     <span class="md-ellipsis">
       
         Step 6: Review &amp; Refinement
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#step-7-save-what-you-learned" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Step 7: Save what you learned
       
     </span>
   </a>
@@ -2898,10 +2942,10 @@
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <p>Before generating, ensure:</p>
 <ol>
-<li><strong>Setup is complete</strong></li>
-<li><code>.glight/config.json</code> exists (created by <code>glight setup</code>)</li>
+<li><strong>The project is initialised</strong></li>
+<li><code>glight init</code> has run: it installs the native Agent Skill and slash commands for your host and creates the <code>.glight/</code> workspace (<code>glight setup</code> creates the same workspace without the agent files, for scripts and CI)</li>
 <li>
-<p>Your agent is wired up via <code>glight init --agent &lt;host&gt;</code> (installs the native Agent Skill / slash-commands for your host)</p>
+<p>The optional setup analysis (<code>/glight-setup</code> or <code>glight guide setup</code>) is not needed: the agent asks only for the app ID, as described under <a href="#app-id-first">App ID first</a></p>
 </li>
 <li>
 <p><strong>Device is connected</strong></p>
@@ -2917,8 +2961,13 @@
 <hr />
 <h2 id="pre-flight-checks">Pre-Flight Checks<a class="headerlink" href="#pre-flight-checks" title="Permanent link">&para;</a></h2>
 <p>When you start generation, the agent performs these checks:</p>
-<div class="highlight"><pre><span></span><code>✓ Checking setup state...
+<div class="highlight"><pre><span></span><code>✓ Checking the workspace...
 ✓ Found: .glight/config.json
+
+✓ Checking the app ID (glight config get android_package)...
+  Not set. Found in app/build.gradle: com.example.myapp
+  Use com.example.myapp? (y/n): y
+✓ Saved: glight config set android_package com.example.myapp
 
 ✓ Detecting devices (glight devices)...
   Available devices:
@@ -2937,6 +2986,15 @@
 agent installs it with <code>glight install</code>. Without an artifact, the agent never
 builds the app: it asks you to install it yourself.</p>
 <hr />
+<h2 id="app-id-first">App ID first<a class="headerlink" href="#app-id-first" title="Permanent link">&para;</a></h2>
+<p>The scenario launches the app by its ID, so the agent settles the app ID before any device work, and asks for nothing else:</p>
+<ol>
+<li>It reads <code>android_package</code> and <code>ios_bundle_id</code> with <code>glight config get</code>. If either is set, it carries on.</li>
+<li>If neither is set, it reads the ID from your build files: the Gradle <code>applicationId</code> (plus any flavor or build-type suffix) and the Xcode <code>PRODUCT_BUNDLE_IDENTIFIER</code> or <code>Info.plist</code>.</li>
+<li>It confirms a single candidate with you, asks you to pick when there are several flavors or targets, and asks you for the ID when there are no build files (a prebuilt app only).</li>
+<li>It saves the ID with <code>glight config set</code> and reads it back.</li>
+</ol>
+<p>The ID lands in the committed <code>.glight/config.json</code>, so later runs and your teammates skip this step.</p>
 <h2 id="the-generation-workflow">The Generation Workflow<a class="headerlink" href="#the-generation-workflow" title="Permanent link">&para;</a></h2>
 <h3 id="step-0-consult-cross-session-memory">Step 0: Consult cross-session memory<a class="headerlink" href="#step-0-consult-cross-session-memory" title="Permanent link">&para;</a></h3>
 <p>Before authoring, the agent reads what it already knows about this app:</p>
@@ -3197,6 +3255,14 @@ Verify dark mode is persisted
 - Re-run generator with clearer description
 - Add more specific element references
 - Provide additional context</p>
+<h3 id="step-7-save-what-you-learned">Step 7: Save what you learned<a class="headerlink" href="#step-7-save-what-you-learned" title="Permanent link">&para;</a></h3>
+<p>Once the scenario is saved and <code>glight validate</code> passes, the agent offers to save what the run taught it about the app, so the config fills in as a side effect of real work:</p>
+<ul>
+<li><code>loading_indicators</code>: how loading looked during the run (for example "a centered circular spinner"), only if it saw loading</li>
+<li><code>business_domain</code>: one sentence on what the app does</li>
+<li><code>business_critical_paths</code>: the flow this scenario covers, appended to the existing list, never replacing it</li>
+</ul>
+<p>It proposes a value only for a key that is unset, or for the critical-path list when the flow is not in it yet. It asks you to accept, edit or decline each one in a single message, and writes only what you accept with <code>glight config set</code>. It never overwrites a value that is already set without asking. Decline everything and the config stays untouched.</p>
 <hr />
 <h2 id="advanced-features">Advanced Features<a class="headerlink" href="#advanced-features" title="Permanent link">&para;</a></h2>
 <h3 id="variables-dynamic-values">Variables &amp; Dynamic Values<a class="headerlink" href="#variables-dynamic-values" title="Permanent link">&para;</a></h3>
@@ -3248,10 +3314,10 @@ Verify dark mode is persisted
 <p>When you describe a step that types a secret, name the variable instead of the value ("Enter the password from LOGIN_PASSWORD"). The agent types it with <code>glight type --env LOGIN_PASSWORD</code>, so the value never reaches the agent, the command line or the scenario.</p>
 <p>Set the variable in the shell that runs <code>glight</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">LOGIN_PASSWORD</span><span class="o">=</span><span class="s1">'the test account password'</span>
-glight<span class="w"> </span>run<span class="w"> </span>.glight/scenarios/login_happy_path.json
+glight<span class="w"> </span>run<span class="w"> </span>login_happy_path
 </code></pre></div>
 <p>In CI, map a secret to the variable. On GitHub Actions:</p>
-<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">glight run .glight/scenarios/login_happy_path.json</span>
+<div class="highlight"><pre><span></span><code><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">glight run login_happy_path</span>
 <span class="w">  </span><span class="nt">env</span><span class="p">:</span>
 <span class="w">    </span><span class="nt">LOGIN_PASSWORD</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.LOGIN_PASSWORD }}</span>
 </code></pre></div>
@@ -3530,7 +3596,7 @@ Bad:  "Wait 3 seconds"
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 15:38:22 UTC">December 17, 2026</span>
   </span>
 
     

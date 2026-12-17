@@ -338,7 +338,7 @@ There are 27 assertion types in total. Eighteen are evaluated deterministically 
 /glight-execute
 
 Claude Code validates the scenario, confirms the device and app, then runs:
-glight run .glight/scenarios/search_no_results.json
+glight run search_no_results
 
 A passing run returns:
 {
@@ -438,7 +438,7 @@ GitHub Actions recipe to replay the same scenario in CI.
     
       
     
-    December 16, 2026
+    December 17, 2026
 
 ---
 
@@ -804,7 +804,7 @@ Captures observations (flakiness, regressions, state context)
 Generates a detailed result report
 
 Results are saved to .glight/results/<run_id>.json.
-You can also replay a saved scenario yourself, with no agent: glight run .glight/scenarios/<scenario>.json exits 0 when it passed, 6 when the test failed, and 7 when an assertion still needs an agent's judgment. See the Execute guide.
+You can also replay a saved scenario yourself, with no agent: glight run <scenario_id> exits 0 when it passed, 6 when the test failed, and 7 when an assertion still needs an agent's judgment. See the Execute guide.
 Step 6: Review Results
 Open the result file in your editor:
 cat .glight/results/<run_id>.json
@@ -895,7 +895,7 @@ Congratulations! You've completed your first mobile test. Now explore the full d
     
       
     
-    December 16, 2026
+    December 17, 2026
 
 ---
 
@@ -1203,7 +1203,7 @@ A create-note scenario from the case study:
 }
 
 Replay it with:
-glight run .glight/scenarios/create_note.json --junit reports/create_note.xml
+glight run create_note --junit reports/create_note.xml
 
 Its median time on the default engine was 20.7 seconds. Exit 0 means passed, 6 means the app failed, 7 means an assertion still needs an agent, and 2 means the device engine timed out. A run writes a finalized result to .glight/results/.
 What is easy in React Native
@@ -1226,7 +1226,7 @@ Maestro is the closer comparison: also black-box, also drives the installed app.
 CI
 For a React Native app with mechanical assertions, the CI shape is simple:
 glight validate --strict .glight/scenarios/create_note.json
-glight suite .glight/scenarios --include-tags smoke \
+glight suite --include-tags smoke \
   --junit reports/suite.xml --html reports/suite.html
 
 glight suite runs the scenarios one after another on one device and writes one merged report per format. Exit 6 if any failed, 2 if any timed out, 7 if any is incomplete, otherwise 0. The Notesnook suite is agent-free because every assertion is mechanical.
@@ -1263,7 +1263,7 @@ GitHub Actions recipe for agent-free replay in CI.
     
       
     
-    December 16, 2026
+    December 17, 2026
 
 ---
 
@@ -1398,7 +1398,7 @@ The Home tab is targeted as Tab 1 of 3, not Home. On the default engine, the Cat
 The assertions use element_text on the app-bar header, not on the nav label. The nav label reads More\nTab 3 of 3, so exact match on "More" only succeeds on the header. That is also why the iOS run on Flutter 3.35.6 fails all three tab assertions in the full scenario: the header is missing and the labels are merged.
 
 Replay
-glight run .glight/scenarios/smoke_nav.json --junit reports/smoke_nav.xml
+glight run smoke_nav --junit reports/smoke_nav.xml
 
 On Android with the pinned build, the run reaches the device and reports the actual result. On an iOS simulator, expect the known three failures on Flutter 3.35.6; that is a documented xfail in sample-app/scenarios/golden/known-failures.json, not a reason to change the scenario.
 The second shipped scenario, golden_search_empty, searches for a query with no matches on the More tab. It passes on the pinned Flutter 3.35.6 iOS build and fails at tap_search on Flutter 3.47.7 because the search field loses its label. On Android with the default engine it also fails at tap_search until #251 is fixed; on the legacy engine it passes from API 36.
@@ -1409,7 +1409,7 @@ Android: sample-app-e2e-android.yml runs the packed tarball against Sample Shop 
 iOS: sample-app-e2e-ios.yml builds with pinned Flutter 3.35.6 on a hosted macOS runner, boots an iPhone simulator, and runs the same scenarios. It is weekly, on demand, and on sample-app/ pull requests, not a required check. Known failures are excused by issue, engine, and platform; an unexpected pass fails the leg.
 
 For your own app:
-glight suite .glight/scenarios --include-tags smoke \
+glight suite --include-tags smoke \
   --junit reports/suite.xml --html reports/suite.html
 
 Keep the suite agent-free with mechanical assertions and screenshot_match baselines; an agent-judged assertion turns into exit 7, which CI must treat as not passed. See the GitHub Actions recipe.
@@ -1446,7 +1446,7 @@ GitHub Actions recipe for a full CI workflow.
     
       
     
-    December 16, 2026
+    December 17, 2026
 
 ---
 
@@ -1517,7 +1517,7 @@ jobs:
             bash ci/settle-emulator.sh
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             for f in .glight/scenarios/*.json; do glight validate --strict "$f"; done
-            glight suite .glight/scenarios --junit reports/suite.xml --html reports/suite.html
+            glight suite --junit reports/suite.xml --html reports/suite.html
 
       - name: Upload reports and results
         if: always()
@@ -1569,7 +1569,7 @@ glight has 27 assertion types. Only some of them can produce a verdict without a
 
 A CI scenario must use only the first two groups. glight validate --strict checks schema validity, unsupported actions, duplicate step IDs, dangling references, and missing targets. It does not reject an agent-judged assertion, because that assertion is valid. You have to inspect the scenario or read the run's data.pending after a 7.
 For screenshot_match, record the baseline on a screen you know is correct:
-glight run .glight/scenarios/login.json --update-references
+glight run login --update-references
 
 Then commit the images under .glight/screenshots/reference/. A glight setup workspace from 0.40.3 or later tracks that directory and ignores the rest of screenshots/. A missing baseline is not a failure; it returns needs_agent, which is still exit 7 in CI.
 Secrets
@@ -1605,7 +1605,7 @@ xcrun simctl boot "iPhone 16" || true
 xcrun simctl install booted "build/ios/Build/Products/Debug-iphonesimulator/MyApp.app"
 mkdir -p reports
 glight setup
-glight suite .glight/scenarios --junit reports/suite.xml --html reports/suite.html
+glight suite --junit reports/suite.xml --html reports/suite.html
 
 iOS simulators are the verified iOS target: CI drives them weekly, but those runs are not a required check. Real iOS devices are not verified by any CI job or recorded manual run. If your release gate needs real devices, plan for that gap explicitly. See iOS support and verification.
 Keep the job honest
@@ -1636,7 +1636,7 @@ Stability promise for what version pinning guarantees.
     
       
     
-    December 15, 2026
+    December 17, 2026
 
 ---
 
@@ -1900,7 +1900,7 @@ The glight equivalent puts the app identity in the scenario and the device choic
   ]
 }
 
-Run it with glight run .glight/scenarios/login_happy_path.json. The runner resolves "Email", "Password", and "Sign in" against the current screen, performs the steps, evaluates the two mechanical assertions, writes a result file, and exits 0, 6, or 7.
+Run it with glight run login_happy_path. The runner resolves "Email", "Password", and "Sign in" against the current screen, performs the steps, evaluates the two mechanical assertions, writes a result file, and exits 0, 6, or 7.
 Expanded comparison
 The FAQ has a short comparison table. This is the expanded version, focused on Appium.
 
@@ -2038,7 +2038,7 @@ GitHub Actions recipe for a copy-paste CI job.
     
       
     
-    December 15, 2026
+    December 17, 2026
 
 ---
 
@@ -5867,7 +5867,7 @@ The agent then:
 2. Confirms the device — uses the pinned/visible device (glight devices)
 3. Confirms app installation — installs a named artifact if you gave one; otherwise asks you to install the app yourself (it never builds the app)
 4. Runs the test — replays the scenario with glight run, then judges any assertion the CLI could not decide
-No agent at hand? Run glight run .glight/scenarios/<scenario>.json yourself; see How do I integrate with CI/CD? for the exit codes.
+No agent at hand? Run glight run <scenario_id> yourself; see How do I integrate with CI/CD? for the exit codes.
 Results saved to: .glight/results/<run_id>.json
 "Step failed: Element not found" during execution
 Cause: Element isn't on screen when the step tries to use it.
@@ -6021,7 +6021,7 @@ glight run "$SCENARIO" --junit reports/login_flow.xml --html reports/login_flow.
 
 To run several scenarios in one job, use glight suite. It takes scenario files and directories (a directory contributes its top-level *.json files, sorted by name), runs them one after another, and writes one merged report per format:
 # Every scenario tagged smoke, except those tagged flaky; one JUnit and one HTML report
-glight suite .glight/scenarios --include-tags smoke --exclude-tags flaky \
+glight suite --include-tags smoke --exclude-tags flaky \
   --junit reports/suite.xml --html reports/suite.html
 
 The suite exits with the strongest outcome among its scenarios: 6 if any failed, else 2 if any timed out, else 7 if any is incomplete, else 0. It goes on after a failed scenario unless you pass --fail-fast, and it stops after a timeout; the scenarios it never started are not_run in data.scenarios. See suite selection, policy and exit codes.
@@ -6111,7 +6111,7 @@ jobs:
           script: |
             adb install app/build/outputs/apk/debug/app-debug.apk
             glight validate --strict .glight/scenarios/login_flow.json
-            glight run .glight/scenarios/login_flow.json --junit reports/login_flow.xml --html reports/login_flow.html
+            glight run login_flow --junit reports/login_flow.xml --html reports/login_flow.html
 
       - name: Upload reports and results
         if: always()
@@ -6312,7 +6312,7 @@ Back to Docs →
     
       
     
-    December 16, 2026
+    December 17, 2026
 
 ---
 
@@ -7103,7 +7103,7 @@ Results: stored as JSON files in .glight/results/
 - Finalized via glight result add-step / glight result finalize; glight run writes the mechanical parts itself
 - Git-ignored by the .glight/.gitignore that glight setup writes (since 2.1.0), together with memory/run-history.md: both hold values read off the app's screen
 File Structure
-.glight/                          # created in the user's project by glight setup
+.glight/                          # created in the user's project by glight init (or glight setup)
 ├── config.json                            # project knowledge
 ├── scenarios/                             # test scenario JSON files
 │   ├── login_flow.json
@@ -7271,7 +7271,7 @@ Generate Guide — How test generation works
     
       
     
-    December 15, 2026
+    December 17, 2026
 
 ---
 
@@ -7614,21 +7614,25 @@ Where Placeholders Help
 
 Skill Lifecycle
 1. Installation (glight init)
-User runs glight init --agent <host>
+User runs glight init (--agent <host>, or auto-detected)
     ↓
 Native Agent Skill written into the host's conventions
     ↓
-(Claude Code: /glight-generate, /glight-execute)
+(Claude Code: /glight-generate, /glight-execute, /glight-setup)
+    ↓
+.glight/ workspace and a starter config.json created
     ↓
 Skill ready: it knows when to pull a guide
 
-2. Setup (glight setup)
-User runs glight setup
+glight setup creates the same workspace without the agent files, for scripts and CI.
+2. Optional setup analysis (glight guide setup)
+User runs /glight-setup (or asks the agent to set up the project)
     ↓
-.glight/ workspace and a skeleton config.json scaffolded
+Agent runs glight setup (idempotent), inspects the project
     ↓
-Project knowledge recorded into .glight/config.json (glight guide setup)
+Project knowledge recorded into .glight/config.json (glight config set)
 
+You can skip it: the first generate asks only for the app ID and, once the scenario is saved, offers to save what it learned.
 3. Usage (generate / execute)
 Agent runs glight guide generate  (or execute)
     ↓
@@ -7643,7 +7647,7 @@ CLI updates: run npm i -g glight-cli@latest. The verbs and bundled guide content
 Re-install skills: upgrading the CLI does not touch the files glight init wrote into your project, so re-run glight init --agent <host> after every upgrade to refresh the host's native Agent Skills, rules and commands. The init envelope's data.changes lists each file as created, updated or unchanged.
 Stale-integration detection: glight guide <topic> and glight doctor compare each installed host's files byte-for-byte against what the installed glight would write, and compare the glight MCP entry by meaning. The content itself is the version check: no stamp file is written, and the check works whether or not glight setup has run. When a host is stale, guide starts its output with a "host integration out of date" notice telling the agent to ask you to run glight init --agent <host>, and doctor lists the host in data.stale[].
 Leftovers from 1.x: glight doctor also reports, in data.checks[], what a mobile-automator 1.x install left in the project: the old workspace folder, the skills, commands and MCP entry 1.x init generated, .gitignore lines and MAUTO_* variables. It only reports them; glight migrate is the verb that moves a project over. See Upgrade to 2.0.
-Refresh project knowledge: re-run glight setup, or edit .glight/config.json directly — the next glight guide emit picks up the new values.
+Refresh project knowledge: run the setup analysis again (/glight-setup or glight guide setup), set a key with glight config set, or edit .glight/config.json directly — the next glight guide emit picks up the new values. Re-running glight setup does not do this: it never rewrites an existing config.json.
 Accessing Project Knowledge
 The full project configuration lives in .glight/config.json:
 {
@@ -7868,7 +7872,7 @@ Executor Guide — How test execution works
     
       
     
-    December 15, 2026
+    December 17, 2026
 
 ---
 
@@ -8839,7 +8843,7 @@ mkdir -p .glight/subscenarios && cp scenarios/subscenarios/*.json .glight/subsce
 
 The replay workflow does the same in its "Install the subscenarios" step.
 Replay a shipped scenario
-The app needs your own free TMDB key, and the walkthrough in showcase-app/README.md covers cloning, adding the key, and building for an emulator and simulator. Once the app is installed and glight setup has created the workspace:
+The app needs your own free TMDB key, and the walkthrough in showcase-app/README.md covers cloning, adding the key, and building for an emulator and simulator. Once the app is installed and glight init (or glight setup) has created the workspace:
 cd showcase-app
 glight run scenarios/browse_popular.json --device <android-id>
 glight run scenarios/browse_popular.json --device <ios-simulator-id>
@@ -8848,7 +8852,7 @@ Both commands replay the same file with no agent involved. The exit code is 0 wh
 Record and replay your own
 Recording needs an agent: run /glight-generate in Claude Code, or have any other agent follow glight guide generate. The agent drives the app through glight verbs and writes a scenario under .glight/scenarios/. Validate it, then replay it on the other platform:
 glight validate --strict .glight/scenarios/<id>.json
-glight run .glight/scenarios/<id>.json --device <other-id>
+glight run <id> --device <other-id>
 
 The repository's showcase-replay.yml workflow replays every shipped scenario on an Android emulator and an iPhone simulator weekly and on demand. It is never a required check, so a TMDB outage cannot block a merge.
 Next Steps
@@ -8869,7 +8873,7 @@ iOS Examples — iOS-specific scenario patterns
     
       
     
-    December 15, 2026
+    December 17, 2026
 
 ---
 
@@ -8945,10 +8949,10 @@ glight validate .glight/scenarios/checkout_signed_in.json --strict
 
 Validation reads sign_in.json, expands the call and checks the whole tree before anything touches a device. It reports a missing required input, an unknown input or output, a type mismatch and an undeclared variable, each naming the call step. Add --expanded to see the tree as glight run executes it: the call step carries the subscenario's steps as sub_steps under ids like sign_in.tap_log_in.
 4. Run it
-glight run .glight/scenarios/checkout_signed_in.json
+glight run checkout_signed_in
 
 The run replays the inner steps as part of the sign_in step. If an inner step fails, the message names the call, the subscenario and the step (step sign_in (run_scenario): subscenario "sign_in", sub-step sign_in.tap_log_in: …). The result file records sign_in as one step with its inner steps in sub_steps_executed, and lists sign_in with its hash in executor.subscenarios.
-glight suite .glight/scenarios runs every scenario in that directory. The subscenarios/ directory sits beside it and is never run as a test.
+glight suite with no path (or glight run .) runs every scenario in .glight/scenarios/. The subscenarios/ directory sits beside it and is never run as a test.
 Find what already exists
 glight subscenario list
 
@@ -8968,7 +8972,7 @@ The repository's sample app has a fixture that exercises an input, an output and
     
       
     
-    December 15, 2026
+    December 17, 2026
 
 ---
 
@@ -9005,11 +9009,12 @@ Once you have a result file, continue with Core Concepts to understand the agent
 URL: https://sh3lan93.github.io/glight/guides/
 
 Guides
-These guides cover each glight command in depth. For the full end-to-end path — install, init, setup, device, generate, execute — use Quick Start, which is the canonical walkthrough. Come back here when you want the details of one stage.
+These guides cover each glight command in depth. For the full end-to-end path — install, init, device, generate, execute — use Quick Start, which is the canonical walkthrough. Come back here when you want the details of one stage.
 
-Setup Guide — What glight setup scaffolds and how the setup workflow analyzes your project into config.json.
+Setup Guide — The workspace glight init creates (and glight setup, its scripted form), and the optional setup workflow that analyzes your project into config.json.
 Generate Guide — How the agent turns a plain-English description into a validated JSON scenario, including element resolution and retries.
 Execute Guide — How scenarios are replayed, how mechanical and agent-judged assertions are decided, and how to read the result report.
+Upgrade to 3.0 — Moving a Greenlight 2.x project to 3.0: drop --mode, unset the removed config keys, re-run glight init.
 Upgrade to 2.0 — Moving a mobile-automator 1.x project to Greenlight: install glight-cli, run glight migrate, rename your environment variables.
 
 New to the tool? Read Core Concepts for the architecture before the command details.
@@ -9026,7 +9031,7 @@ New to the tool? Read Core Concepts for the architecture before the command deta
     
       
     
-    December 15, 2026
+    December 17, 2026
 
 ---
 
@@ -9050,8 +9055,9 @@ Results are saved to: .glight/results/run_YYYYMMDD_HHMMSS.json
 
 Unattended replay with glight run
 Execution starts with one command. The agent runs it first, and you can run it yourself (or from CI) with no agent at all:
-glight run .glight/scenarios/login_flow.json
+glight run login_flow
 
+The argument is a scenario id, which reads .glight/scenarios/login_flow.json from any directory in the project; a file path works too. glight run . runs every scenario in the workspace, as glight suite with no path does.
 glight run performs the precondition device actions, every step, and every assertion the CLI can decide, then writes the finalized result file. What happens next depends on the outcome:
 
 Outcome
@@ -9810,7 +9816,7 @@ FAQ: Execution Issues
     
       
     
-    December 15, 2026
+    December 17, 2026
 
 ---
 
@@ -9835,10 +9841,10 @@ Generated scenarios are saved to: .glight/scenarios/<name>.json
 Prerequisites
 Before generating, ensure:
 
-Setup is complete
-.glight/config.json exists (created by glight setup)
+The project is initialised
+glight init has run: it installs the native Agent Skill and slash commands for your host and creates the .glight/ workspace (glight setup creates the same workspace without the agent files, for scripts and CI)
 
-Your agent is wired up via glight init --agent <host> (installs the native Agent Skill / slash-commands for your host)
+The optional setup analysis (/glight-setup or glight guide setup) is not needed: the agent asks only for the app ID, as described under App ID first
 
 Device is connected
 
@@ -9850,8 +9856,13 @@ Required for element resolution and screenshot capture
 
 Pre-Flight Checks
 When you start generation, the agent performs these checks:
-✓ Checking setup state...
+✓ Checking the workspace...
 ✓ Found: .glight/config.json
+
+✓ Checking the app ID (glight config get android_package)...
+  Not set. Found in app/build.gradle: com.example.myapp
+  Use com.example.myapp? (y/n): y
+✓ Saved: glight config set android_package com.example.myapp
 
 ✓ Detecting devices (glight devices)...
   Available devices:
@@ -9870,6 +9881,15 @@ If the app isn't installed, name a prebuilt artifact path when you start and the
 agent installs it with glight install. Without an artifact, the agent never
 builds the app: it asks you to install it yourself.
 
+App ID first
+The scenario launches the app by its ID, so the agent settles the app ID before any device work, and asks for nothing else:
+
+It reads android_package and ios_bundle_id with glight config get. If either is set, it carries on.
+If neither is set, it reads the ID from your build files: the Gradle applicationId (plus any flavor or build-type suffix) and the Xcode PRODUCT_BUNDLE_IDENTIFIER or Info.plist.
+It confirms a single candidate with you, asks you to pick when there are several flavors or targets, and asks you for the ID when there are no build files (a prebuilt app only).
+It saves the ID with glight config set and reads it back.
+
+The ID lands in the committed .glight/config.json, so later runs and your teammates skip this step.
 The Generation Workflow
 Step 0: Consult cross-session memory
 Before authoring, the agent reads what it already knows about this app:
@@ -10106,6 +10126,14 @@ Or regenerate:
 - Re-run generator with clearer description
 - Add more specific element references
 - Provide additional context
+Step 7: Save what you learned
+Once the scenario is saved and glight validate passes, the agent offers to save what the run taught it about the app, so the config fills in as a side effect of real work:
+
+loading_indicators: how loading looked during the run (for example "a centered circular spinner"), only if it saw loading
+business_domain: one sentence on what the app does
+business_critical_paths: the flow this scenario covers, appended to the existing list, never replacing it
+
+It proposes a value only for a key that is unset, or for the critical-path list when the flow is not in it yet. It asks you to accept, edit or decline each one in a single message, and writes only what you accept with glight config set. It never overwrites a value that is already set without asking. Decline everything and the config stays untouched.
 
 Advanced Features
 Variables & Dynamic Values
@@ -10157,10 +10185,10 @@ Never write a password, token or API key into a scenario. Scenarios are committe
 When you describe a step that types a secret, name the variable instead of the value ("Enter the password from LOGIN_PASSWORD"). The agent types it with glight type --env LOGIN_PASSWORD, so the value never reaches the agent, the command line or the scenario.
 Set the variable in the shell that runs glight:
 export LOGIN_PASSWORD='the test account password'
-glight run .glight/scenarios/login_happy_path.json
+glight run login_happy_path
 
 In CI, map a secret to the variable. On GitHub Actions:
-- run: glight run .glight/scenarios/login_happy_path.json
+- run: glight run login_happy_path
   env:
     LOGIN_PASSWORD: ${{ secrets.LOGIN_PASSWORD }}
 
@@ -10415,7 +10443,7 @@ Assertion Types Reference — All assertion types available
     
       
     
-    December 15, 2026
+    December 17, 2026
 
 ---
 
@@ -10859,6 +10887,7 @@ The skills, rules and slash commands glight init installed for your agents carry
 glight init --agent <host>     # or: glight init --agent all
 
 glight doctor reports out-of-date host files: their agents appear in data.stale and the hint names the glight init command to run.
+Since 3.2.0, glight init also creates the .glight/ workspace. In a project that already has one, it leaves config.json as it is and reports what it checked in data.workspace.
 Related
 
 Stability Promise: workspace mode was removed in 3.0
@@ -10877,7 +10906,7 @@ Changelog
     
       
     
-    December 15, 2026
+    December 17, 2026
 
 ---
 

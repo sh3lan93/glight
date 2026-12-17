@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-15" />
+  <meta property="article:modified_time" content="2026-12-17" />
   
   
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.3.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Showcase App: Reel Tracker","description":"Reel Tracker, a Compose Multiplatform movie app in the repo: 16 cross-platform scenarios replayed on Android and iOS, plus a clone-to-recording walkthrough.","url":"https://sh3lan93.github.io/glight/examples/showcase/","mainEntityOfPage":"https://sh3lan93.github.io/glight/examples/showcase/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Showcase App: Reel Tracker","description":"Reel Tracker, a Compose Multiplatform movie app in the repo: 16 cross-platform scenarios replayed on Android and iOS, plus a clone-to-recording walkthrough.","url":"https://sh3lan93.github.io/glight/examples/showcase/","mainEntityOfPage":"https://sh3lan93.github.io/glight/examples/showcase/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-17"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Examples","item":"https://sh3lan93.github.io/glight/examples/"},{"@type":"ListItem","position":3,"name":"Showcase App","item":"https://sh3lan93.github.io/glight/examples/showcase/"}]}</script>
 </head>
   
@@ -2222,7 +2222,7 @@
 </code></pre></div>
 <p>The replay workflow does the same in its "Install the subscenarios" step.</p>
 <h2 id="replay-a-shipped-scenario">Replay a shipped scenario<a class="headerlink" href="#replay-a-shipped-scenario" title="Permanent link">&para;</a></h2>
-<p>The app needs your own free TMDB key, and the walkthrough in <code>showcase-app/README.md</code> covers cloning, adding the key, and building for an emulator and simulator. Once the app is installed and <code>glight setup</code> has created the workspace:</p>
+<p>The app needs your own free TMDB key, and the walkthrough in <code>showcase-app/README.md</code> covers cloning, adding the key, and building for an emulator and simulator. Once the app is installed and <code>glight init</code> (or <code>glight setup</code>) has created the workspace:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">cd</span><span class="w"> </span>showcase-app
 glight<span class="w"> </span>run<span class="w"> </span>scenarios/browse_popular.json<span class="w"> </span>--device<span class="w"> </span>&lt;android-id&gt;
 glight<span class="w"> </span>run<span class="w"> </span>scenarios/browse_popular.json<span class="w"> </span>--device<span class="w"> </span>&lt;ios-simulator-id&gt;
@@ -2231,7 +2231,7 @@ glight<span class="w"> </span>run<span class="w"> </span>scenarios/browse_popula
 <h2 id="record-and-replay-your-own">Record and replay your own<a class="headerlink" href="#record-and-replay-your-own" title="Permanent link">&para;</a></h2>
 <p>Recording needs an agent: run <code>/glight-generate</code> in Claude Code, or have any other agent follow <code>glight guide generate</code>. The agent drives the app through <code>glight</code> verbs and writes a scenario under <code>.glight/scenarios/</code>. Validate it, then replay it on the other platform:</p>
 <div class="highlight"><pre><span></span><code>glight<span class="w"> </span>validate<span class="w"> </span>--strict<span class="w"> </span>.glight/scenarios/&lt;id&gt;.json
-glight<span class="w"> </span>run<span class="w"> </span>.glight/scenarios/&lt;id&gt;.json<span class="w"> </span>--device<span class="w"> </span>&lt;other-id&gt;
+glight<span class="w"> </span>run<span class="w"> </span>&lt;id&gt;<span class="w"> </span>--device<span class="w"> </span>&lt;other-id&gt;
 </code></pre></div>
 <p>The repository's <code>showcase-replay.yml</code> workflow replays every shipped scenario on an Android emulator and an iPhone simulator weekly and on demand. It is never a required check, so a TMDB outage cannot block a merge.</p>
 <h2 id="next-steps">Next Steps<a class="headerlink" href="#next-steps" title="Permanent link">&para;</a></h2>
@@ -2260,7 +2260,7 @@ glight<span class="w"> </span>run<span class="w"> </span>.glight/scenarios/&lt;i
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:57:08 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 15:38:22 UTC">December 17, 2026</span>
   </span>
 
     

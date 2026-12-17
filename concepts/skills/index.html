@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-15" />
+  <meta property="article:modified_time" content="2026-12-17" />
   
   
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.3.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How Skills Work","description":"How Greenlight skills work: native Agent Skills installed per host by glight init, with guide content and placeholders resolved at emit time.","url":"https://sh3lan93.github.io/glight/concepts/skills/","mainEntityOfPage":"https://sh3lan93.github.io/glight/concepts/skills/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"How Skills Work","description":"How Greenlight skills work: native Agent Skills installed per host by glight init, with guide content and placeholders resolved at emit time.","url":"https://sh3lan93.github.io/glight/concepts/skills/","mainEntityOfPage":"https://sh3lan93.github.io/glight/concepts/skills/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-17"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Concepts","item":"https://sh3lan93.github.io/glight/concepts/"},{"@type":"ListItem","position":3,"name":"How Skills Work","item":"https://sh3lan93.github.io/glight/concepts/skills/"}]}</script>
 </head>
   
@@ -1236,10 +1236,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-setup-glight-setup" class="md-nav__link">
+  <a href="#2-optional-setup-analysis-glight-guide-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Setup (glight setup)
+        2. Optional setup analysis (glight guide setup)
       
     </span>
   </a>
@@ -2709,10 +2709,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-setup-glight-setup" class="md-nav__link">
+  <a href="#2-optional-setup-analysis-glight-guide-setup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. Setup (glight setup)
+        2. Optional setup analysis (glight guide setup)
       
     </span>
   </a>
@@ -3133,21 +3133,25 @@ CircularProgressIndicator, Shimmer
 </ul>
 <h2 id="skill-lifecycle">Skill Lifecycle<a class="headerlink" href="#skill-lifecycle" title="Permanent link">&para;</a></h2>
 <h3 id="1-installation-glight-init">1. Installation (<code>glight init</code>)<a class="headerlink" href="#1-installation-glight-init" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>User runs glight init --agent &lt;host&gt;
+<div class="highlight"><pre><span></span><code>User runs glight init (--agent &lt;host&gt;, or auto-detected)
     ↓
 Native Agent Skill written into the host's conventions
     ↓
-(Claude Code: /glight-generate, /glight-execute)
+(Claude Code: /glight-generate, /glight-execute, /glight-setup)
+    ↓
+.glight/ workspace and a starter config.json created
     ↓
 Skill ready: it knows when to pull a guide
 </code></pre></div>
-<h3 id="2-setup-glight-setup">2. Setup (<code>glight setup</code>)<a class="headerlink" href="#2-setup-glight-setup" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>User runs glight setup
+<p><code>glight setup</code> creates the same workspace without the agent files, for scripts and CI.</p>
+<h3 id="2-optional-setup-analysis-glight-guide-setup">2. Optional setup analysis (<code>glight guide setup</code>)<a class="headerlink" href="#2-optional-setup-analysis-glight-guide-setup" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>User runs /glight-setup (or asks the agent to set up the project)
     ↓
-.glight/ workspace and a skeleton config.json scaffolded
+Agent runs glight setup (idempotent), inspects the project
     ↓
-Project knowledge recorded into .glight/config.json (glight guide setup)
+Project knowledge recorded into .glight/config.json (glight config set)
 </code></pre></div>
+<p>You can skip it: the first generate asks only for the app ID and, once the scenario is saved, offers to save what it learned.</p>
 <h3 id="3-usage-generate-execute">3. Usage (generate / execute)<a class="headerlink" href="#3-usage-generate-execute" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code>Agent runs glight guide generate  (or execute)
     ↓
@@ -3162,7 +3166,7 @@ Scenario validated / result finalized into the workspace
 <p><strong>Re-install skills</strong>: upgrading the CLI does not touch the files <code>glight init</code> wrote into your project, so re-run <code>glight init --agent &lt;host&gt;</code> after every upgrade to refresh the host's native Agent Skills, rules and commands. The init envelope's <code>data.changes</code> lists each file as <code>created</code>, <code>updated</code> or <code>unchanged</code>.</p>
 <p><strong>Stale-integration detection</strong>: <code>glight guide &lt;topic&gt;</code> and <code>glight doctor</code> compare each installed host's files byte-for-byte against what the installed <code>glight</code> would write, and compare the <code>glight</code> MCP entry by meaning. The content itself is the version check: no stamp file is written, and the check works whether or not <code>glight setup</code> has run. When a host is stale, <code>guide</code> starts its output with a "host integration out of date" notice telling the agent to ask you to run <code>glight init --agent &lt;host&gt;</code>, and <code>doctor</code> lists the host in <code>data.stale[]</code>.</p>
 <p><strong>Leftovers from 1.x</strong>: <code>glight doctor</code> also reports, in <code>data.checks[]</code>, what a <code>mobile-automator</code> 1.x install left in the project: the old workspace folder, the skills, commands and MCP entry 1.x <code>init</code> generated, <code>.gitignore</code> lines and <code>MAUTO_*</code> variables. It only reports them; <code>glight migrate</code> is the verb that moves a project over. See <a href="../../guides/upgrade-to-2/">Upgrade to 2.0</a>.</p>
-<p><strong>Refresh project knowledge</strong>: re-run <code>glight setup</code>, or edit <code>.glight/config.json</code> directly — the next <code>glight guide</code> emit picks up the new values.</p>
+<p><strong>Refresh project knowledge</strong>: run the setup analysis again (<code>/glight-setup</code> or <code>glight guide setup</code>), set a key with <code>glight config set</code>, or edit <code>.glight/config.json</code> directly — the next <code>glight guide</code> emit picks up the new values. Re-running <code>glight setup</code> does not do this: it never rewrites an existing <code>config.json</code>.</p>
 <h2 id="accessing-project-knowledge">Accessing Project Knowledge<a class="headerlink" href="#accessing-project-knowledge" title="Permanent link">&para;</a></h2>
 <p>The full project configuration lives in <code>.glight/config.json</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="p">{</span>
@@ -3408,7 +3412,7 @@ glight<span class="w"> </span>schema<span class="w"> </span>scenario
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 17:46:15 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 15:38:22 UTC">December 17, 2026</span>
   </span>
 
     

@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-16" />
+  <meta property="article:modified_time" content="2026-12-17" />
   
   
 
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.3.0","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Flutter automated testing: widget vs replay","description":"Flutter automated testing has three layers: flutter test, integration_test and black-box replay. See where Greenlight fits and the pinned Flutter 3.35.6 limits.","url":"https://sh3lan93.github.io/glight/flutter-test-automation/","mainEntityOfPage":"https://sh3lan93.github.io/glight/flutter-test-automation/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-16"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Flutter automated testing: widget vs replay","description":"Flutter automated testing has three layers: flutter test, integration_test and black-box replay. See where Greenlight fits and the pinned Flutter 3.35.6 limits.","url":"https://sh3lan93.github.io/glight/flutter-test-automation/","mainEntityOfPage":"https://sh3lan93.github.io/glight/flutter-test-automation/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-17"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Flutter","item":"https://sh3lan93.github.io/glight/flutter-test-automation/"}]}</script>
 </head>
   
@@ -2471,7 +2471,7 @@ glight<span class="w"> </span>validate<span class="w"> </span>--strict<span clas
 <li>The assertions use <code>element_text</code> on the app-bar header, not on the nav label. The nav label reads <code>More\nTab 3 of 3</code>, so exact match on "More" only succeeds on the header. That is also why the iOS run on Flutter 3.35.6 fails all three tab assertions in the full scenario: the header is missing and the labels are merged.</li>
 </ul>
 <h3 id="replay">Replay<a class="headerlink" href="#replay" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>run<span class="w"> </span>.glight/scenarios/smoke_nav.json<span class="w"> </span>--junit<span class="w"> </span>reports/smoke_nav.xml
+<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>run<span class="w"> </span>smoke_nav<span class="w"> </span>--junit<span class="w"> </span>reports/smoke_nav.xml
 </code></pre></div>
 <p>On Android with the pinned build, the run reaches the device and reports the actual result. On an iOS simulator, expect the known three failures on Flutter 3.35.6; that is a documented xfail in <code>sample-app/scenarios/golden/known-failures.json</code>, not a reason to change the scenario.</p>
 <p>The second shipped scenario, <code>golden_search_empty</code>, searches for a query with no matches on the More tab. It passes on the pinned Flutter 3.35.6 iOS build and fails at <code>tap_search</code> on Flutter 3.47.7 because the search field loses its label. On Android with the default engine it also fails at <code>tap_search</code> until <a href="https://github.com/sh3lan93/glight/issues/251">#251</a> is fixed; on the legacy engine it passes from API 36.</p>
@@ -2482,7 +2482,7 @@ glight<span class="w"> </span>validate<span class="w"> </span>--strict<span clas
 <li><strong>iOS:</strong> <code>sample-app-e2e-ios.yml</code> builds with pinned Flutter 3.35.6 on a hosted macOS runner, boots an iPhone simulator, and runs the same scenarios. It is weekly, on demand, and on <code>sample-app/</code> pull requests, not a required check. Known failures are excused by issue, engine, and platform; an unexpected pass fails the leg.</li>
 </ul>
 <p>For your own app:</p>
-<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>suite<span class="w"> </span>.glight/scenarios<span class="w"> </span>--include-tags<span class="w"> </span>smoke<span class="w"> </span><span class="se">\</span>
+<div class="highlight"><pre><span></span><code>glight<span class="w"> </span>suite<span class="w"> </span>--include-tags<span class="w"> </span>smoke<span class="w"> </span><span class="se">\</span>
 <span class="w">  </span>--junit<span class="w"> </span>reports/suite.xml<span class="w"> </span>--html<span class="w"> </span>reports/suite.html
 </code></pre></div>
 <p>Keep the suite agent-free with mechanical assertions and <code>screenshot_match</code> baselines; an agent-judged assertion turns into exit <code>7</code>, which CI must treat as not passed. See the <a href="../ci/github-actions/">GitHub Actions recipe</a>.</p>
@@ -2527,7 +2527,7 @@ glight<span class="w"> </span>validate<span class="w"> </span>--strict<span clas
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 13:37:51 UTC">December 16, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 15:38:24 UTC">December 17, 2026</span>
   </span>
 
     
