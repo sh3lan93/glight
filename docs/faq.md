@@ -306,6 +306,16 @@ Generated: `.glight/scenarios/login_happy_path.json`
 
 Run the same scenario with different values by exporting different values (`TEST_EMAIL=qa2@example.com glight run ...`), or set them from your CI secrets. An unset or empty variable fails the step that reads it, and every value read this way is written as `***` in results and reports. Values the app shows at run time go in the `variables` block instead, captured with a `capture_value` step.
 
+### How do I see what my scenarios already cover?
+
+**Answer:** Run `glight scenario list`. It summarises each saved scenario in `.glight/scenarios/` without its steps: its id, name, description and tags, the targets its own steps act on, the subscenarios it calls and how many assertions it has. Narrow it with `--match`, which keeps the scenarios whose id, name, description, tags, targets or subscenario ids contain the text, ignoring case:
+
+```bash
+glight scenario list --match checkout
+```
+
+`data.total` says how many scenarios the workspace has before the filter. A file that would not load is listed with `valid: false` and the reason, instead of failing the list. An agent generating a scenario runs this before it records: when a saved scenario already covers the flow, it tells you and asks before recording another, so you don't end up with near-duplicates. See [`scenario list` entries](reference/cli-verbs.md#scenario-list).
+
 ### How do I reuse the same steps in several scenarios?
 
 **Answer:** Put the shared steps in a **subscenario**: a file at `.glight/subscenarios/<subscenario_id>.json` with typed `inputs` and `outputs`, its own steps and, optionally, assertions. Each scenario calls it with one `run_scenario` step, passes inputs in `with` and maps outputs to its own variables in `outputs`. The calling scenario uses `"$schema_version": "2.2"`.

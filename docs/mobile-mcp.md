@@ -87,10 +87,11 @@ A typical exchange looks like this:
 
 1. The user selects the `generate` prompt and describes a login flow.
 2. The host injects the guide as a user message.
-3. The agent runs `glight devices`, then `glight elements` to see the current screen.
-4. The agent resolves "the Sign in button" to a visible element, then calls `glight tap` and `glight type`.
-5. The agent writes a scenario JSON file and checks it with `glight validate`.
-6. On execution, the agent runs `glight run`, then judges any assertion the run left `needs_agent`.
+3. The agent runs `glight scenario list --match` with a word from the flow, to check that no saved scenario covers it already.
+4. The agent runs `glight devices`, then `glight elements` to see the current screen.
+5. The agent resolves "the Sign in button" to a visible element, then calls `glight tap` and `glight type`.
+6. The agent writes a scenario JSON file and checks it with `glight validate`.
+7. On execution, the agent runs `glight run`, then judges any assertion the run left `needs_agent`.
 
 The prompt is guidance, not enforcement. A misbehaving agent can ignore it. The CLI's schema validation, strict replay checks, and exit codes are what constrain the result.
 
