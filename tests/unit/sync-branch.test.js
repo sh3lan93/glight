@@ -154,6 +154,13 @@ describe('mergePackageJson', () => {
     expect(out).toEqual({ name: 'x', version: '1.0.2', dependencies: { a: '1' } });
   });
 
+  test('keeps a dependency added on the base side only', () => {
+    const out = JSON.parse(mergePackageJson({
+      ancestor: pkg('1.0.0'), ours: pkg('1.0.1'), theirs: pkg('1.0.1', { dependencies: { b: '1' } }), newVersion: '1.0.2',
+    }));
+    expect(out).toEqual({ name: 'x', version: '1.0.2', dependencies: { b: '1' } });
+  });
+
   test('hands back real changes on both sides', () => {
     expect(() => mergePackageJson({
       ancestor: pkg('1.0.0'),
@@ -191,6 +198,16 @@ describe('mergeServerJson', () => {
       newVersion: '1.0.2',
     });
     expect(out).toBe(serverJson('1.0.2', { description: 'mine' }));
+  });
+
+  test('keeps an edit made on the base side only', () => {
+    const out = mergeServerJson({
+      ancestor: serverJson('1.0.0'),
+      ours: serverJson('1.0.1'),
+      theirs: serverJson('1.0.1', { description: 'landed' }),
+      newVersion: '1.0.2',
+    });
+    expect(out).toBe(serverJson('1.0.2', { description: 'landed' }));
   });
 
   test('hands back edits beyond the version on both sides', () => {
