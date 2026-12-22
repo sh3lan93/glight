@@ -2,10 +2,13 @@
 'use strict';
 
 // Merge the base branch into the current branch and settle the release
-// bookkeeping that parallel PRs always collide on: CHANGELOG.md, package.json
-// and package-lock.json. The version-bump gate makes every shipping PR claim a
-// version and the strict ruleset makes every open PR re-sync after each merge,
-// so these three files conflict by construction, not by accident.
+// bookkeeping that parallel PRs always collide on: CHANGELOG.md, package.json,
+// package-lock.json and server.json (the MCP registry metadata, whose version
+// and every packages[].version follow package.json's). The version-bump gate
+// makes every shipping PR claim a version and the strict ruleset makes every
+// open PR re-sync after each merge, so these files conflict by construction,
+// not by accident. server.json is optional: a revision that predates it is
+// read as having none.
 //
 //   node scripts/sync-branch.js                 merge origin/main, commit locally
 //   node scripts/sync-branch.js --base <ref>    merge another ref
@@ -37,6 +40,7 @@ const { gitTags } = require('./version-gate');
 const CHANGELOG = 'CHANGELOG.md';
 const PACKAGE = 'package.json';
 const LOCK = 'package-lock.json';
+const SERVER = 'server.json';
 
 class HandMerge extends Error {}
 
@@ -171,6 +175,48 @@ function mergePackageJson({ ancestor, ours, theirs, newVersion }) {
   return text.replace(/("version":\s*")[^"]+(")/, `$1${newVersion}$2`);
 }
 
+function serverWithoutVersions(text) {
+  const fields = JSON.parse(text);
+  delete fields.version;
+  if (Array.isArray(fields.packages)) {
+    fields.packages = fields.packages.map((pkg) => {
+      const copy = { ...pkg };
+      delete copy.version;
+      return copy;
+    });
+  }
+  return fields;
+}
+
+// Any blob may be null: the file is missing on that revision. Returns null when
+// no revision has it.
+function mergeServerJson({ ancestor, ours, theirs, newVersion }) {
+  if (ours === null && theirs === null) return null;
+  if (ancestor !== null && (ours === null || theirs === null)) {
+    throw new HandMerge(`${SERVER} was deleted on one side`);
+  }
+
+  let text;
+  if (ours === null) text = theirs;
+  else if (theirs === null) text = ours;
+  else {
+    const mine = serverWithoutVersions(ours);
+    const landed = serverWithoutVersions(theirs);
+    const base = ancestor === null ? null : serverWithoutVersions(ancestor);
+    if (isDeepStrictEqual(mine, landed)) text = ours;
+    else if (base !== null && isDeepStrictEqual(mine, base)) text = theirs;
+    else if (base !== null && isDeepStrictEqual(landed, base)) text = ours;
+    else throw new HandMerge(`${SERVER} changed beyond its version on both sides`);
+  }
+
+  const server = JSON.parse(text);
+  server.version = newVersion;
+  if (Array.isArray(server.packages)) {
+    server.packages.forEach((pkg) => { pkg.version = newVersion; });
+  }
+  return `${JSON.stringify(server, null, 2)}\n`;
+}
+
 function refreshLockfile({ cwd }) {
   const result = spawnSync(
     'npm',
@@ -224,6 +270,10 @@ function sync({ cwd, base = 'origin/main', fetch = true, npm = refreshLockfile, 
     if (result.status !== 0) throw new Error(`cannot read ${rev}:${name}: ${result.stderr}`);
     return result.stdout;
   };
+  // For files a revision may predate: null when the path is not in it.
+  const showIfPresent = (rev, name) => (
+    raw('cat-file', '-e', `${rev}:${name}`).status === 0 ? show(rev, name) : null
+  );
   const blobs = (name) => ({
     ancestor: show(ancestorRev, name),
     ours: show('HEAD', name),
@@ -294,6 +344,17 @@ function sync({ cwd, base = 'origin/main', fetch = true, npm = refreshLockfile, 
     }));
   }
 
+  if (packageSettled && (initial.includes(SERVER) || initial.includes(PACKAGE) || renumbered)) {
+    const server = {
+      ancestor: showIfPresent(ancestorRev, SERVER),
+      ours: showIfPresent('HEAD', SERVER),
+      theirs: showIfPresent(base, SERVER),
+    };
+    if (server.ancestor !== null || server.ours !== null || server.theirs !== null) {
+      resolve(SERVER, () => mergeServerJson({ ...server, newVersion }));
+    }
+  }
+
   if (packageSettled && (initial.includes(LOCK) || renumbered)) {
     if (initial.includes(LOCK)) fs.writeFileSync(file(LOCK), show(base, LOCK));
     npm({ cwd });
@@ -338,4 +399,4 @@ if (require.main === module) {
   process.exitCode = main(process.argv.slice(2));
 }
 
-module.exports = { HandMerge, nextVersion, mergeChangelog, mergePackageJson, sync, main };
+module.exports = { HandMerge, nextVersion, mergeChangelog, mergePackageJson, mergeServerJson, sync, main };

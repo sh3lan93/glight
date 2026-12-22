@@ -7,6 +7,7 @@ const {
   nextVersion,
   mergeChangelog,
   mergePackageJson,
+  mergeServerJson,
   HandMerge,
   sync,
   main,
@@ -163,6 +164,54 @@ describe('mergePackageJson', () => {
   });
 });
 
+// server.json: MCP registry metadata whose top-level version and every
+// packages[].version must equal package.json's.
+const serverJson = (version, extra = {}) => `${JSON.stringify({
+  $schema: 'https://example.com/server.schema.json',
+  name: 'io.github.example/x',
+  description: 'base',
+  version,
+  packages: [{ registryType: 'npm', identifier: 'x', version, transport: { type: 'stdio' } }],
+  ...extra,
+}, null, 2)}\n`;
+
+describe('mergeServerJson', () => {
+  test('sets the top-level and every package version when only versions differ', () => {
+    const out = mergeServerJson({
+      ancestor: serverJson('1.0.0'), ours: serverJson('1.0.1'), theirs: serverJson('1.0.1'), newVersion: '1.0.2',
+    });
+    expect(out).toBe(serverJson('1.0.2'));
+  });
+
+  test('keeps an edit made on one side only', () => {
+    const out = mergeServerJson({
+      ancestor: serverJson('1.0.0'),
+      ours: serverJson('1.0.1', { description: 'mine' }),
+      theirs: serverJson('1.0.1'),
+      newVersion: '1.0.2',
+    });
+    expect(out).toBe(serverJson('1.0.2', { description: 'mine' }));
+  });
+
+  test('hands back edits beyond the version on both sides', () => {
+    expect(() => mergeServerJson({
+      ancestor: serverJson('1.0.0'),
+      ours: serverJson('1.0.1', { description: 'mine' }),
+      theirs: serverJson('1.0.1', { description: 'landed' }),
+      newVersion: '1.0.2',
+    })).toThrow(HandMerge);
+  });
+
+  test('a file only the branch has gets the new version', () => {
+    expect(mergeServerJson({ ancestor: null, ours: serverJson('1.0.1'), theirs: null, newVersion: '1.0.2' }))
+      .toBe(serverJson('1.0.2'));
+  });
+
+  test('a file no revision has is skipped', () => {
+    expect(mergeServerJson({ ancestor: null, ours: null, theirs: null, newVersion: '1.0.2' })).toBeNull();
+  });
+});
+
 describe('sync over real git repositories', () => {
   let dir;
   let quiet;
@@ -290,6 +339,84 @@ describe('sync over real git repositories', () => {
     expect(run()).toMatchObject({ status: 'synced', version: '0.37.1' });
     expect(read('CHANGELOG.md')).toBe(changelog(['0.37.1', '- landed'], ['0.37.0', 'old']));
     expect(read('src.txt')).toBe('mine\n');
+  });
+
+  describe('server.json', () => {
+    const versionsOf = () => {
+      const server = JSON.parse(read('server.json'));
+      return [server.version, ...server.packages.map((p) => p.version)];
+    };
+    const withServer = (version, extra) => write('server.json', serverJson(version, extra));
+
+    beforeEach(() => {
+      git('checkout', '-q', 'main');
+      withServer('0.37.0');
+      commit('add server.json');
+      git('checkout', '-q', 'feature');
+      git('merge', '-q', '--ff-only', 'main');
+    });
+
+    test('a renumbered version is written to both of its version fields', () => {
+      release('0.37.1', [['0.37.1', '- mine'], ['0.37.0', 'old']]);
+      withServer('0.37.1', { description: 'mine' });
+      commit('mine');
+      landOnMain(() => {
+        release('0.37.2', [['0.37.2', '- landed'], ['0.37.0', 'old']]);
+        withServer('0.37.2');
+      });
+
+      expect(run()).toMatchObject({ status: 'synced', version: '0.37.3' });
+      expect(versionsOf()).toEqual(['0.37.3', '0.37.3']);
+      expect(read('server.json')).toBe(serverJson('0.37.3', { description: 'mine' }));
+      expect(git('status', '--porcelain')).toBe('');
+    });
+
+    test('same-version bumps merge cleanly and server.json follows the renumber', () => {
+      release('0.37.1', [['0.37.1', '- mine'], ['0.37.0', 'old']]);
+      withServer('0.37.1');
+      commit('mine');
+      landOnMain(() => {
+        release('0.37.1', [['0.37.1', '- landed'], ['0.37.0', 'old']]);
+        withServer('0.37.1');
+      });
+
+      expect(run()).toMatchObject({ status: 'synced', version: '0.37.2' });
+      expect(versionsOf()).toEqual(['0.37.2', '0.37.2']);
+      expect(git('show', 'HEAD:server.json')).toBe(serverJson('0.37.2').trim());
+    });
+
+    test('edits beyond the version on both sides are left as a conflict', () => {
+      release('0.37.1', [['0.37.1', '- mine'], ['0.37.0', 'old']]);
+      withServer('0.37.1', { description: 'mine' });
+      commit('mine');
+      landOnMain(() => {
+        release('0.37.1', [['0.37.1', '- landed'], ['0.37.0', 'old']]);
+        withServer('0.37.1', { description: 'landed' });
+      });
+
+      const lines = [];
+      expect(run({ log: (line) => lines.push(line) }))
+        .toMatchObject({ status: 'conflicts', remaining: ['server.json'], version: '0.37.2' });
+      expect(lines.join('\n')).toMatch(/left for you: server\.json/);
+      expect(JSON.parse(read('package.json')).version).toBe('0.37.2');
+    });
+  });
+
+  test('a server.json only the branch has gets the settled version', () => {
+    release('0.37.1', [['0.37.1', '- mine'], ['0.37.0', 'old']]);
+    write('server.json', serverJson('0.37.1'));
+    commit('mine');
+    landOnMain(() => release('0.37.1', [['0.37.1', '- landed'], ['0.37.0', 'old']]));
+
+    expect(run()).toMatchObject({ status: 'synced', version: '0.37.2' });
+    expect(read('server.json')).toBe(serverJson('0.37.2'));
+    expect(git('status', '--porcelain')).toBe('');
+  });
+
+  test('a repository with no server.json syncs as before and gains none', () => {
+    bothBumpTo0371();
+    expect(run()).toMatchObject({ status: 'synced', version: '0.37.2' });
+    expect(fs.existsSync(path.join(dir, 'server.json'))).toBe(false);
   });
 
   test('already up to date is a no-op', () => {
