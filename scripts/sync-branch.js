@@ -27,7 +27,8 @@
 //   never by splicing conflict hunks: entries share lines like `### Changed`,
 //   so git interleaves two releases into a shape no hunk rule can untangle.
 //
-// Anything it cannot decide safely raises HandMerge and stays a normal conflict.
+// Anything it cannot decide safely raises HandMerge and leaves the merge open
+// with that file listed, whether or not git itself marked it as conflicted.
 
 const { spawnSync } = require('child_process');
 const fs = require('fs');
