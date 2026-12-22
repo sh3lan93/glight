@@ -129,7 +129,10 @@ describe('IOSResolver', () => {
       async (screen) => {
         const { tools, resolver } = engineOver(screen);
         await expect(resolver.dismissKeyboard()).resolves.toEqual({ mechanism: 'button:ENTER', verified: false });
-        expect(tools()).toEqual([READ, PRESS]);
+        // The Flutter screens list bare controls, so the bridge also asks for
+        // the platform before its label recovery (#606); this fake answers no
+        // device, so the recovery stops there and no raw read follows.
+        expect(tools().filter((t) => t !== 'mobile_list_available_devices')).toEqual([READ, PRESS]);
       }
     );
   });

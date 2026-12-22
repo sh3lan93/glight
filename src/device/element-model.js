@@ -186,4 +186,4 @@ function parseElements(raw) {
   throw err;
 }
 
-module.exports = { normalize, parseElements, focusedFields, decodeEntities, collapseUnlabeledTwins };
+module.exports = { normalize, parseElements, focusedFields, decodeEntities, collapseUnlabeledTwins, resolveBounds, nullable };
