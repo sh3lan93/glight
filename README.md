@@ -99,7 +99,7 @@ flowchart LR
    glight init                     # detects your agent; or --agent <agent> (table below), --agent all
    ```
 
-   `glight init` installs the agent files and creates the `.glight/` workspace. Without `--agent`, it detects an agent from the project's files (such as `CLAUDE.md` or `.cursor/`) or from the agent running the command; in a plain terminal on a project with neither, it stops and names the `--agent` command to run. For scripts and CI, `glight setup` creates the same workspace without the agent files.
+   `glight init` installs the agent files and creates the `.glight/` workspace. Without `--agent`, it installs for the agents it detects ([how](https://sh3lan93.github.io/glight/reference/cli-verbs/#how-init-detects-an-agent)); when it finds none, as in a plain terminal on a new project, it stops and names the `--agent` command to run. For scripts and CI, `glight setup` creates the same workspace without the agent files.
 
 3. Check that `glight` sees your device:
 
