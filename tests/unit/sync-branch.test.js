@@ -224,8 +224,10 @@ describe('mergeServerJson', () => {
       .toBe(serverJson('1.0.2'));
   });
 
-  test('a file no revision has is skipped', () => {
-    expect(mergeServerJson({ ancestor: null, ours: null, theirs: null, newVersion: '1.0.2' })).toBeNull();
+  test('a file deleted on one side is handed back', () => {
+    expect(() => mergeServerJson({
+      ancestor: serverJson('1.0.0'), ours: null, theirs: serverJson('1.0.1'), newVersion: '1.0.2',
+    })).toThrow(HandMerge);
   });
 });
 
@@ -416,6 +418,22 @@ describe('sync over real git repositories', () => {
         .toMatchObject({ status: 'conflicts', remaining: ['server.json'], version: '0.37.2' });
       expect(lines.join('\n')).toMatch(/left for you: server\.json/);
       expect(JSON.parse(read('package.json')).version).toBe('0.37.2');
+    });
+
+    test('a server.json deleted on both sides stays deleted', () => {
+      release('0.37.1', [['0.37.1', '- mine'], ['0.37.0', 'old']]);
+      fs.rmSync(path.join(dir, 'server.json'));
+      commit('mine');
+      landOnMain(() => {
+        release('0.37.1', [['0.37.1', '- landed'], ['0.37.0', 'old']]);
+        fs.rmSync(path.join(dir, 'server.json'));
+      });
+
+      const lines = [];
+      expect(run({ log: (line) => lines.push(line) })).toMatchObject({ status: 'synced', version: '0.37.2' });
+      expect(lines.join('\n')).not.toMatch(/left for you/);
+      expect(fs.existsSync(path.join(dir, 'server.json'))).toBe(false);
+      expect(git('status', '--porcelain')).toBe('');
     });
   });
 

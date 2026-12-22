@@ -197,10 +197,10 @@ function serverWithoutVersions(text) {
   return fields;
 }
 
-// Any blob may be null: the file is missing on that revision. Returns null when
-// no revision has it.
+// A blob of null means the file is missing on that revision; at least one side
+// has it (sync() skips the file when neither does). Returns the settled text or
+// throws HandMerge.
 function mergeServerJson({ ancestor, ours, theirs, newVersion }) {
-  if (ours === null && theirs === null) return null;
   if (ancestor !== null && (ours === null || theirs === null)) {
     throw new HandMerge(`${SERVER} was deleted on one side`);
   }
@@ -351,7 +351,8 @@ function sync({ cwd, base = 'origin/main', fetch = true, npm = refreshLockfile, 
       ours: showIfPresent('HEAD', SERVER),
       theirs: showIfPresent(base, SERVER),
     };
-    if (server.ancestor !== null || server.ours !== null || server.theirs !== null) {
+    // Neither side has it (never added, or deleted on both): nothing to settle.
+    if (server.ours !== null || server.theirs !== null) {
       resolve(SERVER, () => mergeServerJson({ ...server, newVersion }));
     }
   }
