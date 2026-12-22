@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.4.1]
+
+The npm package says what it does in plain words and carries what the MCP
+registry needs to list `glight mcp`. No behaviour changes.
+
+### 🔧 Internal
+
+- **npm metadata and an MCP registry entry**
+  ([#600](https://github.com/sh3lan93/glight/issues/600)). `package.json` has
+  a plain-language `description`, `keywords` and `mcpName`
+  (`io.github.sh3lan93/glight`), the field the registry reads to verify that
+  the package belongs to the server. A new root `server.json` describes
+  starting `glight mcp` from the `glight-cli` package (`npx glight-cli mcp`,
+  stdio), against the registry schema dated 2025-12-11. It is not in the npm
+  tarball and is not published yet. `scripts/sync-branch.js` moves its
+  version with `package.json` on a re-sync, and
+  `tests/lint/mcp-registry-metadata.test.js` fails when the two files disagree
+  on name or version, when `server.json` does not validate against the copy of
+  the registry schema in `tests/fixtures/mcp-registry/`, or when it starts a
+  verb the CLI does not register.
+
 ## [3.4.0]
 
 The agent checks what saved scenarios already cover before it records one.
