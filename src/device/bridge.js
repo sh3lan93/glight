@@ -6,6 +6,7 @@ const { normalizeCrashes, CrashListUnverifiableError, CrashListUnavailableError 
 const { resolveSingleDevice } = require('./device-resolver');
 const { centredSwipe } = require('./swipe-geometry');
 const { isAppNotRunning } = require('./app-not-running');
+const { recoverLabels, hasBareControl } = require('./raw-label-recovery');
 
 // Thin wrapper over an injected mobile-mcp `call(toolName, args)` function.
 // Returns the agnostic element model and exposes only the primitives the CLI needs.
@@ -57,8 +58,30 @@ class DeviceBridge {
   // format:"json" is required from mobile-mcp 1.0.5, which defaults this tool
   // to a line-per-element text format parseElements cannot read (#199). 0.0.55
   // ignores the unknown key (its zod schema is non-strict), so it is safe on both.
+  //
+  // On an iOS simulator mobilecli drops the label of some Flutter controls
+  // (#606, the iOS half of #457), so when the list has a bare control one raw
+  // XCUITest read puts it back (see raw-label-recovery.js). The read costs
+  // about a second, so it is skipped when no control is bare and on Android,
+  // whose raw tree is not XCUITest. The recovery never fails a verb: if the
+  // platform lookup or the raw read throws (the legacy engine refuses raw),
+  // the json list is returned as it came.
   async _rawElements() {
-    return parseElements(await this._call('mobile_list_elements_on_screen', { format: 'json' }));
+    const elements = parseElements(await this._call('mobile_list_elements_on_screen', { format: 'json' }));
+    if (!hasBareControl(elements)) return elements;
+    try {
+      if (!(await this._isIos())) return elements;
+      return recoverLabels(elements, await this._call('mobile_list_elements_on_screen', { format: 'raw' }));
+    } catch (_e) {
+      return elements;
+    }
+  }
+
+  // Whether the device is iOS, looked up at most once per bridge (a bridge
+  // serves one invocation and one device). A failed lookup is not kept.
+  async _isIos() {
+    if (this._ios === undefined) this._ios = (await this.getPlatform()) === 'ios';
+    return this._ios;
   }
 
   async listElements() {

@@ -814,3 +814,93 @@ describe('crash tools on an engine that cannot find the device (#423)', () => {
     await expect(bridge.listCrashes()).rejects.toBeInstanceOf(CrashListUnverifiableError);
   });
 });
+
+// #606: on an iOS simulator mobilecli drops the label of Flutter FABs and
+// tooltip-only IconButtons; the bridge reads the raw XCUITest tree once to put
+// it back. Fixtures: tests/fixtures/device/ios-flutter-labels/README.md.
+describe('element list label recovery on iOS (#606)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const FX = path.join(__dirname, '../../fixtures/device/ios-flutter-labels');
+  const STOCK_LIST = fs.readFileSync(path.join(FX, 'stock.json-format.txt'), 'utf8');
+  const STOCK_RAW = JSON.parse(fs.readFileSync(path.join(FX, 'stock.raw-format.json'), 'utf8'));
+  const LABELLED_LIST = 'Found these elements on screen: ' + JSON.stringify([
+    { ref: '@e1', type: 'Button', label: 'Go', coordinates: { x: 0, y: 0, width: 10, height: 10 } },
+    { ref: '@e2', type: 'ConstrainedBox', coordinates: { x: 0, y: 0, width: 100, height: 100 } },
+  ]);
+
+  // A fake engine: answers the json list, the raw tree and the device list,
+  // and records every call. `fail` maps a call to the error it throws.
+  function engine({ list = STOCK_LIST, raw = STOCK_RAW, os = 'ios', fail = {} } = {}) {
+    const calls = [];
+    const call = async (tool, args) => {
+      const name = tool === 'mobile_list_elements_on_screen' ? `${tool}:${args.format}` : tool;
+      calls.push(name);
+      if (fail[name]) throw fail[name];
+      if (name === 'mobile_list_elements_on_screen:json') return list;
+      if (name === 'mobile_list_elements_on_screen:raw') return raw;
+      if (tool === 'mobile_list_available_devices') return [{ id: 'sim-1', os, state: 'online' }];
+      throw new Error(`unexpected ${name}`);
+    };
+    return { calls, bridge: new DeviceBridge({ call }) };
+  }
+
+  const plus = (els) => els.find((e) => e.type === 'Button' && e.bounds[0] === 330);
+
+  test('one raw read on iOS puts "Increment" on the + button as its accessibility label, not its text', async () => {
+    const { calls, bridge } = engine();
+    const els = await bridge.listElements();
+    expect(plus(els)).toEqual({
+      text: null,
+      accessibility_label: 'Increment',
+      bounds: [330, 768, 386, 824],
+      center: [358, 796],
+      type: 'Button',
+    });
+    expect(calls).toEqual([
+      'mobile_list_elements_on_screen:json',
+      'mobile_list_available_devices',
+      'mobile_list_elements_on_screen:raw',
+    ]);
+  });
+
+  test('no platform lookup and no raw read when no control is bare', async () => {
+    const { calls, bridge } = engine({ list: LABELLED_LIST });
+    await bridge.listElements();
+    expect(calls).toEqual(['mobile_list_elements_on_screen:json']);
+  });
+
+  test('no raw read on Android, and the platform is looked up once per bridge', async () => {
+    const { calls, bridge } = engine({ os: 'android' });
+    const els = await bridge.listElements();
+    await bridge.listElements();
+    expect(plus(els).accessibility_label).toBeNull();
+    expect(calls).toEqual([
+      'mobile_list_elements_on_screen:json',
+      'mobile_list_available_devices',
+      'mobile_list_elements_on_screen:json',
+    ]);
+  });
+
+  test('a raw read that fails (the legacy engine refuses raw) returns the json list as it was', async () => {
+    const { calls, bridge } = engine({
+      fail: { 'mobile_list_elements_on_screen:raw': new Error('Raw UI hierarchy is not supported in legacy robot mode') },
+    });
+    const els = await bridge.listElements();
+    expect(plus(els).accessibility_label).toBeNull();
+    expect(calls).toContain('mobile_list_elements_on_screen:raw');
+  });
+
+  test('a platform lookup that fails returns the json list as it was, with no raw read', async () => {
+    const { calls, bridge } = engine({ fail: { mobile_list_available_devices: new Error('engine busy') } });
+    const els = await bridge.listElements();
+    expect(plus(els).accessibility_label).toBeNull();
+    expect(calls).not.toContain('mobile_list_elements_on_screen:raw');
+  });
+
+  test('getFocusedField reads through the same recovery path', async () => {
+    const { calls, bridge } = engine();
+    await expect(bridge.getFocusedField()).resolves.toBeNull();
+    expect(calls).toContain('mobile_list_elements_on_screen:raw');
+  });
+});
