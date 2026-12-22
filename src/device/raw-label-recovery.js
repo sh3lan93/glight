@@ -65,8 +65,8 @@ function isNode(n) {
   return !!f && typeof f === 'object' && [f.X, f.Y, f.Width, f.Height].every(Number.isFinite);
 }
 
-// The labelled nodes of an XCUITest tree, grouped by frame, or null when the
-// result is not one: Android answers raw with its uiautomator hierarchy, and
+// The labelled nodes of an XCUITest tree, grouped by frame. Empty or null when
+// the result is not one: Android answers raw with its uiautomator hierarchy, and
 // the legacy engine with an error, so anything else leaves the list as it is.
 // mobile-mcp sends the tree as a JSON string; the client usually parses it.
 function labelledNodesByFrame(raw) {
@@ -78,8 +78,8 @@ function labelledNodesByFrame(raw) {
       return null;
     }
   }
-  if (!isNode(root)) return null;
-
+  // A node that is not XCUITest-shaped is skipped with its subtree, so any
+  // other tree yields no labelled node, and sameScreen then refuses it.
   const byFrame = new Map();
   const stack = [root];
   while (stack.length) {
