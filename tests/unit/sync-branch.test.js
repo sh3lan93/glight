@@ -420,6 +420,38 @@ describe('sync over real git repositories', () => {
       expect(JSON.parse(read('package.json')).version).toBe('0.37.2');
     });
 
+    test('edits on different lines of both sides stop the sync, even when git merges them', () => {
+      release('0.37.1', [['0.37.1', '- mine'], ['0.37.0', 'old']]);
+      withServer('0.37.1', { websiteUrl: 'https://example.com/mine' });
+      commit('mine');
+      landOnMain(() => {
+        release('0.37.1', [['0.37.1', '- landed'], ['0.37.0', 'old']]);
+        write('server.json', serverJson('0.37.1').replace('server.schema.json', 'landed.schema.json'));
+      });
+
+      const head = git('rev-parse', 'HEAD');
+      const lines = [];
+      expect(run({ log: (line) => lines.push(line) }))
+        .toMatchObject({ status: 'conflicts', remaining: ['server.json'], version: '0.37.2' });
+      expect(lines.join('\n')).toMatch(/left for you: server\.json/);
+      expect(git('rev-parse', 'HEAD')).toBe(head);
+      expect(git('rev-parse', '-q', '--verify', 'MERGE_HEAD')).not.toBe('');
+    });
+
+    test('a server.json deleted on main only stops the sync', () => {
+      release('0.37.1', [['0.37.1', '- mine'], ['0.37.0', 'old']]);
+      commit('mine');
+      landOnMain(() => {
+        release('0.37.1', [['0.37.1', '- landed'], ['0.37.0', 'old']]);
+        fs.rmSync(path.join(dir, 'server.json'));
+      });
+
+      const head = git('rev-parse', 'HEAD');
+      expect(run({ log: () => {} }))
+        .toMatchObject({ status: 'conflicts', remaining: ['server.json'], version: '0.37.2' });
+      expect(git('rev-parse', 'HEAD')).toBe(head);
+    });
+
     test('a server.json deleted on both sides stays deleted', () => {
       release('0.37.1', [['0.37.1', '- mine'], ['0.37.0', 'old']]);
       fs.rmSync(path.join(dir, 'server.json'));

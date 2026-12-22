@@ -305,6 +305,10 @@ function sync({ cwd, base = 'origin/main', fetch = true, npm = refreshLockfile, 
   };
   const initial = conflicted();
 
+  // A file handed back stays open even when git merged it cleanly (edits on
+  // different lines, a deletion on one side): git's conflict list alone would
+  // let the merge commit with that file unsettled.
+  const handedBack = new Set();
   const resolve = (name, build) => {
     try {
       fs.writeFileSync(file(name), build());
@@ -313,9 +317,11 @@ function sync({ cwd, base = 'origin/main', fetch = true, npm = refreshLockfile, 
     } catch (err) {
       if (!(err instanceof HandMerge)) throw err;
       log(`left for you: ${name} (${err.message})`);
+      handedBack.add(name);
       return false;
     }
   };
+  const open = () => [...new Set([...conflicted(), ...handedBack])];
 
   let newVersion;
   try {
@@ -363,7 +369,7 @@ function sync({ cwd, base = 'origin/main', fetch = true, npm = refreshLockfile, 
     run('add', '--', LOCK);
   }
 
-  const remaining = conflicted();
+  const remaining = open();
   if (remaining.length) {
     log(`merge left open, version ${newVersion}. Resolve these, then git commit:`);
     remaining.forEach((name) => log(`  ${name}`));
