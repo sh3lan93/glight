@@ -11050,7 +11050,8 @@ exit 6 at tap_search
 missing
 
 The engine reads a Flutter debug app in one of two ways. For the Flutter 3.35.6 build it lists the iOS accessibility tree: each text field has its label, the app-bar title is missing, and each tab label is merged with its hint. For the Flutter 3.47.7 build it lists Flutter's own render tree: the app-bar title is there as a Header, but an element that has a Flutter semantics identifier is listed with no label at all. That covers the three text fields and the switch on the More tab, the category rows and the product cards. The label is still in the engine's unfiltered tree, so the engine's own filtering drops it; glight receives no field that carries it. This is the same label drop as #251 on Android, reported upstream with the iOS captures in mobilecli#534. Recovering the label inside glight from the unfiltered tree is tracked in #457.
-So on a Flutter app built with a recent Flutter, expect unlabelled text fields in glight elements on an iOS simulator too. Target such a field by coordinates (glight tap --at <x,y>). Release builds were not measured: Flutter does not build one for a simulator.
+glight now fills the label of a control the engine lists bare from that unfiltered iOS tree, when one labelled node there has exactly the control's frame and the screen did not change between the two reads (#606, upstream mobilecli#643). Measured on 2026-12-22 (iPhone 17, iOS 26.5, Flutter 3.47.7, mobilecli 1.0.25) on flutter create apps: every FloatingActionButton (labelled by tooltip, by visible text or by the icon's semanticLabel) and an IconButton labelled by its tooltip came back bare from the engine and are now labelled; elevated, text and outlined buttons, ListTile rows and buttons with a semantics identifier kept their labels on the engine already. Sample Shop's fields were not measured again with this recovery, so the table above stays as measured.
+So on a Flutter app built with a recent Flutter, a text field may still be listed without a label on an iOS simulator. Target such a field by coordinates (glight tap --at <x,y>). Release builds were not measured: Flutter does not build one for a simulator.
 tests/lint/sample-app-flutter-pin.test.js keeps the version named here, the one in sample-app/.fvmrc and the one the sample-app workflows install equal, so a Flutter bump cannot leave these results standing unmeasured.
 What only fixtures cover
 These iOS paths are covered only by recorded engine output and unit tests. No CI job reaches them on a device:
@@ -11101,7 +11102,7 @@ Troubleshooting: known engine issues and their workarounds
     
       
     
-    December 15, 2026
+    December 22, 2026
 
 ---
 
