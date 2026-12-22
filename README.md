@@ -2,9 +2,11 @@
 
 # Greenlight
 
-Greenlight is a command-line tool that lets an AI coding agent write and run UI tests for Android and iOS apps on a device, emulator or simulator. Its command is `glight`, and it drives the device through [mobile-mcp](https://github.com/mobile-next/mobile-mcp).
+**Your AI agent says the feature works. Greenlight checks it in the running app.**
 
-Greenlight was called `mobile-automator` (command `mauto`) before 2.0. To move a 1.x project over, see [Upgrade to 2.0](https://sh3lan93.github.io/glight/guides/upgrade-to-2/).
+Describe a flow to Claude Code, Cursor or another coding agent. The agent tries it in your Android or iOS app and saves it as a test you can replay on your machine or in CI.
+
+Replays need no AI when a test only uses checks Greenlight can decide itself, such as whether some text is on screen. Other checks wait for your agent's verdict.
 
 [![npm version](https://img.shields.io/npm/v/glight-cli.svg)](https://www.npmjs.com/package/glight-cli)
 [![npm downloads](https://img.shields.io/npm/dm/glight-cli.svg)](https://www.npmjs.com/package/glight-cli)
@@ -18,9 +20,15 @@ Greenlight was called `mobile-automator` (command `mauto`) before 2.0. To move a
 
 *Left: the app on an iPhone simulator. First, an agent (Claude Code here; any supported agent works) turns a plain-language request into a scenario. Then `glight run` replays that scenario with no agent: 16 steps and 9 assertions pass. The video is sped up.*
 
+```bash
+npm i -g glight-cli
+```
+
 On a React Native app we do not control, Notesnook, Greenlight replayed 11 agent-free scenarios, 5 runs each: 55/55 runs passed on the default engine, 0 flaky ([case study](https://sh3lan93.github.io/glight/case-studies/notesnook/)).
 
 From `npm i -g glight-cli` to the first passing `glight run`, an agent following the Quick Start took a median of 1.6 minutes, with the device booted and the app installed ([benchmark](https://sh3lan93.github.io/glight/case-studies/benchmark/)).
+
+Greenlight is built on [mobile-mcp](https://github.com/mobile-next/mobile-mcp); its command is `glight`. It was called `mobile-automator` (command `mauto`) before 2.0. To move a 1.x project over, see [Upgrade to 2.0](https://sh3lan93.github.io/glight/guides/upgrade-to-2/).
 
 ## What you get
 
@@ -129,7 +137,7 @@ glight suite --html report.html
 
 - **Windows:** not supported. Use WSL2.
 - **Flutter:** on the default engine, Android text-field labels are missing from `glight elements`, and content from a hidden tab is listed as if it were on screen ([#251](https://github.com/sh3lan93/glight/issues/251), upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534)). On an iOS simulator, labels are missing too when the app is built with a recent Flutter ([#440](https://github.com/sh3lan93/glight/issues/440)). On Android, `glight config set engine legacy` fixes the hidden-tab content, and the labels on recent Android versions ([details](TROUBLESHOOTING.md#-text-field-labels-are-missing-or-elements-lists-a-hidden-tabs-content)).
-- **iOS:** simulators are tested weekly in CI; real devices are not tested ([details](https://sh3lan93.github.io/glight/reference/ios-verification/)).
+- **Devices:** CI tests Android emulators and iOS simulators. Physical Android and iOS devices are expected to work but are not verified ([supported platforms](https://sh3lan93.github.io/glight/getting-started/installation/#supported-platforms), [iOS details](https://sh3lan93.github.io/glight/reference/ios-verification/)).
 
 ## Learn more
 
