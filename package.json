@@ -1,6 +1,6 @@
 {
   "name": "glight-cli",
-  "version": "3.4.1",
+  "version": "3.4.2",
   "description": "Let your AI coding agent test your Android or iOS app on an emulator or simulator, then save each flow as a test you can replay in CI.",
   "keywords": [
     "mobile-testing",

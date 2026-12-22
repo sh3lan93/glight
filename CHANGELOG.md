@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.4.2]
+
+On an iOS simulator, a Flutter button that the engine lists with no label is
+labelled again, so the counter app that `flutter create` makes can be tested
+end to end.
+
+### 🐛 Fixed
+
+- **Bare Flutter controls on iOS get their label back**
+  ([#606](https://github.com/sh3lan93/glight/issues/606), the iOS half of
+  [#457](https://github.com/sh3lan93/glight/issues/457)). For a Flutter debug
+  app, mobilecli 1.0.25 builds the element list from Flutter semantics and
+  drops the label of every `FloatingActionButton` and of an `IconButton`
+  labelled by its tooltip (upstream
+  [mobilecli#643](https://github.com/mobile-next/mobilecli/issues/643)), so
+  `glight run` failed with `no element matches target "Increment"`. When the
+  list has a bare control and the device is iOS, `DeviceBridge` now reads the
+  raw iOS accessibility tree once and fills `accessibility_label` from the one
+  labelled node with exactly the control's frame
+  (`src/device/raw-label-recovery.js`). It never overwrites a label, never
+  picks between two candidates, and fills nothing when a labelled element of
+  the list is missing from the raw tree (the screen changed between the two
+  reads). Android, the legacy engine and screens without a bare control make
+  no extra call. Tracked in `.github/upstream-watch.json`.
+
 ## [3.4.1]
 
 The npm package says what it does in plain words and carries what the MCP
