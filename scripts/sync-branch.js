@@ -2,10 +2,13 @@
 'use strict';
 
 // Merge the base branch into the current branch and settle the release
-// bookkeeping that parallel PRs always collide on: CHANGELOG.md, package.json
-// and package-lock.json. The version-bump gate makes every shipping PR claim a
-// version and the strict ruleset makes every open PR re-sync after each merge,
-// so these three files conflict by construction, not by accident.
+// bookkeeping that parallel PRs always collide on: CHANGELOG.md, package.json,
+// package-lock.json and server.json (the MCP registry metadata, whose version
+// and every packages[].version follow package.json's). The version-bump gate
+// makes every shipping PR claim a version and the strict ruleset makes every
+// open PR re-sync after each merge, so these files conflict by construction,
+// not by accident. server.json is optional: a revision that predates it is
+// read as having none.
 //
 //   node scripts/sync-branch.js                 merge origin/main, commit locally
 //   node scripts/sync-branch.js --base <ref>    merge another ref
@@ -24,7 +27,8 @@
 //   never by splicing conflict hunks: entries share lines like `### Changed`,
 //   so git interleaves two releases into a shape no hunk rule can untangle.
 //
-// Anything it cannot decide safely raises HandMerge and stays a normal conflict.
+// Anything it cannot decide safely raises HandMerge and leaves the merge open
+// with that file listed, whether or not git itself marked it as conflicted.
 
 const { spawnSync } = require('child_process');
 const fs = require('fs');
@@ -37,6 +41,7 @@ const { gitTags } = require('./version-gate');
 const CHANGELOG = 'CHANGELOG.md';
 const PACKAGE = 'package.json';
 const LOCK = 'package-lock.json';
+const SERVER = 'server.json';
 
 class HandMerge extends Error {}
 
@@ -158,17 +163,60 @@ function withoutVersion(text) {
   return fields;
 }
 
+// The side of a three-way JSON merge to keep, compared with `strip` applied
+// (the version fields removed): the side that changed beyond them, or either
+// when both agree. An ancestor of null (a file both sides added) has no base,
+// so only agreeing sides pass. Each file then stamps the settled version its
+// own way.
+function pickSide({ ancestor, ours, theirs }, strip, name) {
+  const mine = strip(ours);
+  const landed = strip(theirs);
+  if (isDeepStrictEqual(mine, landed)) return ours;
+  if (ancestor !== null) {
+    const base = strip(ancestor);
+    if (isDeepStrictEqual(mine, base)) return theirs;
+    if (isDeepStrictEqual(landed, base)) return ours;
+  }
+  throw new HandMerge(`${name} changed beyond its version on both sides`);
+}
+
 function mergePackageJson({ ancestor, ours, theirs, newVersion }) {
-  const base = withoutVersion(ancestor);
-  const mine = withoutVersion(ours);
-  const landed = withoutVersion(theirs);
+  const text = pickSide({ ancestor, ours, theirs }, withoutVersion, PACKAGE);
+  return text.replace(/("version":\s*")[^"]+(")/, `$1${newVersion}$2`);
+}
+
+function serverWithoutVersions(text) {
+  const fields = JSON.parse(text);
+  delete fields.version;
+  if (Array.isArray(fields.packages)) {
+    fields.packages = fields.packages.map((pkg) => {
+      const copy = { ...pkg };
+      delete copy.version;
+      return copy;
+    });
+  }
+  return fields;
+}
+
+// A blob of null means the file is missing on that revision; at least one side
+// has it (sync() skips the file when neither does). Returns the settled text or
+// throws HandMerge.
+function mergeServerJson({ ancestor, ours, theirs, newVersion }) {
+  if (ancestor !== null && (ours === null || theirs === null)) {
+    throw new HandMerge(`${SERVER} was deleted on one side`);
+  }
 
   let text;
-  if (isDeepStrictEqual(mine, base)) text = theirs;
-  else if (isDeepStrictEqual(landed, base) || isDeepStrictEqual(mine, landed)) text = ours;
-  else throw new HandMerge(`${PACKAGE} changed beyond its version on both sides`);
+  if (ours === null) text = theirs;
+  else if (theirs === null) text = ours;
+  else text = pickSide({ ancestor, ours, theirs }, serverWithoutVersions, SERVER);
 
-  return text.replace(/("version":\s*")[^"]+(")/, `$1${newVersion}$2`);
+  const server = JSON.parse(text);
+  server.version = newVersion;
+  if (Array.isArray(server.packages)) {
+    server.packages.forEach((pkg) => { pkg.version = newVersion; });
+  }
+  return `${JSON.stringify(server, null, 2)}\n`;
 }
 
 function refreshLockfile({ cwd }) {
@@ -224,6 +272,10 @@ function sync({ cwd, base = 'origin/main', fetch = true, npm = refreshLockfile, 
     if (result.status !== 0) throw new Error(`cannot read ${rev}:${name}: ${result.stderr}`);
     return result.stdout;
   };
+  // For files a revision may predate: null when the path is not in it.
+  const showIfPresent = (rev, name) => (
+    raw('cat-file', '-e', `${rev}:${name}`).status === 0 ? show(rev, name) : null
+  );
   const blobs = (name) => ({
     ancestor: show(ancestorRev, name),
     ours: show('HEAD', name),
@@ -254,6 +306,10 @@ function sync({ cwd, base = 'origin/main', fetch = true, npm = refreshLockfile, 
   };
   const initial = conflicted();
 
+  // A file handed back stays open even when git merged it cleanly (edits on
+  // different lines, a deletion on one side): git's conflict list alone would
+  // let the merge commit with that file unsettled.
+  const handedBack = new Set();
   const resolve = (name, build) => {
     try {
       fs.writeFileSync(file(name), build());
@@ -262,9 +318,11 @@ function sync({ cwd, base = 'origin/main', fetch = true, npm = refreshLockfile, 
     } catch (err) {
       if (!(err instanceof HandMerge)) throw err;
       log(`left for you: ${name} (${err.message})`);
+      handedBack.add(name);
       return false;
     }
   };
+  const open = () => [...new Set([...conflicted(), ...handedBack])];
 
   let newVersion;
   try {
@@ -294,13 +352,25 @@ function sync({ cwd, base = 'origin/main', fetch = true, npm = refreshLockfile, 
     }));
   }
 
+  if (packageSettled && (initial.includes(SERVER) || initial.includes(PACKAGE) || renumbered)) {
+    const server = {
+      ancestor: showIfPresent(ancestorRev, SERVER),
+      ours: showIfPresent('HEAD', SERVER),
+      theirs: showIfPresent(base, SERVER),
+    };
+    // Neither side has it (never added, or deleted on both): nothing to settle.
+    if (server.ours !== null || server.theirs !== null) {
+      resolve(SERVER, () => mergeServerJson({ ...server, newVersion }));
+    }
+  }
+
   if (packageSettled && (initial.includes(LOCK) || renumbered)) {
     if (initial.includes(LOCK)) fs.writeFileSync(file(LOCK), show(base, LOCK));
     npm({ cwd });
     run('add', '--', LOCK);
   }
 
-  const remaining = conflicted();
+  const remaining = open();
   if (remaining.length) {
     log(`merge left open, version ${newVersion}. Resolve these, then git commit:`);
     remaining.forEach((name) => log(`  ${name}`));
@@ -338,4 +408,4 @@ if (require.main === module) {
   process.exitCode = main(process.argv.slice(2));
 }
 
-module.exports = { HandMerge, nextVersion, mergeChangelog, mergePackageJson, sync, main };
+module.exports = { HandMerge, nextVersion, mergeChangelog, mergePackageJson, mergeServerJson, sync, main };

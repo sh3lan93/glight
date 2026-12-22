@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sh3lan93/glight",
+  "title": "Greenlight",
+  "description": "Prompts that teach an AI agent to test Android and iOS apps with the glight CLI.",
+  "repository": {
+    "url": "https://github.com/sh3lan93/glight",
+    "source": "github"
+  },
+  "websiteUrl": "https://sh3lan93.github.io/glight/",
+  "version": "3.4.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "glight-cli",
+      "version": "3.4.1",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
+    }
+  ]
+}

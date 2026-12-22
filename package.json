@@ -1,7 +1,26 @@
 {
   "name": "glight-cli",
-  "version": "3.4.0",
-  "description": "Greenlight: the host-agnostic glight CLI for AI-driven mobile QA automation — analyzes a mobile project and drives devices through mobile-mcp.",
+  "version": "3.4.1",
+  "description": "Let your AI coding agent test your Android or iOS app on an emulator or simulator, then save each flow as a test you can replay in CI.",
+  "keywords": [
+    "mobile-testing",
+    "e2e",
+    "qa",
+    "android",
+    "ios",
+    "flutter",
+    "react-native",
+    "mcp",
+    "mcp-server",
+    "ai-agent",
+    "claude-code",
+    "cursor",
+    "test-automation",
+    "mobile-mcp",
+    "simulator",
+    "emulator"
+  ],
+  "mcpName": "io.github.sh3lan93/glight",
   "homepage": "https://github.com/sh3lan93/glight#readme",
   "repository": {
     "type": "git",
