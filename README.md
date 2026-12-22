@@ -81,7 +81,7 @@ flowchart LR
 - Node ≥ 22.12
 - macOS or Linux. Windows is not supported; use WSL2 ([details](TROUBLESHOOTING.md#-glight-refuses-to-run-on-windows)).
 - For iOS: a macOS host with Xcode.
-- A running emulator or simulator, or a connected device.
+- A running emulator or simulator, or a connected device, with your app installed on it. Greenlight does not build the app.
 - An AI coding agent.
 
 ## Get started
@@ -99,7 +99,7 @@ flowchart LR
    glight init                     # detects your agent; or --agent <agent> (table below), --agent all
    ```
 
-   `glight init` installs the agent files and creates the `.glight/` workspace. For scripts and CI, `glight setup` creates the same workspace without the agent files.
+   `glight init` installs the agent files and creates the `.glight/` workspace. Without `--agent`, it installs for the agents it detects ([how](https://sh3lan93.github.io/glight/reference/cli-verbs/#how-init-detects-an-agent)); when it finds none, as in a plain terminal on a new project, it stops and names the `--agent` command to run. For scripts and CI, `glight setup` creates the same workspace without the agent files.
 
 3. Check that `glight` sees your device:
 
@@ -136,7 +136,7 @@ glight suite --html report.html
 ## Known limitations
 
 - **Windows:** not supported. Use WSL2.
-- **Flutter:** on the default engine, Android text-field labels are missing from `glight elements`, and content from a hidden tab is listed as if it were on screen ([#251](https://github.com/sh3lan93/glight/issues/251), upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534)). On an iOS simulator, labels are missing too when the app is built with a recent Flutter ([#440](https://github.com/sh3lan93/glight/issues/440)). On Android, `glight config set engine legacy` fixes the hidden-tab content, and the labels on recent Android versions ([details](TROUBLESHOOTING.md#-text-field-labels-are-missing-or-elements-lists-a-hidden-tabs-content)).
+- **Flutter:** on the default engine, Android text-field labels are missing from `glight elements`, and content from a hidden tab is listed as if it were on screen ([#251](https://github.com/sh3lan93/glight/issues/251), upstream [mobilecli#534](https://github.com/mobile-next/mobilecli/issues/534)). On an iOS simulator, labels are missing too when the app is built with a recent Flutter ([#440](https://github.com/sh3lan93/glight/issues/440)). On Flutter 3.47.7 that includes the floating action button of the `flutter create` template, whether it is labelled by its tooltip, by its icon or by visible text, so a recorded tap on it cannot replay ([#606](https://github.com/sh3lan93/glight/issues/606)). On Android, `glight config set engine legacy` fixes the hidden-tab content, and the labels on recent Android versions ([details](TROUBLESHOOTING.md#-text-field-labels-are-missing-or-elements-lists-a-hidden-tabs-content)).
 - **Devices:** CI tests Android emulators and iOS simulators. Physical Android and iOS devices are expected to work but are not verified ([supported platforms](https://sh3lan93.github.io/glight/getting-started/installation/#supported-platforms), [iOS details](https://sh3lan93.github.io/glight/reference/ios-verification/)).
 
 ## Learn more
