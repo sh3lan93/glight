@@ -216,6 +216,16 @@ the legacy engine does not drive simulators, so target the field by
 coordinates there. The gap on the default engine closes when the mobilecli that
 Greenlight pins fixes mobilecli#534.
 
+On an iOS simulator, since 3.4.2, a control that the engine lists with no label
+(a `Button`, `TextField`, `Switch`, `Cell` and the like) gets its label from
+the iOS accessibility tree when one node there has exactly its frame
+([#606](https://github.com/sh3lan93/glight/issues/606), upstream
+[mobilecli#643](https://github.com/mobile-next/mobilecli/issues/643)). That
+covers the floating action button of the `flutter create` template and an
+`IconButton` labelled by its tooltip. The label stays missing when the
+accessibility tree has none at that frame, when two labels there cannot be told
+apart, or when the screen changed between the two reads. Android is unchanged.
+
 ### ❌ Swipes, element lists or gestures behave differently after upgrading to 0.27
 
 0.27 moved the device engine to mobile-mcp 1.0.5, which drives every device
