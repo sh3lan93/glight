@@ -1,21 +1,30 @@
 ---
 title: "AI mobile test automation for any coding agent"
-description: "AI mobile test automation for any coding agent. The host-agnostic glight CLI generates test scenarios and runs them on real Android and iOS devices."
+description: "Your coding agent writes mobile UI tests and checks them in the running Android or iOS app. glight replays them in CI, with no AI for mechanical checks."
 ---
 
 # AI mobile test automation, driven by your coding agent
 
-**Greenlight** is an open-source, host-agnostic `glight` CLI that turns any AI coding agent into a mobile QA engineer. Your agent analyzes the app, writes structured test scenarios, and runs them against a real device or emulator through [mobile-mcp](https://github.com/mobile-next/mobile-mcp).
+**Your AI agent says the feature works. Greenlight checks it in the running app.**
+
+Describe a flow to Claude Code, Cursor or another coding agent. The agent tries it in your [Android or iOS app](getting-started/installation.md#supported-platforms) and saves it as a test you can replay on your machine or in CI.
+
+Replays need no AI when a test only uses [checks Greenlight can decide itself](reference/assertions.md#mechanical-vs-agent-judged-assertions), such as whether some text is on screen. Other checks wait for your agent's verdict.
+
+<figure>
+  <video autoplay muted loop playsinline controls preload="metadata" poster="assets/demo-poster.webp" width="1000" height="604" src="assets/demo.mp4" aria-label="Claude Code records a watchlist test for a movie app on an iPhone simulator with /glight-generate, sped up 8 times">
+    <p>Your browser cannot play this recording. <a href="assets/demo.gif">Open the GIF version</a> (1.4 MB).</p>
+  </video>
+  <figcaption>Left: the app on an iPhone simulator. First, an agent (Claude Code here; any supported agent works) turns a plain-language request into a scenario. Then <code>glight run</code> replays that scenario with no agent: 16 steps and 9 assertions pass. The video is sped up.</figcaption>
+</figure>
 
 ```bash
 npm i -g glight-cli
 ```
 
+On Notesnook, a React Native app we do not control, 11 scenarios replayed 5 times each with no agent: 55/55 runs passed on the default engine, 0 flaky ([case study](case-studies/notesnook.md)).
+
 ## Why Greenlight?
-
-Testing mobile apps manually is **tedious and error-prone**. Cross-platform testing doubles the pain: iOS, Android, Flutter, React Native, Kotlin Multiplatform—all with different build systems, package managers, and ecosystem conventions.
-
-**Greenlight** changes this. It's a host-agnostic CLI that any AI agent can drive:
 
 - **Learns your app**: During setup your agent reads the project and the running app to infer its platform, business domain and critical flows, confirms them with you, and saves them to `.glight/config.json`
 - **Generates tests**: Creates realistic test scenarios from natural language descriptions
