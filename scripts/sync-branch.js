@@ -162,16 +162,25 @@ function withoutVersion(text) {
   return fields;
 }
 
+// The side of a three-way JSON merge to keep, compared with `strip` applied
+// (the version fields removed): the side that changed beyond them, or either
+// when both agree. An ancestor of null (a file both sides added) has no base,
+// so only agreeing sides pass. Each file then stamps the settled version its
+// own way.
+function pickSide({ ancestor, ours, theirs }, strip, name) {
+  const mine = strip(ours);
+  const landed = strip(theirs);
+  if (isDeepStrictEqual(mine, landed)) return ours;
+  if (ancestor !== null) {
+    const base = strip(ancestor);
+    if (isDeepStrictEqual(mine, base)) return theirs;
+    if (isDeepStrictEqual(landed, base)) return ours;
+  }
+  throw new HandMerge(`${name} changed beyond its version on both sides`);
+}
+
 function mergePackageJson({ ancestor, ours, theirs, newVersion }) {
-  const base = withoutVersion(ancestor);
-  const mine = withoutVersion(ours);
-  const landed = withoutVersion(theirs);
-
-  let text;
-  if (isDeepStrictEqual(mine, base)) text = theirs;
-  else if (isDeepStrictEqual(landed, base) || isDeepStrictEqual(mine, landed)) text = ours;
-  else throw new HandMerge(`${PACKAGE} changed beyond its version on both sides`);
-
+  const text = pickSide({ ancestor, ours, theirs }, withoutVersion, PACKAGE);
   return text.replace(/("version":\s*")[^"]+(")/, `$1${newVersion}$2`);
 }
 
@@ -199,15 +208,7 @@ function mergeServerJson({ ancestor, ours, theirs, newVersion }) {
   let text;
   if (ours === null) text = theirs;
   else if (theirs === null) text = ours;
-  else {
-    const mine = serverWithoutVersions(ours);
-    const landed = serverWithoutVersions(theirs);
-    const base = ancestor === null ? null : serverWithoutVersions(ancestor);
-    if (isDeepStrictEqual(mine, landed)) text = ours;
-    else if (base !== null && isDeepStrictEqual(mine, base)) text = theirs;
-    else if (base !== null && isDeepStrictEqual(landed, base)) text = ours;
-    else throw new HandMerge(`${SERVER} changed beyond its version on both sides`);
-  }
+  else text = pickSide({ ancestor, ours, theirs }, serverWithoutVersions, SERVER);
 
   const server = JSON.parse(text);
   server.version = newVersion;
