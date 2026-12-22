@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="AI mobile test automation for any coding agent. The host-agnostic glight CLI generates test scenarios and runs them on real Android and iOS devices.">
+        <meta name="description" content="Your coding agent writes mobile UI tests and checks them in the running Android or iOS app. glight replays them in CI, with no AI for mechanical checks.">
       
       
       
@@ -66,7 +66,7 @@
   <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="AI mobile test automation for any coding agent" />
-  <meta property="og:description" content="AI mobile test automation for any coding agent. The host-agnostic glight CLI generates test scenarios and runs them on real Android and iOS devices." />
+  <meta property="og:description" content="Your coding agent writes mobile UI tests and checks them in the running Android or iOS app. glight replays them in CI, with no AI for mechanical checks." />
   <meta property="og:url" content="https://sh3lan93.github.io/glight/" />
   <meta property="og:site_name" content="Greenlight" />
   <!-- A raster 1200x630 card. The previous og:image was assets/logo.svg, and
@@ -82,14 +82,14 @@
        small and unreadable under `summary`. -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="AI mobile test automation for any coding agent" />
-  <meta name="twitter:description" content="AI mobile test automation for any coding agent. The host-agnostic glight CLI generates test scenarios and runs them on real Android and iOS devices." />
+  <meta name="twitter:description" content="Your coding agent writes mobile UI tests and checks them in the running Android or iOS app. glight replays them in CI, with no AI for mechanical checks." />
   <meta name="twitter:image" content="https://sh3lan93.github.io/glight/assets/og-card.png" />
   <meta name="twitter:image:alt" content="Greenlight: AI-driven mobile QA automation." />
 
   
   
   
-  <meta property="article:modified_time" content="2026-12-16" />
+  <meta property="article:modified_time" content="2026-12-22" />
   
   
 
@@ -2388,12 +2388,20 @@
 
 
 <h1 id="ai-mobile-test-automation-driven-by-your-coding-agent">AI mobile test automation, driven by your coding agent<a class="headerlink" href="#ai-mobile-test-automation-driven-by-your-coding-agent" title="Permanent link">&para;</a></h1>
-<p><strong>Greenlight</strong> is an open-source, host-agnostic <code>glight</code> CLI that turns any AI coding agent into a mobile QA engineer. Your agent analyzes the app, writes structured test scenarios, and runs them against a real device or emulator through <a href="https://github.com/mobile-next/mobile-mcp">mobile-mcp</a>.</p>
+<p><strong>Your AI agent says the feature works. Greenlight checks it in the running app.</strong></p>
+<p>Describe a flow to Claude Code, Cursor or another coding agent. The agent tries it in your <a href="getting-started/installation/#supported-platforms">Android or iOS app</a> and saves it as a test you can replay on your machine or in CI.</p>
+<p>Replays need no AI when a test only uses <a href="reference/assertions/#mechanical-vs-agent-judged-assertions">checks Greenlight can decide itself</a>, such as whether some text is on screen. Other checks wait for your agent's verdict.</p>
+<figure>
+  <video autoplay muted loop playsinline controls preload="metadata" poster="assets/demo-poster.webp" width="1000" height="604" src="assets/demo.mp4" aria-label="Claude Code records a watchlist test for a movie app on an iPhone simulator with /glight-generate, sped up 8 times">
+    <p>Your browser cannot play this recording. <a href="assets/demo.gif">Open the GIF version</a> (1.4 MB).</p>
+  </video>
+  <figcaption>Left: the app on an iPhone simulator. First, an agent (Claude Code here; any supported agent works) turns a plain-language request into a scenario. Then <code>glight run</code> replays that scenario with no agent: 16 steps and 9 assertions pass. The video is sped up.</figcaption>
+</figure>
+
 <div class="highlight"><pre><span></span><code>npm<span class="w"> </span>i<span class="w"> </span>-g<span class="w"> </span>glight-cli
 </code></pre></div>
+<p>On Notesnook, a React Native app we do not control, 11 scenarios replayed 5 times each with no agent: 55/55 runs passed on the default engine, 0 flaky (<a href="case-studies/notesnook/">case study</a>).</p>
 <h2 id="why-greenlight">Why Greenlight?<a class="headerlink" href="#why-greenlight" title="Permanent link">&para;</a></h2>
-<p>Testing mobile apps manually is <strong>tedious and error-prone</strong>. Cross-platform testing doubles the pain: iOS, Android, Flutter, React Native, Kotlin Multiplatform—all with different build systems, package managers, and ecosystem conventions.</p>
-<p><strong>Greenlight</strong> changes this. It's a host-agnostic CLI that any AI agent can drive:</p>
 <ul>
 <li><strong>Learns your app</strong>: During setup your agent reads the project and the running app to infer its platform, business domain and critical flows, confirms them with you, and saves them to <code>.glight/config.json</code></li>
 <li><strong>Generates tests</strong>: Creates realistic test scenarios from natural language descriptions</li>
@@ -2529,7 +2537,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 16, 2026 13:37:51 UTC">December 16, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 22, 2026 16:33:27 UTC">December 22, 2026</span>
   </span>
 
     

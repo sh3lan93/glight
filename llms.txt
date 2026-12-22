@@ -9,7 +9,7 @@ Install: `npm i -g glight-cli`. Source: https://github.com/sh3lan93/glight
 
 ## Pages
 
-- [AI mobile test automation, driven by your coding agent](https://sh3lan93.github.io/glight/): AI mobile test automation for any coding agent. The host-agnostic glight CLI generates test scenarios and runs them on real Android and iOS devices.
+- [AI mobile test automation, driven by your coding agent](https://sh3lan93.github.io/glight/): Your coding agent writes mobile UI tests and checks them in the running Android or iOS app. glight replays them in CI, with no AI for mechanical checks.
 - [Claude Code mobile testing: install Greenlight and run a test](https://sh3lan93.github.io/glight/claude-code-mobile-testing/): Claude Code mobile testing with Greenlight: install the CLI, add Agent Skills and MCP, generate a scenario, and replay it on a device with no test code.
 - [How do AI agents test mobile apps? Inside the Greenlight model](https://sh3lan93.github.io/glight/how-ai-agents-test-mobile-apps/): How do AI agents test mobile apps? They inspect the UI through tools, act, and judge only what tools cannot. See the agent, CLI, engine, and device split.
 - [Mobile MCP server: how Greenlight exposes mobile QA to agents](https://sh3lan93.github.io/glight/mobile-mcp/): A mobile MCP server can expose workflows, not raw taps. See how glight mcp serves generate, execute, and setup prompts, and why the device stays behind the CLI.
