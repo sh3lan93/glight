@@ -11,9 +11,12 @@ Describe a flow to Claude Code, Cursor or another coding agent. The agent tries 
 
 Replays need no AI when a test only uses [checks Greenlight can decide itself](reference/assertions.md#mechanical-vs-agent-judged-assertions), such as whether some text is on screen. Other checks wait for your agent's verdict.
 
-![Claude Code records a watchlist test for a movie app on an iPhone simulator with /glight-generate, sped up 8 times](assets/demo.gif)
-
-*Left: the app on an iPhone simulator. First, an agent (Claude Code here; any supported agent works) turns a plain-language request into a scenario. Then `glight run` replays that scenario with no agent: 16 steps and 9 assertions pass. The video is sped up.*
+<figure>
+  <video autoplay muted loop playsinline controls preload="metadata" poster="assets/demo-poster.webp" width="1000" height="604" src="assets/demo.mp4" aria-label="Claude Code records a watchlist test for a movie app on an iPhone simulator with /glight-generate, sped up 8 times">
+    <p>Your browser cannot play this recording. <a href="assets/demo.gif">Open the GIF version</a> (1.4 MB).</p>
+  </video>
+  <figcaption>Left: the app on an iPhone simulator. First, an agent (Claude Code here; any supported agent works) turns a plain-language request into a scenario. Then <code>glight run</code> replays that scenario with no agent: 16 steps and 9 assertions pass. The video is sped up.</figcaption>
+</figure>
 
 ```bash
 npm i -g glight-cli
