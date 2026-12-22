@@ -1,7 +1,7 @@
 'use strict';
 
 // Recovers the label mobilecli drops from Flutter controls on an iOS simulator
-// (#606). For a Flutter debug build mobilecli
+// (#606, upstream mobile-next/mobilecli#643). For a Flutter debug build mobilecli
 // 1.0.25 builds `dump ui` from Flutter semantics, and every FloatingActionButton
 // and every IconButton labelled only by a tooltip arrives as a bare
 // `{type:"Button", rect}`. The raw XCUITest tree (`format: "raw"`) still has the
