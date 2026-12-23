@@ -1,24 +1,24 @@
 <img src="docs/assets/logo.svg" alt="Greenlight logo" width="96" height="96">
 
-# Greenlight
+# Greenlight (`glight`)
 
 **Your AI agent says the feature works. Greenlight checks it in the running app.**
 
-Describe a flow to Claude Code, Cursor or another coding agent. The agent tries it in your Android or iOS app and saves it as a test you can replay on your machine or in CI.
+Describe a flow to Claude Code, Cursor, or another coding agent. The agent runs it in your Android or iOS app and saves a JSON test that replays locally or in CI with no agent and no model calls.
 
-Replays need no AI when a test only uses checks Greenlight can decide itself, such as whether some text is on screen. Other checks wait for your agent's verdict.
+*(Deterministic checks like text, visibility, and element state replay agent-free; only checks that need subjective judgment wait for an agent.)*
 
 [![npm version](https://img.shields.io/npm/v/glight-cli.svg)](https://www.npmjs.com/package/glight-cli)
 [![npm downloads](https://img.shields.io/npm/dm/glight-cli.svg)](https://www.npmjs.com/package/glight-cli)
 [![Test](https://github.com/sh3lan93/glight/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/sh3lan93/glight/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Flutter%20%7C%20RN%20%7C%20KMP%20%7C%20CMP-green.svg)](#)
-[![Host](https://img.shields.io/badge/Host-macOS%20%7C%20Linux-lightgrey.svg)](#)
-[![Node](https://img.shields.io/badge/Node-%E2%89%A522.12-brightgreen.svg)](#)
+[![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Flutter%20%7C%20RN%20%7C%20KMP%20%7C%20CMP-green.svg)](#requirements)
+[![Host](https://img.shields.io/badge/Host-macOS%20%7C%20Linux-lightgrey.svg)](#requirements)
+[![Node](https://img.shields.io/badge/Node-%E2%89%A522.12-brightgreen.svg)](#requirements)
 
 ![Claude Code records a watchlist test for a movie app on an iPhone simulator with /glight-generate, sped up 8 times](docs/assets/demo.gif)
 
-*Left: the app on an iPhone simulator. First, an agent (Claude Code here; any supported agent works) turns a plain-language request into a scenario. Then `glight run` replays that scenario with no agent: 16 steps and 9 assertions pass. The video is sped up.*
+*Left: the app on an iPhone simulator. Claude Code (any supported agent works) turns a plain-language request into a saved JSON scenario that `glight run` can replay locally or in CI with no agent. Sped up.*
 
 ```bash
 npm i -g glight-cli
@@ -28,7 +28,7 @@ On a React Native app we do not control, Notesnook, Greenlight replayed 11 agent
 
 From `npm i -g glight-cli` to the first passing `glight run`, an agent following the Quick Start took a median of 1.6 minutes, with the device booted and the app installed ([benchmark](https://sh3lan93.github.io/glight/case-studies/benchmark/)).
 
-Greenlight is built on [mobile-mcp](https://github.com/mobile-next/mobile-mcp); its command is `glight`. It was called `mobile-automator` (command `mauto`) before 2.0. To move a 1.x project over, see [Upgrade to 2.0](https://sh3lan93.github.io/glight/guides/upgrade-to-2/).
+Built on [mobile-mcp](https://github.com/mobile-next/mobile-mcp). Tried it on your app? [Share how it went in Discussion #609](https://github.com/sh3lan93/glight/discussions/609).
 
 ## What you get
 
@@ -122,7 +122,12 @@ flowchart LR
 
 Scenarios are saved in `.glight/scenarios/` and results in `.glight/results/`.
 
-After upgrading `glight`, run `glight init --agent <agent>` again in each project. `glight doctor` tells you when that is needed, and reports anything a 1.x install left behind: an old workspace folder, old agent files, `.gitignore` lines and environment variables. `glight migrate` moves a 1.x project to the 2.0 names in one step. From 3.2, re-running `glight init` also creates the `.glight/` workspace if it is missing; it is safe to repeat and never rewrites an existing `config.json`.
+<details>
+<summary>Upgrading from an earlier version (1.x–3.x)?</summary>
+
+After upgrading `glight`, run `glight init --agent <agent>` again in each project. `glight doctor` tells you when that is needed and reports anything a 1.x install left behind. `glight migrate` moves a 1.x project to the 2.0 names in one step. From 3.2, re-running `glight init` also creates `.glight/` if it is missing and never rewrites an existing `config.json`.
+
+</details>
 
 ## Run tests in CI
 
@@ -147,12 +152,13 @@ glight suite --html report.html
 - [Example on a real app](showcase-app/README.md#walkthrough): a Compose Multiplatform app whose UI checks are all JSON scenarios
 - [Stability promise](https://sh3lan93.github.io/glight/reference/stability/): what stays compatible within a major version
 - [Upgrade to 2.0](https://sh3lan93.github.io/glight/guides/upgrade-to-2/): from `mobile-automator` 1.x, in three steps
+- [Walkthrough: Record your first mobile test with an AI agent](https://moshalan.dev/posts/record-your-first-mobile-test-with-an-ai-agent/): a real session end to end, including two failures and the agent-free replay
 - [Telemetry](https://sh3lan93.github.io/glight/reference/telemetry/): off by default; `glight telemetry enable` opts in
 - [Troubleshooting](TROUBLESHOOTING.md)
 
 ## Contributing
 
-Contributions are welcome. See the [contributing guide](https://sh3lan93.github.io/glight/contributing/) and [open issues](https://github.com/sh3lan93/glight/issues).
+Tried Greenlight on your own app? Share what worked or broke in [Discussion #609](https://github.com/sh3lan93/glight/discussions/609). For code or docs PRs, see the [contributing guide](https://sh3lan93.github.io/glight/contributing/) and [open issues](https://github.com/sh3lan93/glight/issues).
 
 ## License
 
