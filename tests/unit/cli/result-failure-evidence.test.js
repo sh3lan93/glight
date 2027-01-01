@@ -583,6 +583,41 @@ describe('S42: a glight run that stopped incomplete meets the agent\'s evidence'
     expect(validateResult(result)).toBe(true);
   });
 
+  // The agent's path has no device lookup: the platform is read through the
+  // bridge, bounded, only when a new report is not the app's by its process.
+  test('an iOS report named by its program reads found from its own text; the platform is read for it', async () => {
+    const IPS = fs.readFileSync(path.join(__dirname, '..', '..', 'fixtures', 'device', 'ios-crash-report.ips'), 'utf8');
+    const file = writeScenario(PICK());
+    await runUntilIncomplete(file, { startList: [report('r1', APP)] });
+    const bridge = makeFakeBridge({
+      platform: 'ios', screenSize: SCREEN,
+      methods: { listCrashes: () => [report('r1', APP), report('r2', 'Runner')], getCrash: () => IPS },
+    });
+    const d = deps({ bridge });
+    await addStep(d, { stepId: 'pick_color', status: 'fail', evidence: true, scenario: file });
+    finalize(d, file);
+    const result = readResult();
+    expect(result.failure_evidence.crash).toBe('found');
+    expect(result.crashes.map((c) => c.crash_id)).toEqual(['r2']);
+    expect(bridge.of('getPlatform')).toHaveLength(1);
+    expect(bridge.of('getCrash').map((c) => c.args)).toEqual([['r2']]);
+  });
+
+  test('on Android the same report reads unknown and no text is read; a report named by the app ID needs no platform', async () => {
+    const file = writeScenario(PICK());
+    await runUntilIncomplete(file, { startList: [report('r1', APP)] });
+    const android = makeFakeBridge({ platform: 'android', methods: { listCrashes: () => [report('r1', APP), report('r2', 'Runner')], getCrash: () => 'x' } });
+    await addStep(deps({ bridge: android }), { stepId: 'pick_color', status: 'fail', evidence: true, scenario: file });
+    expect(readResult().failure_evidence.crash).toBe('unknown');
+    expect(android.of('getPlatform')).toHaveLength(1);
+    expect(android.of('getCrash')).toHaveLength(0);
+
+    const byProcess = makeFakeBridge({ methods: { listCrashes: () => [report('r1', APP), report('r3', APP)] } });
+    await addStep(deps({ bridge: byProcess }), { stepId: 'pick_color', status: 'fail', evidence: true, scenario: file });
+    expect(readResult().failure_evidence.crash).toBe('found');
+    expect(byProcess.of('getPlatform')).toHaveLength(0);
+  });
+
   test('a start read that failed: crash unknown', async () => {
     const file = writeScenario(PICK());
     const held = await runUntilIncomplete(file, { startList: () => { throw new Error('crash list unavailable'); } });
