@@ -126,7 +126,8 @@ const RULES = {
   '### 6. Write only after approval': [
     ['write only after approval', /Write the scenario only after the user approves this edit/],
     ['validate and report sha256', /run `glight validate <scenario>` and report its result and its `sha256`/],
-    ['declined: unchanged, only the copy written', /If the user declines, the scenario is unchanged: only the temporary copy was written/],
+    ['declined: unchanged, only the copy written, the subscenario restored and the baselines deleted',
+      /If the user declines, the scenario is unchanged: only the temporary copy was written, and you restore a shared subscenario written in place and delete the `_repair` baseline folder this repair made/],
     ['an approval covers the edit shown', /approval covers the edit you showed, not a later loop back to step 3/],
   ],
   '## A shared subscenario': [
@@ -135,7 +136,8 @@ const RULES = {
       /every scenario that reaches it, directly or through another subscenario: run `glight validate --expanded <scenario>`[^\n]*`run_scenario` step at any depth/],
     ['copy the original and note its sha256 first',
       /Before you edit it, copy the original subscenario file to the temporary folder, and note the `sha256` that `glight validate <subscenario file>` reports/],
-    ['ask before editing in place, naming every scenario', /Ask the user before you edit the subscenario in place, and name every scenario that reaches it/],
+    ['show the exact edit and ask before writing it in place for the test run',
+      /Show the user the exact subscenario edit, name every scenario that reaches it, and ask before you write it in place for the test run/],
     ['test through a _repair copy of the failed scenario', /Test the edit by running a `_repair` copy of the failed scenario by its path[^\n]*reads the edited subscenario/],
     ['compare the two subscenario files', /`glight scenario compare <original> <edited>` on the two subscenario files/],
     ['restore unless the exact edit is approved, on every way out',
@@ -151,6 +153,28 @@ describe('the repair guide states each rule in its section (#621)', () => {
       expect(lineMatching(body, pattern)).not.toBeNull();
     });
   }
+});
+
+// Round 2: a shared subscenario is the one file written before approval, for
+// its test run only. The rule, the invariant, the subscenario section and
+// step 6 say it in the same words, so none of them can drift from the others.
+describe('the test-only write of a shared subscenario is stated the same way everywhere (#621)', () => {
+  const CLAUSE = 'that yes covers only the test run; the edit stays only when the user approves it after seeing the test run, and otherwise you restore the original.';
+  const invariants = fs.readFileSync(path.resolve(__dirname, '../../src/guide/content/repair.invariants.md'), 'utf8');
+  test.each([
+    ['the rule', sectionOf('## Rules')],
+    ['the invariant', invariants],
+    ['the subscenario section', sectionOf('## A shared subscenario')],
+    ['step 6', sectionOf('### 6. Write only after approval')],
+  ])('%s', (_name, text) => {
+    expect(text).toContain(CLAUSE);
+  });
+
+  test('the rule and the invariant are the same line', () => {
+    const rule = lineMatching(sectionOf('## Rules'), /^- Never write a scenario or subscenario file/);
+    expect(rule).toContain('The one exception is a shared subscenario, written in place for its test run once the user says yes to that exact edit');
+    expect(invariants.split('\n')).toContain(rule);
+  });
 });
 
 describe('the repair guide has one path per cause (#621)', () => {
