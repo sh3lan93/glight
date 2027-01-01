@@ -457,6 +457,24 @@ describe('scroll_to_element', () => {
     const err = await scrollToElement({ ...step, value: 'diagonal' }, ctxFor(b)).catch((e) => e);
     expect(err.fatal).toBe(true);
   });
+
+  // S28 (#619): only the reach stops on an unchanged list and uses the strict
+  // match; scroll_to_element makes the same calls and gives the same message
+  // with run.auto_reach on, on its last attempt, as with it off.
+  test.each([
+    ['found after a partial match turns up', [[el('a')], [el('b')], [el('Footer links')]]],
+    ['a list that never changes, to the max', [[el('a')]]],
+  ])('S28: the same calls and message with run.auto_reach on and off: %s', async (_name, elements) => {
+    const runOnce = async (run) => {
+      const b = makeFakeBridge({ elements });
+      const ctx = ctxFor(b, { settings: runSettings({ run }), finalAttempt: true });
+      const err = await scrollToElement(step, ctx).then(() => null, (e) => e);
+      return { calls: b.calls, message: err && err.message };
+    };
+    const off = await runOnce({ auto_reach: false });
+    const on = await runOnce({ auto_reach: true });
+    expect(on).toEqual(off);
+  });
 });
 
 describe('wait_for_element_gone', () => {

@@ -197,6 +197,8 @@ An adjustment is something a run needed to pass that its scenario did not say. T
 | `message` | string | Yes | What happened, in words |
 | `by` | string | Yes | Who recorded it: `"glight"` when glight decided it (the runner, the result store or `glight assert`), `"agent"` when only the agent saw it. It follows from the path and the kind; no option sets it |
 | `attempts` | integer | No | For `retried`: the attempt the step passed on (2 or more) |
+| `swipes` | integer | No | For `reached`: how many swipes `glight run` made before the target was fully on screen (0 or more) |
+| `waited_ms` | integer | No | For `reached`: how many milliseconds `glight run` waited for the target before it scrolled or found it (0 or more) |
 
 **Kinds.** `glight run` can record every kind. An agent that drives the steps itself records them through `glight result` as the last column says:
 
@@ -205,6 +207,7 @@ An adjustment is something a run needed to pass that its scenario did not say. T
 | `retried` | A step passed only after more than one attempt | Derived from `result add-step --attempts <n>` on a passing step (`by: "glight"`) |
 | `failure_skipped` | A step failed and `optional` or `on_failure: skip` let it go | Derived from `result add-step --status skipped --error-message <text>` (`by: "glight"`); a skip with no error message is a condition skip and records none |
 | `first_of_many` | Several on-screen elements matched a target and the first was used | `result add-step --adjustment first_of_many:<message>` (`by: "agent"`) |
+| `reached` | With `run.auto_reach` on, a target that was not on screen was waited for or scrolled to | Not recorded: `glight tap`, `long-press` and `double-tap` take coordinates and never scroll |
 | `app_refocused` | Another app was in front at a launch and the app was brought back | Not recorded: `glight launch` never checks which app is in front |
 | `loading_unchecked` | A wait ran with no loading indicators configured to check | Not recorded: the agent judges the screen itself |
 | `screen_unsettled` | A `screenshot_match` compared a screen that never settled | `glight assert screenshot_match` decides it and prints it in its `Record it:` command, `result add-assertion --adjustment screen_unsettled:<message>` (`by: "glight"`) |

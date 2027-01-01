@@ -44,6 +44,11 @@
 // `target_pattern`. `waitAction: true` marks the actions the schema's
 // `wait_config` configures. targetActions()/waitActions() derive both sets.
 //
+// `reaches: true` (#619) marks the actions whose target `glight run` waits
+// for and scrolls to when `run.auto_reach` is on: the ones that act on, or
+// wait for, one element. reachActions() derives the set; the reach's gate
+// (src/run/reach.js) and its tests read it, never a list of their own.
+//
 // `stepFlags` records a scenario step field that changes how the verb runs:
 // `{ field, value, flag }` means "when step[field] === value, pass flag". This
 // is the one place the mapping lives; the E2E harness derives the flags via
@@ -61,17 +66,17 @@ const { ownValue } = require('../util/own-key');
 const ACTION_CATALOG = {
   // --- direct verbs (engine-backed) --------------------------------------
   tap: {
-    requiresTarget: true,
+    requiresTarget: true, reaches: true,
     resolution: 'verb', verb: 'tap', bridge: 'tap',
     primitive: 'mobile_click_on_screen_at_coordinates', args: ['x', 'y'],
   },
   long_press: {
-    requiresTarget: true,
+    requiresTarget: true, reaches: true,
     resolution: 'verb', verb: 'long-press', bridge: 'longPress',
     primitive: 'mobile_long_press_on_screen_at_coordinates', args: ['x', 'y', 'duration?'],
   },
   double_tap: {
-    requiresTarget: true,
+    requiresTarget: true, reaches: true,
     resolution: 'verb', verb: 'double-tap', bridge: 'doubleTap',
     primitive: 'mobile_double_tap_on_screen', args: ['x', 'y'],
   },
@@ -125,10 +130,10 @@ const ACTION_CATALOG = {
 
   // --- composed (agent builds from existing verbs; no dedicated verb) -----
   scroll_to_element: { requiresTarget: true, resolution: 'composed' },
-  wait_for_element: { requiresTarget: true, waitAction: true, resolution: 'composed' },
+  wait_for_element: { requiresTarget: true, waitAction: true, reaches: true, resolution: 'composed' },
   wait_for_element_gone: { requiresTarget: true, waitAction: true, resolution: 'composed' },
   wait_for_loading_complete: { requiresTarget: false, waitAction: true, resolution: 'composed' },
-  capture_value: { requiresTarget: true, resolution: 'composed' },
+  capture_value: { requiresTarget: true, reaches: true, resolution: 'composed' },
   // A call to a subscenario (#446, schema 2.2), expanded at load time into
   // the call step's sub_steps: `glight run` composes it in-process by running
   // them (src/run/actions/call.js, #447); the agent runs them with the
@@ -150,6 +155,12 @@ function targetActions() {
 // Steps the schema's `wait_config` configures.
 function waitActions() {
   return Object.keys(ACTION_CATALOG).filter((a) => ACTION_CATALOG[a].waitAction === true);
+}
+
+// Steps whose target glight run reaches when run.auto_reach is on (#619). A
+// new Set on each call, so no caller can change what the catalog says.
+function reachActions() {
+  return new Set(Object.keys(ACTION_CATALOG).filter((a) => ACTION_CATALOG[a].reaches === true));
 }
 
 const RESOLUTIONS = ['verb', 'semantic', 'composed', 'unsupported'];
@@ -216,5 +227,5 @@ function implicitStepFlags(action, step) {
 module.exports = {
   ACTION_CATALOG, RESOLUTIONS, actionsByResolution, primitivesOf, valueArgsByTool, VALUE_ARGS, valueArgsOf, carriesValue,
   stepFlagsFor, implicitStepFlags,
-  targetActions, waitActions,
+  targetActions, waitActions, reachActions,
 };

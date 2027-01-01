@@ -870,3 +870,92 @@ describe('adjustments in a call (#617)', () => {
     expect(kinds(result)).toEqual([['sign_in.tap_email', 'retried'], ['sign_in.tap_maybe', 'failure_skipped']]);
   });
 });
+
+// run.auto_reach in a call (#619): the reach of an inner step is recorded on
+// the inner step's id, a retried call keeps only its deciding attempt's entry
+// (S7), and a call the scenario lets fail never reaches (S20 c, d). The fake
+// bridge's screen is 1280x2856.
+describe('run.auto_reach in a call (#619)', () => {
+  const ON_SCREEN = [40, 1500, 1240, 1600];
+  const below = (dy = 0) => [40, 3000 - dy, 1240, 3100 - dy];
+  const pay = (bounds) => el('Pay', { bounds, center: [Math.floor((bounds[0] + bounds[2]) / 2), Math.floor((bounds[1] + bounds[3]) / 2)] });
+  const PAY_STEPS = [step('tap_pay', 'tap', { target: 'Pay' }), LOGIN_STEPS[1]];
+
+  beforeEach(() => {
+    const config = JSON.parse(fs.readFileSync(CONFIG_FIXTURE, 'utf8'));
+    fs.writeFileSync(path.join(root, '.glight', 'config.json'), JSON.stringify({
+      ...config, run: { auto_reach: true, poll_ms: 100, reach_wait_ms: 0 },
+    }));
+  });
+
+  // The screen as a function of the swipes and taps made so far.
+  function scripted(where) {
+    const made = { swipe: 0, tap: 0 };
+    const methods = {
+      swipe: () => { made.swipe += 1; },
+      tap: () => { made.tap += 1; },
+    };
+    const elements = () => [el('Submit'), el('Home'), pay(where(made))];
+    return { methods, elements, made };
+  }
+
+  test('S7: the reached entry is on the inner step\'s id', async () => {
+    const { methods, elements } = scripted(({ swipe }) => (swipe >= 1 ? ON_SCREEN : below()));
+    const { r, result, bridge } = await run(load(scenario([call()]), subscenario(PAY_STEPS, [])), { methods, elements });
+    expect(r.exitKind).toBe('ok');
+    expect(bridge.of('swipe')).toHaveLength(1);
+    expect(result.adjustments).toEqual([{
+      step_id: 'sign_in.tap_pay', assertion_id: null, kind: 'reached', by: 'glight', swipes: 1, waited_ms: 0,
+      message: 'reached "Pay" after 1 swipe up (run.auto_reach)',
+    }]);
+  });
+
+  test('S7: a retried call keeps only the deciding attempt\'s reached entry', async () => {
+    // Attempt 1 reaches Pay in 1 swipe, then the Submit tap fails. Attempt 2
+    // finds Pay below again and reaches it in 2 swipes.
+    const where = ({ swipe, tap }) => {
+      if (tap < 2) return swipe >= 1 ? ON_SCREEN : below();
+      return swipe >= 3 ? ON_SCREEN : below(swipe * 10);
+    };
+    const s = scripted(where);
+    const tapImpl = s.methods.tap;
+    s.methods.tap = (args, n) => {
+      tapImpl(args, n);
+      if (n === 2) throw new Error('flaky tap');
+    };
+    const { r, result } = await run(
+      load(scenario([call({ retry_policy: { max_attempts: 2, backoff_ms: 0 } })]), subscenario(PAY_STEPS, [])),
+      { methods: s.methods, elements: s.elements }
+    );
+    expect(r.exitKind).toBe('ok');
+    expect(result.adjustments.map((a) => [a.step_id, a.kind, a.swipes])).toEqual([
+      ['sign_in.tap_pay', 'reached', 2], ['sign_in', 'retried', undefined],
+    ]);
+  });
+
+  test('S20(c): an optional call\'s inner step never reaches', async () => {
+    const { methods, elements } = scripted(() => below());
+    const { r, result, bridge } = await run(
+      load(scenario([call({ optional: true }), step('after', 'tap', { target: 'Home' })]), subscenario(PAY_STEPS, [])),
+      { methods, elements }
+    );
+    expect(r.exitKind).toBe('ok');
+    expect(bridge.of('swipe')).toEqual([]);
+    expect(result.adjustments.map((a) => [a.step_id, a.kind])).toEqual([['sign_in', 'failure_skipped']]);
+  });
+
+  test('S20(d): nor does one a call deeper, under an on_failure: skip call', async () => {
+    const OUTER = {
+      $schema_version: '2.2', subscenario_id: 'outer', steps: [step('inner_call', 'run_scenario', { subscenario: 'login' })], assertions: [],
+    };
+    fs.writeFileSync(path.join(root, '.glight', 'subscenarios', 'outer.json'), JSON.stringify(OUTER));
+    const { methods, elements } = scripted(() => below());
+    const { r, result, bridge } = await run(
+      load(scenario([step('wrap', 'run_scenario', { subscenario: 'outer', on_failure: 'skip' })]), subscenario(PAY_STEPS, [])),
+      { methods, elements }
+    );
+    expect(r.exitKind).toBe('ok');
+    expect(bridge.of('swipe')).toEqual([]);
+    expect(result.adjustments.map((a) => [a.step_id, a.kind])).toEqual([['wrap', 'failure_skipped']]);
+  });
+});

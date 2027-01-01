@@ -18,9 +18,9 @@ const {
 } = require('../../../src/result/adjustment-kinds');
 
 describe('the kinds table', () => {
-  test('is the seven kinds, in the order data.adjustments lays out', () => {
+  test('is the eight kinds, in the order data.adjustments lays out', () => {
     expect(ADJUSTMENT_KINDS.map((row) => row.kind)).toEqual([
-      'retried', 'failure_skipped', 'first_of_many', 'app_refocused', 'loading_unchecked',
+      'retried', 'failure_skipped', 'first_of_many', 'reached', 'app_refocused', 'loading_unchecked',
       'screen_unsettled', 'baseline_recorded',
     ]);
   });
@@ -37,6 +37,7 @@ describe('the kinds table', () => {
       retried: ['derived', 'glight'],
       failure_skipped: ['derived', 'glight'],
       first_of_many: ['step', 'agent'],
+      reached: ['none', null],
       app_refocused: ['none', null],
       loading_unchecked: ['none', null],
       screen_unsettled: ['assertion', 'glight'],
@@ -68,7 +69,7 @@ describe('the kinds table', () => {
 
 describe('adjustmentCounts', () => {
   const zeros = {
-    total: 0, retried: 0, failure_skipped: 0, first_of_many: 0, app_refocused: 0, loading_unchecked: 0,
+    total: 0, retried: 0, failure_skipped: 0, first_of_many: 0, reached: 0, app_refocused: 0, loading_unchecked: 0,
     screen_unsettled: 0, baseline_recorded: 0,
   };
 
@@ -90,7 +91,7 @@ describe('adjustmentCounts', () => {
   });
 
   test('an entry of no known kind counts in total only', () => {
-    expect(adjustmentCounts([{ kind: 'reached' }, null])).toEqual({ ...zeros, total: 1 });
+    expect(adjustmentCounts([{ kind: 'bogus' }, null])).toEqual({ ...zeros, total: 1 });
   });
 });
 

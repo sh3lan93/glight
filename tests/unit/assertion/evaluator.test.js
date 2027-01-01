@@ -10,6 +10,7 @@ const {
   evaluate,
   onScreenMatches,
   offScreenNote,
+  fullyOnScreen,
 } = require('../../../src/assertion/evaluator');
 const { normalize, parseElements } = require('../../../src/device/element-model');
 
@@ -595,5 +596,30 @@ describe('onScreenMatches', () => {
 describe('offScreenNote', () => {
   test.each([[0, ''], [1, ' (1 off-screen match ignored)'], [3, ' (3 off-screen matches ignored)']])('%s -> %j', (n, note) => {
     expect(offScreenNote(n)).toBe(note);
+  });
+});
+
+// #619: the one "whole element inside the screen" rule, shared by
+// element_fully_visible and glight run's reach.
+describe('fullyOnScreen', () => {
+  const size = { width: 400, height: 800 };
+  const boxed = (bounds) => ({ text: 'x', bounds });
+
+  test.each([
+    [[0, 0, 400, 800], true],
+    [[10, 700, 390, 800], true],
+    [[-1, 10, 100, 60], false],
+    [[10, -1, 100, 60], false],
+    [[10, 760, 100, 801], false],
+    [[300, 10, 401, 60], false],
+    [[10, 900, 100, 960], false],
+  ])('bounds %j -> %p', (bounds, expected) => {
+    expect(fullyOnScreen(boxed(bounds), size)).toBe(expected);
+  });
+
+  test('an element without finite bounds is not fully on screen: nothing proves it inside', () => {
+    expect(fullyOnScreen({ text: 'x' }, size)).toBe(false);
+    expect(fullyOnScreen(boxed([0, 0, NaN, 10]), size)).toBe(false);
+    expect(fullyOnScreen(boxed([0, 0, 10]), size)).toBe(false);
   });
 });

@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.5.0-rc.4]
+
+### ✨ Added
+
+- **`glight run` can reach an element that is off screen**
+  ([#619](https://github.com/sh3lan93/glight/issues/619), part of
+  [#615](https://github.com/sh3lan93/glight/issues/615)). With the new config
+  key `run.auto_reach` set to `true`, a `tap`, `long_press`, `double_tap`,
+  `capture_value` or `wait_for_element` step whose target is not on screen
+  waits for it, then scrolls up or down to it; a target listed above or below
+  the screen is scrolled to at once. The new key `run.reach_wait_ms` (default
+  5000) sets the wait; a step's `wait_config.timeout_ms` wins, `0` scrolls at
+  once and `--timeout-ms` caps it. The run acts only on an element whose whole
+  text or label is the target (ignoring case and surrounding spaces), the only
+  one of its name, fully on screen and no longer moving; anything else fails
+  the step with a message that says what was tried and why it stopped. It
+  never applies to assertions, conditions, or steps and calls the scenario
+  lets fail, and it runs only on a step's last retry attempt. Each use is
+  recorded as a `reached` adjustment with `swipes` and `waited_ms`. A failed
+  run whose step target was listed off screen, with the setting off, has a
+  hint naming `glight config set run.auto_reach true`. With the setting off,
+  which is the default, a run behaves as before.
+
 ## [3.5.0-rc.3]
 
 ### ✨ Added

@@ -70,6 +70,17 @@
           "default": 10,
           "description": "Most swipes a scroll_to_element step makes before it fails."
         },
+        "auto_reach": {
+          "type": "boolean",
+          "default": false,
+          "description": "Off by default. When true, glight run waits for and scrolls up or down to the target of a tap, long_press, double_tap, capture_value or wait_for_element step that is not on screen. After a wait or a scroll it acts only on an element whose whole text or label equals the target (trimmed, ignoring case), that is the only such element and fully on screen, and that has stopped moving; each use is recorded as a `reached` adjustment."
+        },
+        "reach_wait_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 5000,
+          "description": "Milliseconds glight run waits for the target of a tap, long_press, double_tap or capture_value step to appear before it scrolls, when run.auto_reach is on. A step's own wait_config.timeout_ms wins over it, 0 scrolls at once, and --timeout-ms caps it. No effect while run.auto_reach is off."
+        },
         "loading_indicator_labels": {
           "$ref": "#/definitions/stringList",
           "description": "On-screen labels (text or accessibility label, matched like a target) that mean something is still loading; wait_for_loading_complete waits for all of them to be gone. Empty by default, in which case the step cannot know what to look for and says so."

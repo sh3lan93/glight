@@ -212,7 +212,12 @@ async function runNode(step, perform, ctx, afterStep) {
     const buffer = attemptRecorder(ctx);
     // Bound here, before the walk: a `with` that cannot be bound is the
     // action's failure (it throws to the action), not an escaped error.
-    const scoped = childScope(step, buffer.ctx);
+    // A call the scenario lets fail (optional, on_failure: skip) treats a
+    // missing element as a missed chance, so its inner steps never reach an
+    // off-screen target (#619). childScope spreads the ctx, so the mark
+    // holds down every nested call.
+    const lets = step.optional === true || step.on_failure === 'skip';
+    const scoped = childScope(step, lets ? { ...buffer.ctx, reachBlocked: true } : buffer.ctx);
     let result;
     try {
       result = await runChildren(children, scoped, afterStep);
