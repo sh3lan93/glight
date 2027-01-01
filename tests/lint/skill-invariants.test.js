@@ -6,7 +6,12 @@ const path = require('path');
 const { guideSource } = require('../helpers/guide-sources');
 
 const CONTENT_DIR = path.resolve(__dirname, '../../src/guide/content');
-const TOPICS = ['generate', 'execute', 'setup'];
+const TOPICS = ['generate', 'execute', 'setup', 'repair'];
+
+// Spelled out, so a new topic fails here until this guard covers it.
+it('covers every guide topic', () => {
+  expect(TOPICS).toEqual(Object.keys(require('../../src/guide/emitter').TOPICS));
+});
 
 // Anchor phrases that MUST appear verbatim in both the invariants snippet and
 // the matching guide content (drift guard): if the discipline is removed from
@@ -15,6 +20,7 @@ const ANCHORS = {
   generate: 'do NOT plan or suggest steps',
   execute: 'exactly as written',
   setup: 'Inspect real project files',
+  repair: 'weaken a check to make it pass',
 };
 
 // OS names forbidden in invariants so one snippet is safe for agnostic installs.

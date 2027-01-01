@@ -1638,7 +1638,7 @@ async function handleTelemetryFlush({ projectRoot, env = process.env, flusher })
 function handleGuide({ projectRoot, emitter = guideEmitter, inspect = inspectHosts }, topic) {
   if (!ownValue(emitter.TOPICS, topic)) {
     return {
-      envelope: fail('invalid_input', `unknown guide topic "${topic}"`, 'Topics: generate, execute, setup.'),
+      envelope: fail('invalid_input', `unknown guide topic "${topic}"`, `Topics: ${Object.keys(emitter.TOPICS).join(', ')}.`),
       exitKind: 'invalid_input',
     };
   }
@@ -3254,7 +3254,7 @@ function buildProgram(deps = {}) {
 
   program
     .command('guide <topic>')
-    .description('Print the RAW workflow guide for a topic (generate|execute|setup)')
+    .description(`Print the RAW workflow guide for a topic (${Object.keys(guideEmitter.TOPICS).join('|')})`)
     .action(withEnvelope((topic) => emitMaybeRaw(handleGuide({ projectRoot }, topic))));
 
   program

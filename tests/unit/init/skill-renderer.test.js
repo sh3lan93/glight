@@ -4,10 +4,10 @@ const { renderSkill, SKILL_TOPICS } = require('../../../src/init/skill-renderer'
 
 describe('renderSkill', () => {
   it('exposes the three topics', () => {
-    expect(SKILL_TOPICS.sort()).toEqual(['execute', 'generate', 'setup']);
+    expect([...SKILL_TOPICS].sort()).toEqual(['execute', 'generate', 'repair', 'setup']);
   });
 
-  for (const topic of ['generate', 'execute', 'setup']) {
+  for (const topic of ['generate', 'execute', 'setup', 'repair']) {
     const { dirName, content } = renderSkill(topic);
 
     it(`${topic}: dirName matches the skill name`, () => {

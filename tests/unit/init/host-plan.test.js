@@ -52,9 +52,11 @@ describe('HOSTS / planHost', () => {
       path.join('.claude', 'commands', 'glight-generate.md'),
       path.join('.claude', 'commands', 'glight-execute.md'),
       path.join('.claude', 'commands', 'glight-setup.md'),
+      path.join('.claude', 'commands', 'glight-repair.md'),
       path.join('.claude', 'skills', 'glight-generate', 'SKILL.md'),
       path.join('.claude', 'skills', 'glight-execute', 'SKILL.md'),
       path.join('.claude', 'skills', 'glight-setup', 'SKILL.md'),
+      path.join('.claude', 'skills', 'glight-repair', 'SKILL.md'),
     ]);
     expect(plan.mcp).toBe('.mcp.json');
   });
@@ -62,7 +64,7 @@ describe('HOSTS / planHost', () => {
   test('cursor plans its rule then skills, and merges .cursor/mcp.json', () => {
     const plan = planHost('cursor');
     expect(plan.files[0].rel).toBe(path.join('.cursor', 'rules', 'glight.mdc'));
-    expect(plan.files).toHaveLength(4);
+    expect(plan.files).toHaveLength(5);
     expect(plan.mcp).toBe(path.join('.cursor', 'mcp.json'));
   });
 
@@ -72,7 +74,7 @@ describe('HOSTS / planHost', () => {
   // bootstrap verb map, which is CLI output, derived from EXIT in the emitter.)
   test('every execute pointer line says the guide starts with `glight run`, with no flags or exit codes', () => {
     const surfaces = [
-      planHost('cursor').files[0].content.split('\n').find((l) => l.includes('(generate|execute|setup)')),
+      planHost('cursor').files[0].content.split('\n').find((l) => l.includes('(generate|execute|setup|repair)')),
       ...HOSTS.flatMap((agent) => planHost(agent).files)
         .filter((f) => f.rel.includes('glight-execute'))
         .map((f) => f.content.split('\n').find((l) => l.includes('glight run'))),
@@ -90,7 +92,7 @@ describe('HOSTS / planHost', () => {
 
   test.each(['gemini', 'copilot', 'agents'])('%s plans skills only, no mcp', (agent) => {
     const plan = planHost(agent);
-    expect(plan.files).toHaveLength(3);
+    expect(plan.files).toHaveLength(4);
     expect(plan.mcp).toBeNull();
   });
 
@@ -139,7 +141,9 @@ describe('inspectHosts', () => {
     expect(claude.installed).toBe(true);
     expect(claude.stale).toBe(true);
     for (const f of claude.files) {
-      const expected = f.path.includes(`${path.sep}skills${path.sep}`) ? 'missing' : 'outdated';
+      // pre-0.21 wrote no skill, and no repair command.
+      const absent = f.path.includes(`${path.sep}skills${path.sep}`) || f.path.endsWith('glight-repair.md');
+      const expected = absent ? 'missing' : 'outdated';
       expect(f.status).toBe(expected);
     }
     expect(claude.mcp).toEqual({ path: path.join(root, '.mcp.json'), status: 'current' });
@@ -290,12 +294,15 @@ describe('previous host files (#488)', () => {
     });
   });
 
-  test('mirrors the current plan path for path, under the 1.x name', () => {
+  // 1.x wrote no repair file, so the current plan's repair files have no twin.
+  test('mirrors the current plan path for path, under the 1.x name, without the topics added since', () => {
     for (const agent of HOSTS) {
       const current = planHost(agent);
       const previous = previousHostPlan(agent);
       expect(previous.files).toEqual(
-        current.files.map(({ rel }) => rel.replace(/glight/g, 'mobile-automator'))
+        current.files
+          .filter(({ rel }) => !rel.includes('glight-repair'))
+          .map(({ rel }) => rel.replace(/glight/g, 'mobile-automator'))
       );
       expect(previous.mcp).toBe(current.mcp);
     }

@@ -8,15 +8,17 @@
 const fs = require('fs');
 const path = require('path');
 
+const guideEmitter = require('../guide/emitter');
 const { SKILL_META } = require('./skill-meta');
 
-const SKILL_TOPICS = ['generate', 'execute', 'setup'];
+const SKILL_TOPICS = Object.keys(guideEmitter.TOPICS);
 const CONTENT_DIR = path.resolve(__dirname, '../guide/content');
 
 const TITLES = {
   generate: 'Generate',
   execute: 'Execute',
   setup: 'Setup',
+  repair: 'Repair',
 };
 
 // The non-negotiable directives for a topic, verbatim from disk. Exported so
@@ -57,4 +59,4 @@ function renderSkill(topic) {
   return { dirName: meta.name, content };
 }
 
-module.exports = { renderSkill, readInvariants, SKILL_TOPICS };
+module.exports = { renderSkill, readInvariants, SKILL_TOPICS, TITLES };
