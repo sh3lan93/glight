@@ -3,6 +3,7 @@
 const { ALLOW_LABELS, DENY_LABELS, findByLabels } = require('../../dialog/permission-labels');
 const { poll } = require('../../util/poll');
 const { realClock } = require('../../util/clock');
+const { tapPoint } = require('../tap-point');
 
 // Raised when a semantic action cannot be performed on the current screen/
 // platform. `.kind`/`.hint` let the CLI map it onto the `device` envelope.
@@ -74,7 +75,17 @@ class SemanticResolver {
         'Ensure the relevant system dialog/control is visible before this step.'
       );
     }
-    await this.bridge.tap({ x: el.element.center[0], y: el.element.center[1] });
+    // A button clipped by the screen edge is tapped inside its visible part
+    // (#616). When the size cannot be read, the button's own centre is
+    // tapped, as before: a side read must not fail the press.
+    let size = null;
+    try {
+      size = await this.bridge.getScreenSize();
+    } catch {
+      size = null;
+    }
+    const [x, y] = tapPoint(el.element, size);
+    await this.bridge.tap({ x, y });
     return { mechanism: `tap:${el.label}`, verified: false };
   }
 
