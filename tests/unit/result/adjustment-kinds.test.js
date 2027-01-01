@@ -11,6 +11,7 @@ const {
   acceptedKinds,
   adjustmentCounts,
   adjustmentsSentence,
+  adjustmentsLabel,
   adjustmentParts,
   adjustmentLine,
   stepAdjustments,
@@ -90,6 +91,14 @@ describe('adjustmentCounts', () => {
 
   test('an entry of no known kind counts in total only', () => {
     expect(adjustmentCounts([{ kind: 'reached' }, null])).toEqual({ ...zeros, total: 1 });
+  });
+});
+
+// The count in words every summary shows (--human, the suite rows, the HTML
+// badge): singular for one, empty for none.
+describe('adjustmentsLabel', () => {
+  test.each([[0, ''], [null, ''], [undefined, ''], [1, '1 adjustment'], [2, '2 adjustments'], [-1, '']])('%j reads %j', (n, text) => {
+    expect(adjustmentsLabel(n)).toBe(text);
   });
 });
 

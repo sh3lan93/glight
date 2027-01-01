@@ -12,9 +12,9 @@ const { REPORTS } = require('../../../src/result/reports');
 
 const entry = (over = {}) => ({
   scenario_id: 's', file: 's.json', run_id: 'run_20261205_100000', status: 'passed',
-  result_path: '.glight/results/run_20261205_100000.json', error_kind: null, ...over,
+  result_path: '.glight/results/run_20261205_100000.json', error_kind: null, adjustments: 0, ...over,
 });
-const notRun = (id) => entry({ scenario_id: id, run_id: null, status: 'not_run', result_path: null });
+const notRun = (id) => entry({ scenario_id: id, run_id: null, status: 'not_run', result_path: null, adjustments: null });
 
 test('SUITE_DATA_KEYS is frozen to exactly these keys, in this order', () => {
   expect(SUITE_DATA_KEYS).toEqual(['status', 'duration_seconds', 'totals', 'scenarios', 'junit_path', 'html_path']);
@@ -38,20 +38,20 @@ test('suiteData lays out the keys, the totals and each scenario\'s keys in their
   expect(data).toEqual({
     status: 'failed',
     duration_seconds: 4.5,
-    totals: { scenarios: 5, passed: 1, failed: 1, incomplete: 1, no_verdict: 1, not_run: 1 },
+    totals: { scenarios: 5, passed: 1, passed_with_adjustments: 0, failed: 1, incomplete: 1, no_verdict: 1, not_run: 1 },
     scenarios,
     junit_path: '/r.xml',
     html_path: null,
   });
-  expect(Object.keys(data.totals)).toEqual(['scenarios', 'passed', 'failed', 'incomplete', 'no_verdict', 'not_run']);
+  expect(Object.keys(data.totals)).toEqual(['scenarios', 'passed', 'passed_with_adjustments', 'failed', 'incomplete', 'no_verdict', 'not_run']);
   for (const s of data.scenarios) {
-    expect(Object.keys(s)).toEqual(['scenario_id', 'file', 'run_id', 'status', 'result_path', 'error_kind']);
+    expect(Object.keys(s)).toEqual(['scenario_id', 'file', 'run_id', 'status', 'result_path', 'error_kind', 'adjustments']);
   }
 });
 
 test('suiteData keeps only the frozen keys of each scenario entry', () => {
   const data = suiteData([{ ...entry(), extra: 1 }], { durationSeconds: 1 });
-  expect(Object.keys(data.scenarios[0])).toEqual(['scenario_id', 'file', 'run_id', 'status', 'result_path', 'error_kind']);
+  expect(Object.keys(data.scenarios[0])).toEqual(['scenario_id', 'file', 'run_id', 'status', 'result_path', 'error_kind', 'adjustments']);
 });
 
 // failed (6) > no verdict (2) > incomplete (7) > ok (0).
@@ -101,10 +101,41 @@ test('the totals count each entry under its scenarioOutcome', () => {
     notRun('c'),
   ];
   expect(suiteData(scenarios, { durationSeconds: 0 }).totals)
-    .toEqual({ scenarios: 3, passed: 0, failed: 1, incomplete: 0, no_verdict: 1, not_run: 1 });
+    .toEqual({ scenarios: 3, passed: 0, passed_with_adjustments: 0, failed: 1, incomplete: 0, no_verdict: 1, not_run: 1 });
 });
 
 test('totalsSentence: the count of scenarios, then each outcome in TOTALS_KEYS order, in words', () => {
   expect(totalsSentence({ scenarios: 5, passed: 1, failed: 1, incomplete: 1, no_verdict: 1, not_run: 1 }))
     .toBe('5 scenarios, 1 passed, 1 failed, 1 incomplete, 1 no verdict, 1 not run');
+});
+
+// #617 S18: one number per scenario (its result's adjustments total; null
+// when it did not run) and, in the totals, how many passed with any. A failed
+// scenario with adjustments is not counted there, and passed stays every pass.
+describe('adjustments (#617)', () => {
+  const scenarios = [
+    entry({ scenario_id: 'clean', adjustments: 0 }),
+    entry({ scenario_id: 'adjusted', adjustments: 2 }),
+    entry({ scenario_id: 'broken', status: 'failed', error_kind: 'test_failed', adjustments: 1 }),
+    notRun('skipped'),
+  ];
+
+  test('S18: 0, 2, 1 and null; passed 2, passed_with_adjustments 1; status unchanged', () => {
+    const data = suiteData(scenarios, { durationSeconds: 0 });
+    expect(data.scenarios.map((s) => s.adjustments)).toEqual([0, 2, 1, null]);
+    expect(data.totals).toEqual({
+      scenarios: 4, passed: 2, passed_with_adjustments: 1, failed: 1, incomplete: 0, no_verdict: 0, not_run: 1,
+    });
+    expect(data.status).toBe('failed');
+    expect(suiteExitKind(scenarios)).toBe('test_failed');
+  });
+
+  test('the totals sentence says how many of the passes needed adjustments', () => {
+    expect(totalsSentence(suiteData(scenarios, { durationSeconds: 0 }).totals))
+      .toBe('4 scenarios, 2 passed (1 with adjustments), 1 failed, 0 incomplete, 0 no verdict, 1 not run');
+  });
+
+  test('an entry with no count (a result written before #617 reads as 0 upstream) is not counted', () => {
+    expect(suiteData([entry({ adjustments: undefined })], { durationSeconds: 0 }).totals.passed_with_adjustments).toBe(0);
+  });
 });

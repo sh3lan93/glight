@@ -46,3 +46,37 @@ test('control characters in an id never reach the terminal (#349)', () => {
   const evil = data({ scenarios: [{ ...data().scenarios[0], scenario_id: 'a\u001b[2J' }] });
   expect(renderSuiteHuman(ok(evil))).not.toContain('\u001b');
 });
+
+// #617 S18: the totals line says how many passes needed adjustments, and a
+// row of a scenario that needed any says how many; a suite with none reads as
+// before.
+describe('adjustments (#617)', () => {
+  const four = data({
+    status: 'failed',
+    totals: { scenarios: 4, passed: 2, passed_with_adjustments: 1, failed: 1, incomplete: 0, no_verdict: 0, not_run: 1 },
+    scenarios: [
+      { scenario_id: 'clean', file: 'f/clean.json', run_id: 'run_1', status: 'passed', result_path: 'r/1.json', error_kind: null, adjustments: 0 },
+      { scenario_id: 'adjusted', file: 'f/adj.json', run_id: 'run_2', status: 'passed', result_path: 'r/2.json', error_kind: null, adjustments: 2 },
+      { scenario_id: 'broken', file: 'f/broken.json', run_id: 'run_3', status: 'failed', result_path: 'r/3.json', error_kind: 'test_failed', adjustments: 1 },
+      { scenario_id: 'later', file: 'f/later.json', run_id: null, status: 'not_run', result_path: null, error_kind: null, adjustments: null },
+    ],
+    junit_path: null,
+  });
+
+  test('S18: the totals and the rows', () => {
+    expect(renderSuiteHuman(fail('test_failed', 'suite failed', 'h', four)).split('\n')).toEqual([
+      'error [test_failed]: suite failed',
+      'suite failed in 12.3s: 4 scenarios, 2 passed (1 with adjustments), 1 failed, 0 incomplete, 0 no verdict, 1 not run',
+      '  passed   clean  run_1  r/1.json',
+      '  passed   adjusted  run_2  r/2.json  (2 adjustments)',
+      '  failed   broken  run_3  r/3.json  (1 adjustment)',
+      '  not run  later  f/later.json',
+      'hint: h',
+    ]);
+  });
+
+  test('a suite with none reads as before', () => {
+    const text = renderSuiteHuman(ok(data({ status: 'passed', scenarios: [{ ...data().scenarios[0], adjustments: 0 }] })));
+    expect(text).not.toContain('adjustment');
+  });
+});

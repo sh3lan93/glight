@@ -142,7 +142,9 @@ describe('glight suite — a suite', () => {
     const { data } = r.envelope;
     expect(Object.keys(data)).toEqual([...SUITE_DATA_KEYS]);
     expect(data.status).toBe('failed');
-    expect(data.totals).toEqual({ scenarios: 2, passed: 1, failed: 1, incomplete: 0, no_verdict: 0, not_run: 0 });
+    expect(data.totals).toEqual({
+      scenarios: 2, passed: 1, passed_with_adjustments: 0, failed: 1, incomplete: 0, no_verdict: 0, not_run: 0,
+    });
     expect(data.scenarios.map((s) => [s.scenario_id, s.file, s.status, s.error_kind])).toEqual([
       ['a_pass', path.join('flows', 'a_pass.json'), 'passed', null],
       ['b_fail', path.join('flows', 'b_fail.json'), 'failed', 'test_failed'],
@@ -246,6 +248,26 @@ describe('glight suite — a suite', () => {
     expect(text).toMatch(/failed\s+b_fail/);
     // JSON output is unchanged by a renderer.
     expect(JSON.parse(render(r.envelope, { human: false }))).toEqual(r.envelope);
+  });
+});
+
+// #617 S18: through the real program, each scenario carries its result's
+// adjustments total and the totals how many passed with any.
+describe('glight suite — adjustments (#617)', () => {
+  test('a clean pass, a pass on the first of 2 matches, a failure: 0, 1, 0; one passed with adjustments', async () => {
+    const { el } = require('../../helpers/fake-bridge');
+    write('flows/a_clean.json', scenario('a_clean', { target: 'Solo' }));
+    write('flows/b_twin.json', scenario('b_twin', { target: 'Twin' }));
+    write('flows/c_fail.json', scenario('c_fail', { target: 'Nope' }));
+    const bridge = makeFakeBridge({ elements: [[el('Solo'), el('Twin'), el('Twin')]] });
+    const { r } = await suiteCli([path.join(root, 'flows')], { bridge });
+    const { data } = r.envelope;
+    expect(data.scenarios.map((s) => [s.scenario_id, s.adjustments])).toEqual([['a_clean', 0], ['b_twin', 1], ['c_fail', 0]]);
+    const twin = JSON.parse(fs.readFileSync(path.join(root, data.scenarios[1].result_path), 'utf8'));
+    expect(twin.adjustments.map((a) => a.kind)).toEqual(['first_of_many']);
+    expect(data.totals).toMatchObject({ passed: 2, passed_with_adjustments: 1, failed: 1 });
+    expect(r.exitKind).toBe('test_failed');
+    expect(renderSuiteHuman(r.envelope)).toMatch(/: 3 scenarios, 2 passed \(1 with adjustments\), 1 failed/);
   });
 });
 

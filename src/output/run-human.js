@@ -8,7 +8,7 @@
 // through here.
 
 const { neutraliseControls } = require('./neutralise');
-const { adjustmentLine } = require('../result/adjustment-kinds');
+const { adjustmentLine, adjustmentsLabel } = require('../result/adjustment-kinds');
 
 // A duration in seconds, to one decimal; shared with src/output/suite-human.js.
 const secondsOf = (value) => `${Math.round((Number(value) || 0) * 10) / 10}s`;
@@ -20,8 +20,8 @@ function pendingLine({ assertion_id: id, type, step_id: step }) {
 
 // `, N adjustments` after the status (#617), empty when the run needed none.
 function adjustedBy(counts) {
-  const n = counts && Number(counts.total) > 0 ? Number(counts.total) : 0;
-  return n ? `, ${n} adjustment${n === 1 ? '' : 's'}` : '';
+  const label = adjustmentsLabel(counts && counts.total);
+  return label ? `, ${label}` : '';
 }
 
 // `adjustments` is the result's list (handleRun's, #617): the frozen data

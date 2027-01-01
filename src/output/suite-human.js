@@ -10,9 +10,16 @@
 const { neutraliseControls } = require('./neutralise');
 const { secondsOf } = require('./run-human');
 const { scenarioOutcome, outcomeWords, totalsSentence } = require('../run/suite/summary');
+const { adjustmentsLabel } = require('../result/adjustment-kinds');
 
 // A scenario's row label: what it came to (scenarioOutcome), in words.
 const labelOf = (scenario) => outcomeWords(scenarioOutcome(scenario));
+
+// `  (N adjustments)` after a row whose run needed any (#617), else nothing.
+function adjustedBy({ adjustments }) {
+  const label = adjustmentsLabel(adjustments);
+  return label ? `  (${label})` : '';
+}
 
 function renderSuiteHuman(envelope) {
   const d = envelope.data;
@@ -22,7 +29,7 @@ function renderSuiteHuman(envelope) {
   const width = Math.max(...d.scenarios.map((s) => labelOf(s).length));
   for (const s of d.scenarios) {
     const where = s.run_id ? `${s.run_id}  ${s.result_path}` : s.file;
-    lines.push(`  ${labelOf(s).padEnd(width)}  ${s.scenario_id}  ${where}`);
+    lines.push(`  ${labelOf(s).padEnd(width)}  ${s.scenario_id}  ${where}${adjustedBy(s)}`);
   }
   if (d.junit_path) lines.push(`junit: ${d.junit_path}`);
   if (d.html_path) lines.push(`html: ${d.html_path}`);

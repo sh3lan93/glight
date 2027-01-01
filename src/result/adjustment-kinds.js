@@ -90,6 +90,14 @@ function adjustmentCounts(list) {
   return counts;
 }
 
+// A count in words, for the summaries (`glight run --human`'s status line,
+// `glight suite --human`'s rows, the HTML badge): "1 adjustment",
+// "2 adjustments"; empty for none.
+function adjustmentsLabel(total) {
+  const n = Number(total) > 0 ? Number(total) : 0;
+  return n ? `${n} adjustment${n === 1 ? '' : 's'}` : '';
+}
+
 // The hint sentence naming a run's adjustments, shared by `glight run` and
 // `result finalize`; empty when there are none. Counts only, so it never
 // repeats a message.
@@ -147,6 +155,7 @@ module.exports = {
   verbFor,
   adjustmentCounts,
   adjustmentsSentence,
+  adjustmentsLabel,
   adjustmentParts,
   adjustmentLine,
   stepAdjustments,

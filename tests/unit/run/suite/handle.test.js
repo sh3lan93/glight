@@ -30,13 +30,17 @@ const selected = (...ids) => ids.map((id) => ({
 
 // What replayAndFinalize returns for a run that ended `kind`: the run outcome,
 // never an envelope.
-function outcome(kind, input, { hints = [], timeoutHint = null, duration = 1.5 } = {}) {
+function outcome(kind, input, { hints = [], timeoutHint = null, duration = 1.5, adjustments } = {}) {
   const status = { ok: 'passed', test_failed: 'failed', incomplete: 'incomplete', timeout: 'error' }[kind];
   const data = {
     run_id: input.runId, scenario_id: input.scenario.scenario_id, status,
     result_path: path.join('.glight', 'results', `${input.runId}.json`), duration_seconds: duration,
   };
   const result = { run_id: input.runId, scenario_id: input.scenario.scenario_id, status, steps_executed: [], assertion_results: [] };
+  // A result written before #617 has no list; `adjustments` (by scenario id)
+  // gives one.
+  const list = adjustments && adjustments[input.scenario.scenario_id];
+  if (list) result.adjustments = list;
   return { result, data, exitKind: kind, hints, timeoutHint: kind === 'timeout' ? timeoutHint : null };
 }
 
@@ -63,7 +67,7 @@ test('every scenario runs in order under its own run id; all passing is ok with 
   expect(r.envelope.data.scenarios.map((s) => s.run_id)).toEqual(['run_20261205_100000', 'run_20261205_100001', 'run_20261205_100002']);
   expect(r.envelope.data.scenarios[0]).toEqual({
     scenario_id: 'a', file: path.join('flows', 'a.json'), run_id: 'run_20261205_100000', status: 'passed',
-    result_path: path.join('.glight', 'results', 'run_20261205_100000.json'), error_kind: null,
+    result_path: path.join('.glight', 'results', 'run_20261205_100000.json'), error_kind: null, adjustments: 0,
   });
   expect(r.envelope.data.status).toBe('passed');
   expect(r.envelope.data.duration_seconds).toBe(4.5);
@@ -96,7 +100,9 @@ test('by default the suite goes on after a failed and an incomplete scenario; fa
   expect(r.exitKind).toBe('test_failed');
   expect(exitCodeFor(r.exitKind)).toBe(6);
   expect(r.envelope.error.kind).toBe('test_failed');
-  expect(r.envelope.data.totals).toEqual({ scenarios: 3, passed: 1, failed: 1, incomplete: 1, no_verdict: 0, not_run: 0 });
+  expect(r.envelope.data.totals).toEqual({
+    scenarios: 3, passed: 1, passed_with_adjustments: 0, failed: 1, incomplete: 1, no_verdict: 0, not_run: 0,
+  });
   expect(r.envelope.error.message).toBe('suite failed: 3 scenarios, 1 passed, 1 failed, 1 incomplete, 0 no verdict, 0 not run');
 });
 
@@ -175,6 +181,23 @@ test('a thrown error propagates, as it does from glight run', async () => {
   });
   await expect(handleSuite(deps({ replay }), { selected: selected('a', 'b', 'c') })).rejects.toBe(boom);
   expect(replay).toHaveBeenCalledTimes(2);
+});
+
+// #617 S18: each scenario carries its result's adjustments total (null when
+// it did not run), and the totals how many passed with any; the status and
+// exit code are what they were.
+test('S18: 0, 2, 1 (failed) and null; passed_with_adjustments 1, and the sentence says so', async () => {
+  const adj = (n) => Array.from({ length: n }, (_, i) => ({
+    step_id: `s${i}`, assertion_id: null, kind: 'retried', message: `m${i}`, by: 'glight',
+  }));
+  const replay = fakeReplay({ broken: 'test_failed', stop: 'timeout' }, { adjustments: { adjusted: adj(2), broken: adj(1) } });
+  const r = await handleSuite(deps({ replay }), { selected: selected('clean', 'adjusted', 'broken', 'stop', 'after') });
+  expect(r.envelope.data.scenarios.map((s) => [s.scenario_id, s.adjustments])).toEqual([
+    ['clean', 0], ['adjusted', 2], ['broken', 1], ['stop', 0], ['after', null],
+  ]);
+  expect(r.envelope.data.totals).toMatchObject({ passed: 2, passed_with_adjustments: 1, failed: 1, not_run: 1 });
+  expect(r.exitKind).toBe('test_failed');
+  expect(r.envelope.error.message).toContain('2 passed (1 with adjustments)');
 });
 
 describe('reports', () => {

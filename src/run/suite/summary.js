@@ -10,12 +10,15 @@
 //   status            passed | failed | incomplete | no_verdict, the suite's
 //                     exit kind (suiteExitKind) in words
 //   duration_seconds  the scenarios' run durations, summed
-//   totals            how many scenarios ended each way
+//   totals            how many scenarios ended each way, and
+//                     passed_with_adjustments: how many of the passed ones
+//                     needed any adjustment (#617), a part of `passed`
 //   scenarios         one entry per selected scenario, in run order: its
 //                     result file's status, or `not_run` (run_id and
 //                     result_path null) for one the suite never started, and
 //                     the kind `glight run` would have exited with (null when
-//                     it passed or did not run)
+//                     it passed or did not run), and `adjustments`, its
+//                     result's adjustments total (#617; null when not run)
 //   junit_path, ...   one key per REPORTS entry (its dataKey): the merged
 //                     report's path, null when not written
 
@@ -23,8 +26,11 @@ const { REPORTS } = require('../../result/reports');
 const { ownValue } = require('../../util/own-key');
 
 const SUITE_DATA_KEYS = Object.freeze(['status', 'duration_seconds', 'totals', 'scenarios', 'junit_path', 'html_path']);
-const SCENARIO_KEYS = Object.freeze(['scenario_id', 'file', 'run_id', 'status', 'result_path', 'error_kind']);
-const TOTALS_KEYS = Object.freeze(['scenarios', 'passed', 'failed', 'incomplete', 'no_verdict', 'not_run']);
+const SCENARIO_KEYS = Object.freeze(['scenario_id', 'file', 'run_id', 'status', 'result_path', 'error_kind', 'adjustments']);
+const TOTALS_KEYS = Object.freeze([
+  'scenarios', 'passed', 'passed_with_adjustments', 'failed', 'incomplete', 'no_verdict', 'not_run',
+]);
+const WITH_ADJUSTMENTS = 'passed_with_adjustments';
 
 const NOT_RUN = 'not_run';
 
@@ -62,7 +68,11 @@ const suiteStatusOf = (kind) => ownValue(OUTCOME_BY_KIND, kind, 'passed');
 function totalsOf(scenarios) {
   const totals = Object.fromEntries(TOTALS_KEYS.map((key) => [key, 0]));
   totals.scenarios = scenarios.length;
-  for (const s of scenarios) totals[scenarioOutcome(s)] += 1;
+  for (const s of scenarios) {
+    const outcome = scenarioOutcome(s);
+    totals[outcome] += 1;
+    if (outcome === 'passed' && Number(s.adjustments) > 0) totals[WITH_ADJUSTMENTS] += 1;
+  }
   return totals;
 }
 
@@ -71,8 +81,14 @@ const outcomeWords = (outcome) => outcome.replace('_', ' ');
 
 // The totals as one sentence, for the envelope's message and the --human
 // summary: "5 scenarios, 1 passed, 1 failed, 1 incomplete, 1 no verdict, 1 not run".
+// The passes that needed adjustments (#617) are a part of `passed`, so they
+// read inside it, and only when there are any: "2 passed (1 with adjustments)".
 function totalsSentence(totals) {
-  return TOTALS_KEYS.map((key) => `${totals[key]} ${outcomeWords(key)}`).join(', ');
+  return TOTALS_KEYS.filter((key) => key !== WITH_ADJUSTMENTS).map((key) => {
+    const part = `${totals[key]} ${outcomeWords(key)}`;
+    const adjusted = Number(totals[WITH_ADJUSTMENTS]) || 0;
+    return key === 'passed' && adjusted > 0 ? `${part} (${adjusted} with adjustments)` : part;
+  }).join(', ');
 }
 
 const pick = (object, keys) => Object.fromEntries(keys.map((key) => [key, object[key] ?? null]));
