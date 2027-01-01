@@ -172,6 +172,35 @@ function adjustmentEntry({ step_id, assertion_id = null, kind, message, by = 'gl
   return entry;
 }
 
+// Who recorded a failure evidence entry (#618): the same two as an
+// adjustment's `by`, and the schema's enum.
+const FAILURE_EVIDENCE_BY = ADJUSTMENT_BY;
+
+// The statuses whose finalized result carries `failure_evidence` (#618).
+const EVIDENCE_STATUSES = ['failed', 'error'];
+
+// One start crash report as the store keeps it (#618): only what a later
+// record compares against.
+function baselineReport(report) {
+  const r = report !== null && typeof report === 'object' ? report : {};
+  return {
+    id: r.id == null ? null : String(r.id),
+    process: r.process == null ? null : String(r.process),
+    timestamp: r.timestamp == null ? null : String(r.timestamp),
+  };
+}
+
+// One failure evidence entry as the file holds it, or a throw for a caller
+// bug: no step, or a `by` not in its enum.
+function failureEvidenceEntry(entry) {
+  const e = entry !== null && typeof entry === 'object' ? entry : {};
+  if (e.step_id == null || String(e.step_id) === '') throw new Error('a failure evidence entry needs a step_id');
+  if (!FAILURE_EVIDENCE_BY.includes(e.by)) {
+    throw new Error(`unknown failure evidence by "${e.by}" (expected ${FAILURE_EVIDENCE_BY.join(' | ')})`);
+  }
+  return { ...structuredClone(e), step_id: String(e.step_id), assertion_id: e.assertion_id == null ? null : String(e.assertion_id) };
+}
+
 class ResultStore {
   // `redact` (#535), when given, is applied to the whole document at the one
   // write (_writeDocument), in progress and finalized, so the file never holds
@@ -229,6 +258,11 @@ class ResultStore {
     this._adjustments = Array.isArray(loaded.adjustments) ? loaded.adjustments : [];
     this._capturedVariables = loaded.captured_variables || {};
     this._crashes = loaded.crashes || [];
+    // #618: the evidence is public (`failure_evidence`) in progress and in a
+    // failed result, private (`_failure_evidence`) in a finalized result of
+    // any other status, where it waits for a finalize that fails (S42).
+    this._failureEvidence = loaded.failure_evidence || loaded._failure_evidence || null;
+    this._crashBaseline = Array.isArray(loaded._crash_baseline) ? loaded._crash_baseline : null;
     this._executor = loaded.executor || null;
     this._tags = mergeTags(null, loaded.tags);
     this._metadata = recordedMetadata(loaded.metadata);
@@ -334,6 +368,9 @@ class ResultStore {
     if (this._executor) snapshot.executor = this._executor;
     if (this._tags) snapshot.tags = this._tags;
     if (this._metadata) snapshot.metadata = this._metadata;
+    if (this._failureEvidence) snapshot.failure_evidence = this._failureEvidence;
+    // Private: never part of a finalized result that failed, errored or passed.
+    if (this._crashBaseline) snapshot._crash_baseline = this._crashBaseline;
     this._writeDocument(snapshot);
   }
 
@@ -527,6 +564,60 @@ class ResultStore {
     });
   }
 
+  // The crash list `glight run` read at its start (#618), normalized to
+  // `{ id, process, timestamp }`. A later evidence record compares the list
+  // after the failure with it, so it is kept under the private key
+  // `_crash_baseline` until the run is finalized failed, errored or passed.
+  setCrashBaseline(list) {
+    if (!Array.isArray(list)) throw new Error('setCrashBaseline needs an array of crash reports');
+    return this._withLock(() => {
+      this._refreshFromDisk();
+      this._crashBaseline = list.map(baselineReport);
+      this._persistInProgress();
+      return structuredClone(this._crashBaseline);
+    });
+  }
+
+  // The start crash list, a copy, or null when none was kept.
+  crashBaseline() {
+    return this._crashBaseline ? structuredClone(this._crashBaseline) : null;
+  }
+
+  // Record the facts of a failure (#618): `root` ({ screen, app_in_front,
+  // app_expected, crash }) replaces the run's root facts, and `entry`
+  // replaces the entry recorded for the same step and assertion, or is
+  // added, so the last record wins (S41). Returns the evidence, a copy.
+  recordFailureEvidence({ root = {}, entry = null } = {}) {
+    const normalized = entry == null ? null : failureEvidenceEntry(entry);
+    return this._withLock(() => {
+      this._refreshFromDisk();
+      const r = root || {};
+      const failures = this._failureEvidence && Array.isArray(this._failureEvidence.failures)
+        ? [...this._failureEvidence.failures] : [];
+      if (normalized) {
+        const index = failures.findIndex((e) => e.step_id === normalized.step_id && (e.assertion_id ?? null) === normalized.assertion_id);
+        if (index === -1) failures.push(normalized);
+        else failures[index] = normalized;
+      }
+      const merged = {
+        screen: r.screen ?? null,
+        app_in_front: r.app_in_front ?? null,
+        app_expected: r.app_expected ?? null,
+        crash: r.crash ?? 'unknown',
+        failures,
+      };
+      this._failureEvidence = merged;
+      this._persistInProgress();
+      return structuredClone(merged);
+    });
+  }
+
+  // The evidence recorded so far, a copy, or null: the agent's path reads it
+  // to see whether `glight run` already recorded some (entries carry `by`).
+  failureEvidence() {
+    return this._failureEvidence ? structuredClone(this._failureEvidence) : null;
+  }
+
   captureVariable(name, value) {
     return this._withLock(() => {
       this._refreshFromDisk();
@@ -655,6 +746,20 @@ class ResultStore {
       // PRACTICE and not merely in schema: a run with no crashes emits exactly
       // the file it emitted before this field existed.
       if (this._crashes.length > 0) result.crashes = this._crashes;
+
+      // #618, S42: `failure_evidence` only in a result that failed or
+      // errored. The finalized file is the one file the run has, and the
+      // next one-shot verb re-opens it, so under any other status the
+      // evidence waits in it under the private `_failure_evidence`, and the
+      // start crash list under `_crash_baseline` when the run is `incomplete`
+      // (the status an agent continues from). Neither private key is a
+      // schema field; a failed, errored or passed result never has the
+      // crash list.
+      if (this._failureEvidence) {
+        if (EVIDENCE_STATUSES.includes(resolvedStatus)) result.failure_evidence = this._failureEvidence;
+        else result._failure_evidence = this._failureEvidence;
+      }
+      if (this._crashBaseline && resolvedStatus === 'incomplete') result._crash_baseline = this._crashBaseline;
 
       // What was written, redacted when the store redacts: the reports and
       // the run history are rendered from it.

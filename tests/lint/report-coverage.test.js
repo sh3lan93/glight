@@ -48,6 +48,7 @@ const RENDERERS = {
         captured_variables: 'run data, not an outcome; values can be credentials or tokens a CI report must not publish',
         measurements: 'how the duration was measured; the measured duration itself is the suite time',
         summary: 'restates the counts; used only as the body of the synthetic run status failure, when nothing failing was recorded',
+        failure_evidence: 'rendered in task 5 (#618)',
       },
       metadata: {},
       step: {
@@ -84,6 +85,7 @@ const RENDERERS = {
         failed_assertions: 'implied by the assertion list the run section shows',
         captured_variables: 'run data, not an outcome; values can be credentials or tokens a CI report must not publish',
         measurements: 'how the duration was measured; the measured duration itself is in the run header',
+        failure_evidence: 'rendered in task 5 (#618)',
       },
       metadata: {},
       step: {

@@ -271,6 +271,78 @@
         "required": ["step_id", "assertion_id", "kind", "message", "by"]
       }
     },
+    "failure_evidence": {
+      "type": "object",
+      "description": "What the device showed when the run failed (#618), read by glight itself: the screen size, the app in front, the app expected, whether the app crashed, and per failure where its target was. Written only when the run's status is failed or error; absent otherwise and in older files. Never changes the status.",
+      "properties": {
+        "screen": {
+          "type": ["object", "null"],
+          "description": "The screen size read after the failure, or null when it could not be read.",
+          "properties": {
+            "width": { "type": "integer" },
+            "height": { "type": "integer" }
+          },
+          "required": ["width", "height"]
+        },
+        "app_in_front": {
+          "type": ["string", "null"],
+          "description": "The app in front after the failure, or null when it could not be read. Not proof that the app closed: the home screen can be named while a system dialog shows."
+        },
+        "app_expected": {
+          "type": ["string", "null"],
+          "description": "The scenario's app ID."
+        },
+        "crash": {
+          "type": "string",
+          "enum": ["found", "none", "unknown"],
+          "description": "found when a crash report of the app appeared during the run, none when the crash lists at the start and after the failure were both read and none did, unknown otherwise."
+        },
+        "failures": {
+          "type": "array",
+          "description": "One entry per failed step or assertion, keyed by step_id and assertion_id.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "step_id": { "type": "string", "description": "The failed step, or for an assertion the step it follows." },
+              "assertion_id": { "type": ["string", "null"], "description": "The failed assertion, or null for a step." },
+              "by": {
+                "type": "string",
+                "enum": ["glight", "agent"],
+                "description": "Who recorded it: glight for glight run, agent for result add-step or add-assertion with --evidence."
+              },
+              "timed_out": { "type": "boolean", "description": "True when the failure was an engine timeout; nothing is read after one." },
+              "target_state": {
+                "type": ["string", "null"],
+                "enum": ["on_screen", "off_screen", "not_listed", null],
+                "description": "Where the step's target was in the element list read after the failure, or null when the step has no target or the list could not be read."
+              },
+              "elements": {
+                "type": ["array", "null"],
+                "maxItems": 300,
+                "description": "The element list read after the failure, at most 300, or null when it was not read.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "text": { "type": ["string", "null"] },
+                    "label": { "type": ["string", "null"] },
+                    "type": { "type": ["string", "null"] },
+                    "bounds": {
+                      "type": ["array", "null"],
+                      "items": { "type": "number" },
+                      "minItems": 4,
+                      "maxItems": 4
+                    }
+                  }
+                }
+              },
+              "elements_truncated": { "type": "boolean", "description": "True when the list held more than 300 elements." }
+            },
+            "required": ["step_id", "assertion_id", "by", "timed_out", "target_state", "elements", "elements_truncated"]
+          }
+        }
+      },
+      "required": ["screen", "app_in_front", "app_expected", "crash", "failures"]
+    },
     "measurements": {
       "type": "object",
       "description": "Facts MEASURED from the run's event trace (.glight/.logs/run-<run_id>.ndjson) rather than self-reported by the executing agent. Absent when no trace was available — GLIGHT_RUN_ID unset, logging silenced, no workspace, or a run id that could not name a file.",

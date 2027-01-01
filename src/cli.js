@@ -2959,6 +2959,8 @@ function buildProgram(deps = {}) {
       collect,
       []
     )
+    // #618: declared here; what it records comes with the agent path.
+    .option('--evidence', 'have glight read and record the failure evidence for this failed step')
     .action(withEnvelope(requireWorkspace((opts) => {
       const r = handleResultAddStep(
         { resultStoreFactory, projectRoot },
@@ -3001,6 +3003,8 @@ function buildProgram(deps = {}) {
       collect,
       []
     )
+    // #618: declared here; what it records comes with the agent path.
+    .option('--evidence', 'have glight read and record the failure evidence for this failed assertion')
     .action(withEnvelope(requireWorkspace((opts) => {
       const r = handleResultAddAssertion(
         { resultStoreFactory, projectRoot },
