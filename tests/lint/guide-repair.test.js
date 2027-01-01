@@ -123,11 +123,16 @@ const RULES = {
   ],
   '## A shared subscenario': [
     ['a copy cannot be tested by path', /copy of a subscenario cannot be tested by path, because calls find a subscenario in `\.glight\/subscenarios\/`/],
-    ['list its callers', /List the scenarios that call it: `glight scenario list` names the subscenarios each scenario calls/],
-    ['copy the original first', /Copy the original subscenario file to the temporary folder first/],
-    ['ask before editing in place', /Ask the user before you edit the subscenario in place/],
+    ['find every scenario that reaches it, at any depth',
+      /every scenario that reaches it, directly or through another subscenario: run `glight validate --expanded <scenario>`[^\n]*`run_scenario` step at any depth/],
+    ['copy the original and note its sha256 first',
+      /Before you edit it, copy the original subscenario file to the temporary folder, and note the `sha256` that `glight validate <subscenario file>` reports/],
+    ['ask before editing in place, naming every scenario', /Ask the user before you edit the subscenario in place, and name every scenario that reaches it/],
+    ['test through a _repair copy of the failed scenario', /Test the edit by running a `_repair` copy of the failed scenario by its path[^\n]*reads the edited subscenario/],
     ['compare the two subscenario files', /`glight scenario compare <original> <edited>` on the two subscenario files/],
-    ['declined: restore and check the sha256', /If the user declines, restore the original[^\n]*`glight validate`[^\n]*`sha256` is the one from before/],
+    ['restore unless the exact edit is approved, on every way out',
+      /Unless the user approves the exact edit, restore the original[^\n]*decline[^\n]*stop after three tries[^\n]*not reproduced[^\n]*ends another way/],
+    ['after a restore, the sha256 is the one noted', /After a restore, check with `glight validate` that the subscenario's `sha256` is the one you noted/],
   ],
 };
 

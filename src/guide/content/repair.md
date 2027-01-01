@@ -115,8 +115,10 @@ Show all of these together, before you ask for approval:
 When the failing step is inside a subscenario call:
 
 - A copy of a subscenario cannot be tested by path, because calls find a subscenario in `.glight/subscenarios/`.
-- List the scenarios that call it: `glight scenario list` names the subscenarios each scenario calls.
-- Copy the original subscenario file to the temporary folder first.
-- Ask the user before you edit the subscenario in place, and name the scenarios that call it.
+- Find every scenario that reaches it, directly or through another subscenario: run `glight validate --expanded <scenario>` on each scenario `glight scenario list` names, and look for the subscenario in a `run_scenario` step at any depth.
+- Before you edit it, copy the original subscenario file to the temporary folder, and note the `sha256` that `glight validate <subscenario file>` reports.
+- Ask the user before you edit the subscenario in place, and name every scenario that reaches it.
+- Test the edit by running a `_repair` copy of the failed scenario by its path, as in step 4: its call reads the edited subscenario.
 - Run `glight scenario compare <original> <edited>` on the two subscenario files.
-- If the user declines, restore the original from the temporary folder and check with `glight validate` that its `sha256` is the one from before.
+- Unless the user approves the exact edit, restore the original from the temporary folder: when they decline, when you stop after three tries, when the failure was not reproduced, and whenever the repair ends another way.
+- After a restore, check with `glight validate` that the subscenario's `sha256` is the one you noted.
