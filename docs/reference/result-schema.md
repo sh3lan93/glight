@@ -36,6 +36,7 @@ Run Result
 ├─ Assertions Array (assertion verdicts with expected/actual values)
 ├─ Observations Array (regression/flakiness/state context insights)
 ├─ Adjustments Array (what a run needed to pass that the scenario did not say)
+├─ Failure Evidence (what the device showed when the run failed)
 ├─ Captured Variables (values extracted via capture_value steps)
 ├─ Executor (who produced the result, from which scenario file)
 ├─ Tags (the scenario's tags, when a scenario was named)
@@ -62,6 +63,7 @@ Run Result
 | `assertion_results` | array | Yes | Array of assertion verdicts with expected vs. actual values |
 | `observations` | array | Yes | Array of intelligent observations (regression, flakiness, state context) |
 | `adjustments` | array | No | What the run needed to pass that the scenario did not say: a retry, a skipped failure, the first of several matches, and so on (see [adjustments[] Array Items](#adjustments-array-items)). Written by every finalize since 3.5, empty when none; absent in older files, which read as none. It never changes the `status` |
+| `failure_evidence` | object | No | What the device showed when the run failed: the screen size, the app in front, whether the app crashed and, per failure, where its target was (see [failure_evidence Object](#failure_evidence-object)). Written only when the run's `status` is `failed` or `error`; absent otherwise and in older files. It never changes the `status` |
 | `executor` | object | No | Who produced the result and from what scenario file (see [executor Object](#executor-object)) |
 | `tags` | array of strings | No | The scenario's [`tags`](schema.md), copied at finalize: `glight run` takes them from the scenario it replays, `glight result finalize --scenario <path>` from the scenario it checks the run against. Absent when no scenario was named or it declares no tags. The first tags recorded for a run are kept by a later finalize. The JUnit report renders them as the suite's `tags` property |
 | `summary` | string | Yes | Human-readable overall summary of the result |
@@ -210,9 +212,51 @@ An adjustment is something a run needed to pass that its scenario did not say. T
 
 The kinds are one closed list in `src/result/adjustment-kinds.js`; the schema's `kind` enum, the `--adjustment` parser and every output follow it. `glight run`'s hint and `--human`, `glight result finalize`'s hint, `glight suite`, and the HTML and JUnit reports show a run's adjustments; a passing run still reads as passed in each.
 
+### failure_evidence Object
+
+`failure_evidence` records what the device showed when a run failed, so a person or an agent can tell a missing element from a crash or a screen that never came. glight reads every fact itself after the failure. It is written only when the run's `status` is `failed` or `error`: a passing or `incomplete` result has no `failure_evidence` key. Recording it never changes the run's status, messages or exit code. Every read is bounded, and a fact glight could not read is `null`.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `screen` | object \| null | Yes | The screen size after the failure, `{ "width": <int>, "height": <int> }`, or `null` when it could not be read |
+| `app_in_front` | string \| null | Yes | The app in front after the failure, or `null` when it could not be read. It is not proof that the app closed: the home screen can be named while a permission dialog shows |
+| `app_expected` | string \| null | Yes | The scenario's app ID (`app_package`) |
+| `crash` | string | Yes | `"found"`, `"none"` or `"unknown"` (see [Crash](#crash)) |
+| `failures` | array | Yes | One entry per failed step or assertion, described below |
+
+Each `failures[]` entry:
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `step_id` | string | Yes | The failed step, or for an assertion the step it follows. A step inside a subscenario call is named by its expanded id, such as `open_cart.tap_cart`, as in the rest of the result |
+| `assertion_id` | string \| null | Yes | The failed assertion, or `null` for a step |
+| `by` | string | Yes | Who recorded the entry: `"glight"` for `glight run`, `"agent"` for `result add-step` or `result add-assertion` with `--evidence`. No option sets it |
+| `timed_out` | boolean | Yes | `true` when the failure was an engine timeout. Nothing more is read after one, so the facts are `null` and `crash` is `unknown`; the failure screenshot is still taken |
+| `target_state` | string \| null | Yes | Where the step's `target` or `target_pattern` was in the last element list the step or assertion read (read once after the failure when it read none): `"on_screen"` (its bounds meet the screen, even in part), `"off_screen"` (listed, but outside the screen), `"not_listed"` (no element matched), or `null` when the step has no target, its target reads a variable nothing captured, or the list or screen size could not be read |
+| `elements` | array \| null | Yes | The element list read after the failure, each element with only `text`, `label`, `type` and `bounds`; at most 300 elements, or `null` when it was not read |
+| `elements_truncated` | boolean | Yes | `true` when the list held more than 300 elements and only the first 300 were kept |
+
+An entry is recorded once per step and assertion; a later record for the same pair replaces it.
+
+#### Crash
+
+`glight run` reads the device's crash list when the run starts, before the first precondition or app launch, and again after the failure, and compares the two by each report's id. A report is new when its id is not in the first list; a report with no id always counts as new. A new report counts as the app's crash when its process is the app ID, or, on iOS, when the report's own header names the app's exact bundle id (glight reads the text of that report to check). A program name alone, such as `Runner`, never counts, because every Flutter app's program has that name.
+
+- `found`: a new report is the app's crash. Each such report that has an id is added to the result's `crashes`. A report without an id makes `crash` read `found` but is not added to `crashes`, since nothing names it.
+- `none`: both lists were read and no report is new.
+- `unknown`: anything else, for example a list that could not be read, or a new report that names another process.
+
+#### Evidence an agent records
+
+An agent that replays a scenario itself records the evidence by adding `--evidence --scenario <path>` to the `glight result add-step` of the failed step that stops its run, or to the `glight result add-assertion` of a verdict `glight assert` decided false (see [Failure evidence from an agent](cli-verbs.md#failure-evidence-from-an-agent)). Its entries have `by: "agent"`. The agent names only the failure and the scenario; glight reads the screen size, the app in front, the element list and the crash list itself, and takes the target and app ID from the scenario. No option lets an agent type a fact. glight also decides `timed_out` from the run's trace: when the last device verb before the record, leaving out `glight screenshot`, ended in an engine timeout, nothing is read. Only a verb that uses the device counts: one that does not, such as `glight guide`, run between the timeout and the record, changes nothing.
+
+On the agent's path `crash` reads `unknown`, unless a `glight run` under the same run id stopped `incomplete` and left the crash list it read at the start. Values the scenario reads with `${env.NAME}` are masked in what `--evidence` records, as `glight run` masks them.
+
+**Internal keys of an incomplete result.** While a run is not finalized as failed or errored, the result file may hold two keys whose names start with `_`: `_crash_baseline`, the crash list `glight run` read at the start of a run that stopped `incomplete`, and `_failure_evidence`, agent evidence that waits for a finalize that derives `failed` or `error`. They are internal, not part of the result format, and may change. The reports and `glight result export` do not show them, and a result finalized `passed`, `failed` or `error` never holds the crash list.
+
 ### Secrets read from the environment
 
-`glight run` (and `glight suite`) writes every value a scenario read with [`${env.NAME}`](schema.md#environment-variables-envname) as `***`, wherever it would appear: in any string of the result file (`error_message`, observation messages, assertion `expected`, `actual` and `message`, `captured_variables`), and so in the JUnit and HTML reports, `glight result export`, `memory/run-history.md`, and the `data.failures`, `error` and `hint` of the run's output (`--human` included). The value is masked in place: no field is added or removed, so the schema does not change. Every occurrence of the value is masked, including inside a longer string or a value captured from the screen, and short values are masked too.
+`glight run` (and `glight suite`) writes every value a scenario read with [`${env.NAME}`](schema.md#environment-variables-envname) as `***`, wherever it would appear: in any string of the result file (`error_message`, observation messages, assertion `expected`, `actual` and `message`, `captured_variables`, the element text in `failure_evidence`), and so in the JUnit and HTML reports, `glight result export`, `memory/run-history.md`, and the `data.failures`, `error` and `hint` of the run's output (`--human` included). The value is masked in place: no field is added or removed, so the schema does not change. Every occurrence of the value is masked, including inside a longer string or a value captured from the screen, and short values are masked too.
 
 The device engine's log (`.glight/.session/daemon.log`) masks the arguments of every call a step's value can reach, whether or not the value came from the environment: the typed text (`type`), the URL (`open_url`), the button (`press_button`), the app path (`install_app`) and the orientation (`set_orientation`), in the logged call, its response and a failure message. A failed call of one of those records no message in `.glight/.logs/daemon.ndjson`. If you set `LOG_FILE` for the engine yourself, that file is written by the engine unfiltered; `glight` never sets it.
 

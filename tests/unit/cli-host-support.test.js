@@ -37,6 +37,7 @@ async function run(deps, ...args) {
     setVerb: () => {},
     setRunId: () => {},
     setSessionId: () => {},
+    setUsedDevice: () => {},
     getRunId: () => null,
     getVerb: () => null,
   };

@@ -233,7 +233,10 @@ describe('glight suite — a suite', () => {
     expect(exitCodeFor(r.exitKind)).toBe(2);
     expect(r.envelope.data.scenarios.map((s) => [s.status, s.error_kind])).toEqual([['error', 'timeout'], ['not_run', null]]);
     expect(Object.keys(r.envelope.data)).toEqual([...SUITE_DATA_KEYS]);
-    expect(bridge.of('listCrashes')).toEqual([]);
+    // The one crash list is the run's start list (#618); none is read after
+    // the timeout, by the failure probe or the failure evidence.
+    expect(bridge.of('listCrashes')).toHaveLength(1);
+    expect(bridge.methods().slice(bridge.methods().indexOf('tap'))).not.toContain('listCrashes');
   });
 
   test('--human renders the suite summary', async () => {

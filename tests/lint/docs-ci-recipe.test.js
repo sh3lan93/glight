@@ -22,6 +22,9 @@
 //      report matters most when the run failed, which is when a plain upload
 //      step is skipped).
 //   3. No shipping doc mentions `latest.json`.
+//
+// And (#618, S30) the CI page says, right after its upload step, that a failed
+// run's result holds the failing screen's text, so who can read it matters.
 
 const fs = require('fs');
 const path = require('path');
@@ -145,6 +148,70 @@ describe('the FAQ CI answers execute a scenario (#277)', () => {
       const conditional = uploads.filter((s) => !isAlways(s.if));
       expect(conditional.map((s) => `${s.name || s.uses}: if: ${s.if === undefined ? '(none)' : s.if}`)).toEqual([]);
     });
+  });
+});
+
+// --- Rule 2b: the CI page warns beside its upload step (#618, S30) ----------
+
+// A failed run's result now holds the failing screen's element text
+// (`failure_evidence`), masked only for `${env.NAME}` values, so the page that
+// teaches uploading results says so right after the block with the upload
+// step: in the first paragraph or admonition that follows it, not anywhere on
+// the page.
+const CI_PAGE = 'docs/ci/github-actions.md';
+
+// The text from the line after `block` closes to the next blank line that is
+// followed by neither an indented line (an admonition body) nor another
+// admonition, skipping blank lines directly after the fence.
+function textAfter(md, block) {
+  const lines = md.split('\n');
+  let i = block.startLine + block.lines.length; // 0-based index of the line after the closing fence
+  while (i < lines.length && lines[i].trim() === '') i += 1;
+  const out = [];
+  for (; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (line.trim() === '') {
+      const next = lines[i + 1] || '';
+      if (/^\s{4}\S/.test(next)) { out.push(line); continue; }
+      break;
+    }
+    out.push(line);
+  }
+  return out.join('\n');
+}
+
+describe(`${CI_PAGE} warns who can read the uploaded results (#618)`, () => {
+  const page = read(CI_PAGE);
+  const uploadBlocks = fencedBlocks(page).filter(
+    (b) => /^ya?ml$/.test(b.lang) && b.lines.some((l) => /uses:\s*actions\/upload-artifact@/.test(l))
+  );
+
+  test('the page has a workflow block with an upload-artifact step', () => {
+    expect(uploadBlocks.length).toBeGreaterThan(0);
+  });
+
+  const WARNING = [
+    ['a failed run\'s result holds the text of the failing screen', /failed run's result[^\n]*text of the failing screen/],
+    ['values read through ${env.NAME} are masked, other text is not', /`\$\{env\.NAME\}` are masked; any other text[^\n]* is not/],
+    ['who can read the artifact matters', /who can (download|read) the artifact|who can read your workflow's artifacts/],
+  ];
+
+  test.each(WARNING)('right after the upload step: %s', (_name, pattern) => {
+    for (const block of uploadBlocks) {
+      const after = textAfter(page, block);
+      if (!pattern.test(after)) {
+        throw new Error(
+          `${CI_PAGE}:${block.startLine}: the text right after the upload step does not say it (${pattern}). ` +
+            `Got:\n${after || '(nothing)'}`
+        );
+      }
+    }
+  });
+
+  test('textAfter reads the paragraph or admonition after a block, and stops there', () => {
+    const md = ['```yaml', 'a: 1', '```', '', '!!! warning "W"', '    one', '', '    two', '', 'next para'].join('\n');
+    const [block] = fencedBlocks(md);
+    expect(textAfter(md, block)).toBe(['!!! warning "W"', '    one', '', '    two'].join('\n'));
   });
 });
 

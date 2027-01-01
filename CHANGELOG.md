@@ -7,6 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.5.0-rc.3]
+
+### ✨ Added
+
+- **A failed run records what the device showed**
+  ([#618](https://github.com/sh3lan93/glight/issues/618), part of
+  [#615](https://github.com/sh3lan93/glight/issues/615)). A result whose
+  status is `failed` or `error` gains `failure_evidence`: the screen size,
+  the app in front, the app expected, whether the app crashed (`found`,
+  `none` or `unknown`), and per failed step or assertion whether its target
+  was `on_screen`, `off_screen` or `not_listed`, with the element list (at
+  most 300) and whether the failure was an engine timeout. glight reads every
+  fact itself after the failure, each read bounded, and the evidence never
+  changes the status, messages or exit code. `glight run` reads the crash
+  list before the first precondition and again after the failure; a new
+  report counts as the app's when its process is the app ID or, on iOS, when
+  its own header names the app's exact bundle id. An agent that replays a
+  scenario itself records the same facts with `--evidence --scenario <path>`
+  on `result add-step` and `result add-assertion` (entries `by: "agent"`);
+  the verb's `data.failure_evidence` shows the entry. The HTML and JUnit
+  reports show the facts in one line. Secrets read with `${env.NAME}` are
+  masked in it. The execute guide teaches the option, and the CI page warns
+  that an uploaded result now holds the failing screen's text. A result
+  written before this has no `failure_evidence`.
+
 ## [3.5.0-rc.2]
 
 ### ✨ Added

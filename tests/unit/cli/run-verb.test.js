@@ -410,7 +410,10 @@ describe('glight run — a run', () => {
     expect(r.exitKind).toBe('timeout');
     expect(exitCodeFor(r.exitKind)).toBe(2);
     expect(Object.keys(r.envelope.data)).toEqual([...RUN_DATA_KEYS]);
-    expect(bridge.of('listCrashes')).toEqual([]);
+    // The one crash list is the run's start list (#618); none is read after
+    // the timeout, by the failure probe or the failure evidence.
+    expect(bridge.of('listCrashes')).toHaveLength(1);
+    expect(bridge.methods().slice(bridge.methods().indexOf('tap'))).not.toContain('listCrashes');
     expect(bridge.of('screenshot').map((c) => path.basename(c.args[0]))).toEqual(['step_tap_more_failure.png']);
   });
 

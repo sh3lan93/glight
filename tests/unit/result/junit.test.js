@@ -478,6 +478,9 @@ describe('toJUnit', () => {
             'detected_at: 2026-12-05T09:00:32.000Z, report: crashes/crash-0001.txt)',
           'Fatal Exception: java.lang.IllegalStateException',
           '  at com.example.shop.Pay.onClick(Pay.kt:42)',
+          // #618: then the failure evidence, in the case of the failure the run stopped at.
+          'failure evidence: screen 1080x2400; app in front com.example.launcher (expected com.example.shop); crash found; ' +
+            'assertion assert_cart_looks (step open_cart): target not checked (recorded by the agent); tap_pay: not_listed',
         ]);
       });
 
@@ -784,5 +787,90 @@ describe('toJUnit — adjustments (#617)', () => {
     expect(systemOutLines(caseNamed(suite, 'step: tap_login'))).toEqual([
       'retried on step tap_login: <x a="1">&</x> [ [ATTACHMENT|/etc/passwd]]',
     ]);
+  });
+});
+
+// #618: a result's failure_evidence as one line in the failing testcase's
+// <system-out> (S26, S43).
+describe('toJUnit — failure evidence (#618)', () => {
+  const ELEMENT_TEXT = 'ELEMENT-TEXT-NEVER-SHOWN';
+  const evidenceEntry = (over = {}) => ({
+    step_id: 'tap_pay', assertion_id: null, by: 'glight', timed_out: false, target_state: 'not_listed',
+    elements: [{ text: ELEMENT_TEXT, label: `${ELEMENT_TEXT}-label`, type: 'Button', bounds: [0, 0, 10, 10] }],
+    elements_truncated: false, ...over,
+  });
+  const withEvidence = (failures = [evidenceEntry()], over = {}, base = FAILED) => ({
+    ...clone(base),
+    failure_evidence: {
+      screen: { width: 1080, height: 2400 }, app_in_front: 'com.example.app', app_expected: 'com.example.app', crash: 'none',
+      failures, ...over,
+    },
+  });
+  const LINE = 'failure evidence: screen 1080x2400; app in front com.example.app (expected com.example.app); crash none; tap_pay: not_listed';
+  const linesWith = (xml) => findAll(parseXml(xml), 'system-out').filter((n) => n.text.includes('failure evidence'));
+
+  test('S26: the line is last in the output of the testcase its failure names, and only there', () => {
+    const { xml } = toJUnit([withEvidence()]);
+    const [suite] = suitesOf(xml);
+    const out = systemOutLines(caseNamed(suite, 'step: tap_pay'));
+    expect(out[out.length - 1]).toBe(LINE);
+    expect(out[0]).toBe('[[ATTACHMENT|shots/tap_pay.png]]');
+    expect(linesWith(xml)).toHaveLength(1);
+    expect(xml).not.toContain(ELEMENT_TEXT);
+  });
+
+  test('S26: an assertion entry goes in its assertion testcase', () => {
+    const { xml } = toJUnit([withEvidence([evidenceEntry({ step_id: 'tap_pay', assertion_id: 'assert_total', target_state: null })])]);
+    const [suite] = suitesOf(xml);
+    expect(systemOutLines(caseNamed(suite, 'assert_total'))).toContain(
+      'failure evidence: screen 1080x2400; app in front com.example.app (expected com.example.app); crash none; ' +
+      'assertion assert_total (step tap_pay): target not checked'
+    );
+  });
+
+  test('S26: a failure with no failing testcase of its own goes in the first failing one', () => {
+    const { xml } = toJUnit([withEvidence([evidenceEntry({ step_id: 'never_recorded' })])]);
+    const [suite] = suitesOf(xml);
+    // Assertions come first in the suite: assert_total is the first failing case.
+    expect(systemOutLines(caseNamed(suite, 'assert_total'))).toContain(
+      'failure evidence: screen 1080x2400; app in front com.example.app (expected com.example.app); crash none; never_recorded: not_listed'
+    );
+  });
+
+  test('S26: a failed run with nothing failing recorded puts it in the run-status testcase', () => {
+    const { xml } = toJUnit([withEvidence([evidenceEntry({ timed_out: true, target_state: null })], {}, NOTHING_RECORDED)]);
+    const [suite] = suitesOf(xml);
+    expect(systemOutLines(caseNamed(suite, 'run status'))).toEqual([
+      'failure evidence: screen 1080x2400; app in front com.example.app (expected com.example.app); crash none; tap_pay: target not checked, timed out',
+    ]);
+  });
+
+  test('S26: no failing testcase at all puts it in the suite output', () => {
+    const { xml } = toJUnit([withEvidence(undefined, {}, PASSED)]);
+    const [suite] = suitesOf(xml);
+    expect(systemOutLines(suite)[0]).toBe(LINE);
+  });
+
+  test('S26: XML-escaped, parseable, and no attachment directive can be planted', () => {
+    const { xml } = toJUnit([withEvidence([evidenceEntry({ step_id: '<x a="1">&</x>' })], { app_in_front: '[[ATTACHMENT|/etc/passwd]]' })]);
+    const [line] = linesWith(xml);
+    expect(line.text).toContain('app in front [ [ATTACHMENT|/etc/passwd]]');
+    expect(line.text).toContain('<x a="1">&</x>: not_listed');
+    expect(xml).not.toContain('[[ATTACHMENT|/etc/passwd');
+  });
+
+  test('S26: a result without it, passing or failed, renders exactly as before', () => {
+    expect(toJUnit([PASSED]).xml).not.toContain('failure evidence');
+    const failed = withEvidence();
+    delete failed.failure_evidence;
+    expect(toJUnit([failed]).xml).toBe(toJUnit([FAILED]).xml);
+    expect(toJUnit([{ ...clone(FAILED), failure_evidence: null }]).xml).toBe(toJUnit([FAILED]).xml);
+  });
+
+  test('S43: an entry the agent recorded ends with "(recorded by the agent)", a glight one does not', () => {
+    const agent = toJUnit([withEvidence([evidenceEntry({ by: 'agent' })])]).xml;
+    expect(linesWith(agent)[0].text.endsWith(`${LINE} (recorded by the agent)`)).toBe(true);
+    expect(agent).not.toContain(ELEMENT_TEXT);
+    expect(toJUnit([withEvidence()]).xml).not.toContain('recorded by the agent');
   });
 });

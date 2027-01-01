@@ -90,6 +90,27 @@ const RESULT_CAPABILITIES = {
     writeCheck: 'substring',
     schemaPointer: '/properties/adjustments',
   },
+  // #618: the facts of a failure, read by glight itself and written by
+  // recordFailureEvidence into the root `failure_evidence`: `glight run`
+  // records them in-process, and an agent asks for them with `--evidence` on
+  // the failing add-step or on the add-assertion of a verdict glight assert
+  // decided false. The agent supplies no fact.
+  failure_evidence_step: {
+    verb: 'add-step',
+    flags: ['--evidence'],
+    store: 'recordFailureEvidence',
+    writes: 'this._failureEvidence = merged',
+    writeCheck: 'substring',
+    schemaPointer: '/properties/failure_evidence',
+  },
+  failure_evidence_assertion: {
+    verb: 'add-assertion',
+    flags: ['--evidence'],
+    store: 'recordFailureEvidence',
+    writes: 'this._failureEvidence = merged',
+    writeCheck: 'substring',
+    schemaPointer: '/properties/failure_evidence',
+  },
   observation: {
     verb: 'add-step',
     flags: ['--observation'],

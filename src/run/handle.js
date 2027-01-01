@@ -188,6 +188,9 @@ async function replayAndFinalize(
       updateReferences,
       env,
       secrets,
+      // The platform the device lookup already reported (#618): an iOS crash
+      // report is matched by its own text, never read on another platform.
+      platform: device ? device.platform : null,
     });
   } catch (err) {
     // An unexpected error (a store write, a bug) still ends the run

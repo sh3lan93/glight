@@ -30,6 +30,7 @@ function captureEmitters() {
       setVerb: () => {},
       setRunId: () => {},
       setSessionId: () => {},
+      setUsedDevice: () => {},
       getRunId: () => null,
       getVerb: () => null,
     },

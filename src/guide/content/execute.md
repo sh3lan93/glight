@@ -127,6 +127,7 @@ Then finalize again with the last line of the hint, `glight result finalize --ru
    If the hint says the step stopped at one of its sub-steps, do that sub-step and every later sub-step of it, then record the parent with the line the hint prints, once. Never record the sub-step itself: its record would not replace the pending one, and the run would stay `incomplete`.
    For a subscenario call the hint names that sub-step by its expanded id (`<call id>.<inner id>`): do it and the call's remaining sub-steps as 4.4 describes but without recording them, copy its outputs, and record the call step once with the line the hint prints, with a `--capture` for each output.
 3. **Perform every later step** in scenario order with the one-shot verbs (section 4), recording each with `glight result add-step` and each of its assertions with `glight result add-assertion` (section 5). Stop at a failed step, as the runner does.
+   When a step you perform here fails, or `glight assert` decides one of its verdicts false, record its failure evidence as 4.2 describes: add `--evidence --scenario <scenario path>` to that `glight result add-step` or `glight result add-assertion`, right after the failure screenshot and before any other device verb. This applies to the pending step too, when it fails. glight reads the facts itself, you never type one, and recording never changes the outcome. Because `glight run` started this run, glight compares the crash list with the one it read at the start, so `crash` can read `found` or `none` here; it reads `unknown` when that first read failed. The app in front is still not proof that the app closed: the home screen can be named while a permission dialog shows.
 4. **Finalize again** with the last line of the hint, `glight result finalize --run-id <run id> --scenario <path>`. With `--scenario`, finalize reads `incomplete` while any step or assertion the scenario declares has no record, and the hint lists each one; record a step that did not apply as `skipped` rather than leaving it out.
 
 In your report, say that the unattended run stopped at that step and that you completed the rest by hand.
@@ -181,11 +182,21 @@ For each step in the scenario:
 
 **4.2 Handle step outcome**
 
-- `"fail"` (default): capture a failure screenshot, apply the Flakiness Detector logic, record as failed via `glight result add-step --status fail --error-message <text> --screenshot <path>`.
+- `"fail"` (default): capture a failure screenshot, apply the Flakiness Detector logic to what you already saw (run no other device verb first), and record as failed, with its failure evidence, via `glight result add-step --status fail --error-message <text> --screenshot <path> --evidence --scenario <scenario path>`.
 - `"skip"`: mark `skipped`, continue silently, do NOT fail the scenario.
 - `"retry"`: apply `retry_policy` (up to `max_attempts`, waiting `backoff_ms` between attempts). If all retries fail → treat as `"fail"`.
 - `optional: true` overrides a failure to `"skip"`.
 - `sub_steps`: when the parent succeeds, execute each sub-step in order under the same rules, then resume at the next top-level step.
+
+**Record the failure evidence.** The result of a failed run says what the device showed when it failed. On a manual replay you say only which failure to record, and glight reads the rest:
+
+- Add `--evidence --scenario <scenario path>` to the `glight result add-step` of the failed step that stops your run: `glight result add-step --run-id <run id> --step-id <id> --status fail --error-message <text> --screenshot <path> --evidence --scenario <scenario path>`. For a sub-step of a subscenario call, pass its expanded id (`<call id>.<inner id>`).
+- Add `--evidence --scenario <scenario path>` to the `glight result add-assertion` of a verdict `glight assert` decided false: `glight result add-assertion --run-id <run id> --step-id <id> --assertion-id <id> --type <t> --pass false --message <text> --evidence --scenario <scenario path>`. Never add it to a verdict you judged yourself (`--judge agent`), to a passed or skipped step, or to a verdict that passed; glight refuses it there.
+- Record it right after the failure screenshot and before any other device verb, so glight reads the screen the failure left.
+- glight reads the facts itself: the screen size, the app in front, the element list, where the target was, and whether the app crashed. You never type a fact; an option that names one is refused.
+- Recording it never changes the outcome. The step or verdict is recorded as you gave it, and a fact glight could not read is left empty.
+- `crash` reads `unknown` unless `glight run` started the run and stopped for you (section 3), because only then does glight hold a crash list from the start to compare with.
+- The app in front is not proof that the app closed: the home screen can be named while a permission dialog shows.
 
 **4.3 Variable capture**
 

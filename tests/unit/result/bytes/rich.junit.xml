@@ -78,7 +78,8 @@ screenshot: screenshots/run_20261205_090000/tap_pay.png</failure>
       <system-out>[[ATTACHMENT|screenshots/run_20261205_090000/tap_pay.png]]
 crash (id: crash-0001, process: com.example.shop, step: tap_pay, timestamp: 2026-12-05 09:00:31, detected_at: 2026-12-05T09:00:32.000Z, report: crashes/crash-0001.txt)
 Fatal Exception: java.lang.IllegalStateException
-  at com.example.shop.Pay.onClick(Pay.kt:42)</system-out>
+  at com.example.shop.Pay.onClick(Pay.kt:42)
+failure evidence: screen 1080x2400; app in front com.example.launcher (expected com.example.shop); crash found; assertion assert_cart_looks (step open_cart): target not checked (recorded by the agent); tap_pay: not_listed</system-out>
     </testcase>
     <testcase name="step: read_receipt" classname="checkout_rich" file="scenarios/checkout_rich.json" time="0.012">
       <properties>

@@ -25,6 +25,11 @@
 // the crashes and observations no step claimed. Several runs get a summary
 // table on top linking to `#run-<index>`.
 //
+// Failure evidence (#618): a result that has it shows evidenceLine
+// (src/result/failure-evidence.js) as one plain paragraph right under the
+// run's name, above the adjustments and the run facts; never the element
+// list.
+//
 // Adjustments (#617, report-context's `adjustments`): a run that needed any
 // gets a badge beside its status ("2 adjustments"), the list of every entry
 // under its name, above the run facts, and a note last in each step and
@@ -67,6 +72,7 @@ const { isPlainObject } = require('../util/is-plain-object');
 const { ownValue } = require('../util/own-key');
 const { CLI_NAME } = require('../brand');
 const { adjustmentParts, adjustmentsLabel } = require('./adjustment-kinds');
+const { evidenceLine } = require('./failure-evidence');
 
 const CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
 
@@ -371,9 +377,13 @@ function runHtml({ result, run }, index, images) {
   const tags = tagsOf(result);
   const unclaimedCrashes = run.rest.filter((n) => n.kind === 'crash');
   const unclaimedObservations = run.rest.filter((n) => n.kind === 'observation');
+  const evidence = evidenceLine(result.failure_evidence);
   return [
     `<section class="run" id="run-${index}">`,
     `<h2>${badge(runClass(result, run), statusLabel(result))} ${adjustedBadge(run.adjustments)}${escapeHtml(run.name)}</h2>`,
+    // The failure evidence (#618) as one plain line; a run without it keeps
+    // its bytes.
+    ...(evidence ? [`<p>${escapeHtml(evidence)}</p>`] : []),
     // A run with none keeps its bytes: no line at all, not an empty one.
     ...(run.adjustments.length ? [adjustmentList(run.adjustments)] : []),
     factList([
