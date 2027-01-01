@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-17" />
+  <meta property="article:modified_time" content="2027-01-01" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.5.0-rc.2","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight","keywords":"mobile-testing, e2e, qa, android, ios, flutter, react-native, mcp, mcp-server, ai-agent, claude-code, cursor, test-automation, mobile-mcp, simulator, emulator"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Mobile tests in CI with GitHub Actions","description":"Copy a GitHub Actions workflow that boots an Android emulator, runs Greenlight with JUnit and HTML reports, and handles exit codes 0, 6, 7 and ANR dialogs.","url":"https://sh3lan93.github.io/glight/ci/github-actions/","mainEntityOfPage":"https://sh3lan93.github.io/glight/ci/github-actions/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-17"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.5.0-rc.3","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight","keywords":"mobile-testing, e2e, qa, android, ios, flutter, react-native, mcp, mcp-server, ai-agent, claude-code, cursor, test-automation, mobile-mcp, simulator, emulator"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Mobile tests in CI with GitHub Actions","description":"Copy a GitHub Actions workflow that boots an Android emulator, runs Greenlight with JUnit and HTML reports, and handles exit codes 0, 6, 7 and ANR dialogs.","url":"https://sh3lan93.github.io/glight/ci/github-actions/","mainEntityOfPage":"https://sh3lan93.github.io/glight/ci/github-actions/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2027-01-01"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Ci","item":"https://sh3lan93.github.io/glight/ci/"},{"@type":"ListItem","position":3,"name":"CI with GitHub Actions","item":"https://sh3lan93.github.io/glight/ci/github-actions/"}]}</script>
 </head>
   
@@ -2325,6 +2325,10 @@
 <span class="w">            </span><span class="no">.glight/screenshots/</span>
 <span class="w">          </span><span class="nt">if-no-files-found</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">warn</span>
 </code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Who can read the artifact</p>
+<p>The uploaded results hold more than pass or fail. A failed run's result records the <a href="../../reference/result-schema/#failure_evidence-object">failure evidence</a>, which holds the text of the failing screen's elements. Values the scenario reads through <code>${env.NAME}</code> are masked; any other text on that screen is not. Anyone who can download the artifact can read it, so check who can read your workflow's artifacts, and how long they are kept, before you upload results from a screen that shows personal or account data.</p>
+</div>
 <p><code>glight suite</code> runs the selected scenarios one after another on one device. It accepts files or directories; a directory contributes its top-level <code>*.json</code> files, sorted by name. Use <code>--include-tags smoke</code> or <code>--exclude-tags flaky</code> to filter, and <code>--fail-fast</code> if you want the suite to stop at the first failed scenario. A timeout always stops it.</p>
 <p><code>glight suite</code> also loads every selected scenario strict before any device work, so a scenario with an unsupported action or a broken reference refuses the whole suite. The explicit <code>validate --strict</code> loop is there to fail with a clear per-file error before the device step if you prefer that.</p>
 <h2 id="exit-codes">Exit codes<a class="headerlink" href="#exit-codes" title="Permanent link">&para;</a></h2>
@@ -2450,7 +2454,7 @@ glight<span class="w"> </span>suite<span class="w"> </span>--junit<span class="w
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 17, 2026 15:38:24 UTC">December 17, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="January 1, 2027 16:52:28 UTC">January 1, 2027</span>
   </span>
 
     

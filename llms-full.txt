@@ -1538,6 +1538,9 @@ jobs:
             .glight/screenshots/
           if-no-files-found: warn
 
+Who can read the artifact
+The uploaded results hold more than pass or fail. A failed run's result records the failure evidence, which holds the text of the failing screen's elements. Values the scenario reads through ${env.NAME} are masked; any other text on that screen is not. Anyone who can download the artifact can read it, so check who can read your workflow's artifacts, and how long they are kept, before you upload results from a screen that shows personal or account data.
+
 glight suite runs the selected scenarios one after another on one device. It accepts files or directories; a directory contributes its top-level *.json files, sorted by name. Use --include-tags smoke or --exclude-tags flaky to filter, and --fail-fast if you want the suite to stop at the first failed scenario. A timeout always stops it.
 glight suite also loads every selected scenario strict before any device work, so a scenario with an unsupported action or a broken reference refuses the whole suite. The explicit validate --strict loop is there to fail with a clear per-file error before the device step if you prefer that.
 Exit codes
@@ -1644,7 +1647,7 @@ Stability promise for what version pinning guarantees.
     
       
     
-    December 17, 2026
+    January 1, 2027
 
 ---
 
@@ -2609,11 +2612,11 @@ Replay several scenarios unattended in one invocation, one after another on one 
 glight assert <type> [--target --expected --operator --count --pattern --variable --permission --device --reference <path> --tolerance <n> --mask <x,y,w,h \| element description>… --update-references]
 Evaluate an assertion; mechanical types are decided by the CLI over the element list, screenshot_match is decided by the CLI against a reference screenshot, and the remaining visual types are deferred to the agent. A failed verdict exits 6 (test_failed) with the verdict in data. For screenshot_match, data.adjustments lists what the comparison needed as {kind, message} (screen_unsettled when it compared a screen that never settled, baseline_recorded when --update-references recorded a baseline; empty when none), and the Record it: command in the hint carries one --adjustment "<kind>:<message>" for each, so copying it records them
 
-glight result add-step --run-id --step-id --status [--scenario-id --attempts --screenshot --error-message --observation <type>:<message> --capture <name>=<value> --adjustment <kind>:<message>]
-Append a step result to a run; --observation, --capture and --adjustment are repeatable. --adjustment records an adjustment only the agent saw, first_of_many (several on-screen elements matched and it used the first), with by: "agent"; the store derives retried from --attempts on a passing step and failure_skipped from --status skipped with --error-message, and --adjustment refuses those and every other kind with invalid_input (exit 3), the hint naming where each comes from. Every --observation, --capture and --adjustment is checked before anything is written, so a refused one writes nothing from the call. Returns {run_id, step, observations, captured_variables, adjustments}; adjustments is the entries this call recorded, derived and given. A record for a --step-id that glight run left needs_agent replaces that pending record in place and adds a state_context observation saying what the runner left to the agent; any other record appends. For a parent step left pending by one of its sub-steps, record the parent, not the sub-step. --status accepts pass | fail | skipped | error (and passed, failed, skip) and rejects anything else with invalid_input (exit 3)
+glight result add-step --run-id --step-id --status [--scenario-id --attempts --screenshot --error-message --observation <type>:<message> --capture <name>=<value> --adjustment <kind>:<message> --evidence --scenario <path>]
+Append a step result to a run; --observation, --capture and --adjustment are repeatable. --adjustment records an adjustment only the agent saw, first_of_many (several on-screen elements matched and it used the first), with by: "agent"; the store derives retried from --attempts on a passing step and failure_skipped from --status skipped with --error-message, and --adjustment refuses those and every other kind with invalid_input (exit 3), the hint naming where each comes from. Every --observation, --capture and --adjustment is checked before anything is written, so a refused one writes nothing from the call. --evidence --scenario <path> has glight read and record the failure evidence of the failed step that stops the agent's run (see Failure evidence from an agent). Returns {run_id, step, observations, captured_variables, adjustments}, plus failure_evidence with --evidence; adjustments is the entries this call recorded, derived and given. A record for a --step-id that glight run left needs_agent replaces that pending record in place and adds a state_context observation saying what the runner left to the agent; any other record appends. For a parent step left pending by one of its sub-steps, record the parent, not the sub-step. --status accepts pass | fail | skipped | error (and passed, failed, skip) and rejects anything else with invalid_input (exit 3)
 
-glight result add-assertion --run-id --step-id --type --pass <true\|false\|pending> [--judge <agent\|none> --scenario-id --assertion-id --message --expected --actual --reference-screenshot <path> --actual-screenshot <path> --diff-screenshot <path> --similarity-score <0..1>]
-Record an assertion verdict against a step. --reference-screenshot, --actual-screenshot, --diff-screenshot and --similarity-score record a screenshot_match comparison; glight assert screenshot_match prints the exact command in its hint, with --diff-screenshot when the comparison wrote a diff image. --pass pending records the assertion as needs_agent (no verdict yet). --judge records who decided: agent with a true/false verdict, none with pending (implied when omitted). --judge agent with pending and --judge none with a verdict fail with invalid_input (exit 3). A verdict for an --assertion-id that is needs_agent replaces it in place; pending for an id already decided fails with invalid_input. --adjustment <kind>:<message> (repeatable, --type screenshot_match only) records the screen_unsettled or baseline_recorded adjustment glight assert screenshot_match printed, on this assertion's id (the one the store assigns when --assertion-id is omitted), with by: "glight"; any other kind or type fails with invalid_input and writes nothing. Returns {run_id, assertion, adjustments}
+glight result add-assertion --run-id --step-id --type --pass <true\|false\|pending> [--judge <agent\|none> --scenario-id --assertion-id --message --expected --actual --reference-screenshot <path> --actual-screenshot <path> --diff-screenshot <path> --similarity-score <0..1> --evidence --scenario <path>]
+Record an assertion verdict against a step. --reference-screenshot, --actual-screenshot, --diff-screenshot and --similarity-score record a screenshot_match comparison; glight assert screenshot_match prints the exact command in its hint, with --diff-screenshot when the comparison wrote a diff image. --pass pending records the assertion as needs_agent (no verdict yet). --judge records who decided: agent with a true/false verdict, none with pending (implied when omitted). --judge agent with pending and --judge none with a verdict fail with invalid_input (exit 3). A verdict for an --assertion-id that is needs_agent replaces it in place; pending for an id already decided fails with invalid_input. --adjustment <kind>:<message> (repeatable, --type screenshot_match only) records the screen_unsettled or baseline_recorded adjustment glight assert screenshot_match printed, on this assertion's id (the one the store assigns when --assertion-id is omitted), with by: "glight"; any other kind or type fails with invalid_input and writes nothing. --evidence --scenario <path> has glight read and record the failure evidence of a verdict glight assert decided false (see Failure evidence from an agent). Returns {run_id, assertion, adjustments}, plus failure_evidence with --evidence
 
 glight result finalize --run-id [--scenario <path> --scenario-id --status --duration --app-version --device-model --api-level --environment --summary]
 Assemble the final result file and auto-harvest memory. A metadata flag left out keeps the value the run already recorded, else unknown. --status accepts passed | failed | error | incomplete and rejects anything else with invalid_input (exit 3); omitting it derives the status from the recorded steps and assertions: error if any step errored, else failed if any step or assertion failed, else incomplete if any is needs_agent, else passed; skipped steps do not count. An explicit --status may equal the derived status or make the run worse (failed, error), never better: passed over a derived incomplete, failed or error, passed over a run with nothing recorded (unless --scenario names a scenario that declares no assertions), and incomplete with nothing pending are refused with invalid_input and nothing written. A run that finalizes as failed or error exits 6 (test_failed), and one that finalizes as incomplete exits 7 (incomplete), with the full result in data. --scenario checks every recorded step and assertion id, and the scenario_id, against that scenario file and records its SHA-256 in executor (covering every subscenario it reaches, which executor.subscenarios lists); a mismatch, or a file or reached subscenario that differs from the one the run recorded, fails with invalid_input and writes nothing. With --scenario, a run that would derive passed but never recorded a step or assertion the scenario declares finalizes incomplete (exit 7) and lists them in data.unrecorded and the hint, and an explicit --status passed over it is refused. The result always carries adjustments ([] when none), and the hint of a passing run names them, in the same words as glight run's hint
@@ -2885,6 +2888,10 @@ Screenshots are embedded, read from the paths the result file records (relative 
 A subscenario call shows its inner steps in the row of the top-level step it belongs to (the call itself, or a step whose sub_steps hold it), as a collapsible group, open when the run stopped inside that call: each inner step with its status, error and screenshot, under its expanded id. A sub-step that is not inside a call is not listed; its parent's row says which sub-step stopped it.
 It is classified as the JUnit report is, so the counts match: a needs_agent step or assertion shows as pending, in its own colour, never as passed or failed. Only passed is green; any other status, or one the report does not recognise, reads red, and a red run with nothing failing recorded gets a run status row.
 Nothing in it can load or run. The page has no script and no external URL, every value from the result file is escaped, and its Content-Security-Policy allows only inline styles and data: images, so it opens safely from an untrusted CI artifact.
+
+Failure evidence from an agent
+An agent that replays a scenario itself adds --evidence --scenario <path> to the result add-step of the failed step that stops its run, and to the result add-assertion of a verdict glight assert decided false, right after the failure screenshot and before any other device verb. --evidence takes no value. The agent names only the failure; glight reads the screen size, the app in front, the element list and the crash list itself, bounded, takes the target and the app ID from the scenario, and records one failure_evidence entry with by: "agent". The entry appears in the verb's data.failure_evidence, without elements, or null when nothing could be stored. A step inside a subscenario call is named by its expanded id, such as open_cart.tap_cart. Reading never changes the verb's ok, exit code or record: a fact glight could not read is null, and after an engine timeout in the run's trace nothing is read.
+Every refusal comes before anything is written, so the step or verdict is not recorded either, and no device call is made. These fail with invalid_input (exit 3), the hint naming --evidence --scenario <path>: --evidence with a value, or with no --scenario; result add-step --evidence with a --status other than fail or error; result add-assertion --evidence with --pass true or pending, or with --judge agent; a step or assertion id the scenario does not declare, or an assertion recorded against another step than its after_step; a run that already holds evidence from glight run; and an option that would name a fact (--screen, --app-in-front, --crash, --target-state, --timed-out, --elements), since none exists. A scenario that cannot be loaded fails as result finalize --scenario does: invalid_input for a file that cannot be read, is invalid or differs from the one the run recorded, environment (exit 5) for a path the workspace rules refuse.
 
 Run ids
 --run-id names the run's file, .glight/results/<run-id>.json, so every result verb (add-step, add-assertion, add-crash, finalize, export) applies the same rule: the id must be a non-empty single path segment with no path separator and no NUL character. Anything else fails with invalid_input (exit 3) before anything is read or written. The id doesn't have to match run_YYYYMMDD_HHMMSS: ci-build-42 is accepted, nightly/42 and ../x are not.
@@ -4914,6 +4921,7 @@ Run Result
 ├─ Assertions Array (assertion verdicts with expected/actual values)
 ├─ Observations Array (regression/flakiness/state context insights)
 ├─ Adjustments Array (what a run needed to pass that the scenario did not say)
+├─ Failure Evidence (what the device showed when the run failed)
 ├─ Captured Variables (values extracted via capture_value steps)
 ├─ Executor (who produced the result, from which scenario file)
 ├─ Tags (the scenario's tags, when a scenario was named)
@@ -4996,6 +5004,11 @@ adjustments
 array
 No
 What the run needed to pass that the scenario did not say: a retry, a skipped failure, the first of several matches, and so on (see adjustments[] Array Items). Written by every finalize since 3.5, empty when none; absent in older files, which read as none. It never changes the status
+
+failure_evidence
+object
+No
+What the device showed when the run failed: the screen size, the app in front, whether the app crashed and, per failure, where its target was (see failure_evidence Object). Written only when the run's status is failed or error; absent otherwise and in older files. It never changes the status
 
 executor
 object
@@ -5385,8 +5398,95 @@ A screenshot_match recorded a new baseline
 Same as screen_unsettled
 
 The kinds are one closed list in src/result/adjustment-kinds.js; the schema's kind enum, the --adjustment parser and every output follow it. glight run's hint and --human, glight result finalize's hint, glight suite, and the HTML and JUnit reports show a run's adjustments; a passing run still reads as passed in each.
+failure_evidence Object
+failure_evidence records what the device showed when a run failed, so a person or an agent can tell a missing element from a crash or a screen that never came. glight reads every fact itself after the failure. It is written only when the run's status is failed or error: a passing or incomplete result has no failure_evidence key. Recording it never changes the run's status, messages or exit code. Every read is bounded, and a fact glight could not read is null.
+
+Field
+Type
+Required
+Description
+
+screen
+object | null
+Yes
+The screen size after the failure, { "width": <int>, "height": <int> }, or null when it could not be read
+
+app_in_front
+string | null
+Yes
+The app in front after the failure, or null when it could not be read. It is not proof that the app closed: the home screen can be named while a permission dialog shows
+
+app_expected
+string | null
+Yes
+The scenario's app ID (app_package)
+
+crash
+string
+Yes
+"found", "none" or "unknown" (see Crash)
+
+failures
+array
+Yes
+One entry per failed step or assertion, described below
+
+Each failures[] entry:
+
+Field
+Type
+Required
+Description
+
+step_id
+string
+Yes
+The failed step, or for an assertion the step it follows. A step inside a subscenario call is named by its expanded id, such as open_cart.tap_cart, as in the rest of the result
+
+assertion_id
+string | null
+Yes
+The failed assertion, or null for a step
+
+by
+string
+Yes
+Who recorded the entry: "glight" for glight run, "agent" for result add-step or result add-assertion with --evidence. No option sets it
+
+timed_out
+boolean
+Yes
+true when the failure was an engine timeout. Nothing more is read after one, so the facts are null and crash is unknown; the failure screenshot is still taken
+
+target_state
+string | null
+Yes
+Where the step's target or target_pattern was in the last element list the step or assertion read (read once after the failure when it read none): "on_screen" (its bounds meet the screen, even in part), "off_screen" (listed, but outside the screen), "not_listed" (no element matched), or null when the step has no target, its target reads a variable nothing captured, or the list or screen size could not be read
+
+elements
+array | null
+Yes
+The element list read after the failure, each element with only text, label, type and bounds; at most 300 elements, or null when it was not read
+
+elements_truncated
+boolean
+Yes
+true when the list held more than 300 elements and only the first 300 were kept
+
+An entry is recorded once per step and assertion; a later record for the same pair replaces it.
+Crash
+glight run reads the device's crash list when the run starts, before the first precondition or app launch, and again after the failure, and compares the two by each report's id. A report is new when its id is not in the first list; a report with no id always counts as new. A new report counts as the app's crash when its process is the app ID, or, on iOS, when the report's own header names the app's exact bundle id (glight reads the text of that report to check). A program name alone, such as Runner, never counts, because every Flutter app's program has that name.
+
+found: a new report is the app's crash. Each such report that has an id is added to the result's crashes. A report without an id makes crash read found but is not added to crashes, since nothing names it.
+none: both lists were read and no report is new.
+unknown: anything else, for example a list that could not be read, or a new report that names another process.
+
+Evidence an agent records
+An agent that replays a scenario itself records the evidence by adding --evidence --scenario <path> to the glight result add-step of the failed step that stops its run, or to the glight result add-assertion of a verdict glight assert decided false (see Failure evidence from an agent). Its entries have by: "agent". The agent names only the failure and the scenario; glight reads the screen size, the app in front, the element list and the crash list itself, and takes the target and app ID from the scenario. No option lets an agent type a fact. glight also decides timed_out from the run's trace: when the last device verb before the record, leaving out glight screenshot, ended in an engine timeout, nothing is read. Only a verb that uses the device counts: one that does not, such as glight guide, run between the timeout and the record, changes nothing.
+On the agent's path crash reads unknown, unless a glight run under the same run id stopped incomplete and left the crash list it read at the start. Values the scenario reads with ${env.NAME} are masked in what --evidence records, as glight run masks them.
+Internal keys of an incomplete result. While a run is not finalized as failed or errored, the result file may hold two keys whose names start with _: _crash_baseline, the crash list glight run read at the start of a run that stopped incomplete, and _failure_evidence, agent evidence that waits for a finalize that derives failed or error. They are internal, not part of the result format, and may change. The reports and glight result export do not show them, and a result finalized passed, failed or error never holds the crash list.
 Secrets read from the environment
-glight run (and glight suite) writes every value a scenario read with ${env.NAME} as ***, wherever it would appear: in any string of the result file (error_message, observation messages, assertion expected, actual and message, captured_variables), and so in the JUnit and HTML reports, glight result export, memory/run-history.md, and the data.failures, error and hint of the run's output (--human included). The value is masked in place: no field is added or removed, so the schema does not change. Every occurrence of the value is masked, including inside a longer string or a value captured from the screen, and short values are masked too.
+glight run (and glight suite) writes every value a scenario read with ${env.NAME} as ***, wherever it would appear: in any string of the result file (error_message, observation messages, assertion expected, actual and message, captured_variables, the element text in failure_evidence), and so in the JUnit and HTML reports, glight result export, memory/run-history.md, and the data.failures, error and hint of the run's output (--human included). The value is masked in place: no field is added or removed, so the schema does not change. Every occurrence of the value is masked, including inside a longer string or a value captured from the screen, and short values are masked too.
 The device engine's log (.glight/.session/daemon.log) masks the arguments of every call a step's value can reach, whether or not the value came from the environment: the typed text (type), the URL (open_url), the button (press_button), the app path (install_app) and the orientation (set_orientation), in the logged call, its response and a failure message. A failed call of one of those records no message in .glight/.logs/daemon.ndjson. If you set LOG_FILE for the engine yourself, that file is written by the engine unfiltered; glight never sets it.
 Text an agent records itself with glight result add-step or add-assertion (an --adjustment message included) is stored as given; an agent that types secrets with glight type --env never holds the value. Screenshots are not masked; a password field already hides its text on screen.
 Field Validation Rules
@@ -11872,6 +11972,7 @@ data payloads
 The keys a verb documents in data on the CLI Verbs page are additive only: a release within a major may add a key, never remove or rename one. Only the keys of glight run's and glight suite's data are checked by a test. The other verbs keep this promise by review, glight scenario list, glight subscenario list, glight validate --expanded, glight migrate and the checks[] of glight doctor among them.
 glight run <scenario> is frozen and grew since 3.3.0 without a break: its argument may also be a scenario id, which reads .glight/scenarios/<scenario_id>.json, and the argument . makes it an alias of glight suite with no path. glight run . returns the suite's data (the keys of glight suite's data, not glight run's), with the suite's exit codes and reports. Every argument that ran a scenario before 3.3.0 still runs the same scenario.
 Adjustments (3.5) are additive on every surface they touch: the result schema's optional root adjustments array, with its closed kind and by enums; the --adjustment option of glight result add-step and add-assertion; the adjustments key of the data of glight run, glight suite (each scenario's count, and totals.passed_with_adjustments), glight assert screenshot_match, result add-step and result add-assertion; and their lines in the HTML and JUnit reports. A result written before 3.5 has no adjustments and reads as none. Adding a kind to the kind enum is an addition; removing or renaming one is a major. An adjustment never changes a run's status or exit code.
+Failure evidence (3.5) is additive the same way: the result schema's optional root failure_evidence object, with its closed crash, target_state and by enums; the --evidence and --scenario options of glight result add-step and add-assertion; the failure_evidence key of their data; and its line in the HTML and JUnit reports. It is written only in a result whose status is failed or error, and a result written before 3.5 has none. The keys of an incomplete result whose names start with _ (_crash_baseline, _failure_evidence) are internal and not part of the format. Recording evidence never changes a run's status or exit code.
 What counts as a breaking change
 One rule covers every surface:
 
