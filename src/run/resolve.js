@@ -1,5 +1,7 @@
 'use strict';
 
+const { tapPoint } = require('../device/tap-point');
+
 // Target resolution for `glight run`. It began as the real-device E2E
 // harness's resolver; the harness copy was retired in replay R7 (#283), and
 // the harness now runs every scenario through `glight run`, so this is the one
@@ -19,6 +21,10 @@
 // matcher or on-screen rule in this file, and the screen size is required: a
 // resolver that could run without it would silently tap off-screen copies
 // again.
+//
+// The returned `center` is where to tap: the element's own `center`, or, for
+// an element clipped by a screen edge, the centre of its visible part
+// (src/device/tap-point.js, #616). The returned `element` is as listed.
 
 // How many perceivable strings a miss lists. Enough to see what screen the
 // device is on; not a full dump.
@@ -49,12 +55,6 @@ function perceivable(elements) {
     }
   }
   return seen;
-}
-
-function centerOf(element) {
-  if (Array.isArray(element.center)) return element.center;
-  const [x1, y1, x2, y2] = element.bounds;
-  return [Math.round((x1 + x2) / 2), Math.round((y1 + y2) / 2)];
 }
 
 // How a miss names what it looked for: the target string, the pattern, or both.
@@ -103,7 +103,7 @@ function resolveTarget(elements, target, { onScreenMatches, offScreenNote }, { p
   }
   return {
     element,
-    center: centerOf(element),
+    center: tapPoint(element, screenSize),
     // Every candidate, so a caller can warn when the first-match rule had a
     // choice to make (a header and a nav item sharing a label, say).
     matches: candidates,

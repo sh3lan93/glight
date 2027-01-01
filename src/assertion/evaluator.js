@@ -448,7 +448,9 @@ function evaluate(assertion = {}, ctx = {}) {
 // copy of that resolver until replay R7 (#283); it now calls `glight run`.
 // `matches`, `findFirst` and `textOf` serve the run's other readers
 // (loading indicators, reference-screenshot masks, capture_value).
+// `finiteBounds` serves the tap point (src/device/tap-point.js, #616), so
+// "has usable bounds" means the same thing there as in `onScreen`.
 module.exports = {
   MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES, SCREEN_SIZE_TYPES, PREVIOUS_SCREEN_TYPES,
-  evaluate, matches, findFirst, onScreenMatches, offScreenNote, textOf, compare,
+  evaluate, matches, findFirst, onScreenMatches, offScreenNote, textOf, compare, finiteBounds,
 };

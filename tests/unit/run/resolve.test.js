@@ -153,4 +153,75 @@ describe('resolveTarget', () => {
       expect(() => resolveTarget([off, on], 'Notes', evaluator, { screenSize: null })).toThrow(/screenSize/);
     });
   });
+
+  // #616: a target partly off screen is tapped at the centre of the part
+  // inside the screen, not at the midpoint of its full bounds, which is off
+  // screen when more than half of it is clipped. The element itself, and its
+  // own `center`, are left as listed.
+  describe('a partly clipped element is tapped inside its visible part', () => {
+    const screenSize = { width: 1080, height: 2400 };
+    const resolveOne = (extra) => resolveTarget([el('Buy', extra)], 'Buy', evaluator, { screenSize });
+
+    test('S2: clipped at the bottom edge', () => {
+      const r = resolveOne({ bounds: [100, 2200, 300, 2700], center: [200, 2450] });
+      expect(r.center).toEqual([200, 2300]);
+      expect(r.element.bounds).toEqual([100, 2200, 300, 2700]);
+      expect(r.element.center).toEqual([200, 2450]);
+    });
+
+    test('S3: clipped at the top edge', () => {
+      expect(resolveOne({ bounds: [100, -300, 300, 100], center: [200, -100] }).center).toEqual([200, 50]);
+    });
+
+    test('S4: clipped at the left edge', () => {
+      expect(resolveOne({ bounds: [-500, 1000, 100, 1200], center: [-200, 1100] }).center).toEqual([50, 1100]);
+    });
+
+    test('S5: clipped at the right edge', () => {
+      expect(resolveOne({ bounds: [1000, 1000, 1600, 1200], center: [1300, 1100] }).center).toEqual([1040, 1100]);
+    });
+
+    test('S6: clipped at a corner, and at all four edges', () => {
+      expect(resolveOne({ bounds: [-200, -200, 200, 200], center: [0, 0] }).center).toEqual([100, 100]);
+      expect(resolveOne({ bounds: [-100, -100, 1180, 2500], center: [540, 1200] }).center).toEqual([540, 1200]);
+    });
+
+    test('S7: a fully visible element keeps its own center, the edge case too', () => {
+      expect(resolveOne({ bounds: [100, 500, 301, 601], center: [201, 551] }).center).toEqual([201, 551]);
+      // Ends exactly on the bottom and right edges: fully inside. A hand-set
+      // center shows it is not recomputed.
+      expect(resolveOne({ bounds: [100, 2300, 1080, 2400], center: [7, 7] }).center).toEqual([7, 7]);
+    });
+
+    test('S8: a 1-pixel sliver is tapped on the screen, never on the edge line', () => {
+      const bottom = resolveOne({ bounds: [100, 2399, 300, 2700], center: [200, 2550] }).center;
+      expect(bottom).toEqual([200, 2399]);
+      const left = resolveOne({ bounds: [-300, 1000, 1, 1200], center: [-150, 1100] }).center;
+      expect(left).toEqual([0, 1100]);
+      for (const [x, y] of [bottom, left]) {
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThan(screenSize.width);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y).toBeLessThan(screenSize.height);
+      }
+    });
+
+    test.each([
+      [[100, 2400, 300, 2600]],
+      [[-200, 1000, 0, 1200]],
+    ])('S9: an element only touching the screen from outside (%j) is not a candidate', (bounds) => {
+      const err = (() => { try { resolveOne({ bounds, center: [0, 0] }); } catch (e) { return e; } return null; })();
+      expect(err).toBeInstanceOf(TargetNotFoundError);
+      expect(err.message).toContain('(1 off-screen match ignored)');
+    });
+
+    test('S10: an element without finite bounds keeps its own center', () => {
+      expect(resolveOne({ bounds: undefined, center: [12, 34] }).center).toEqual([12, 34]);
+      expect(resolveOne({ bounds: [0, 0, NaN, 10], center: [56, 78] }).center).toEqual([56, 78]);
+    });
+
+    test('an element listed without a center is tapped at the midpoint of its bounds, as element-model rounds it', () => {
+      expect(resolveOne({ bounds: [100, 500, 301, 601], center: undefined }).center).toEqual([201, 551]);
+    });
+  });
 });
