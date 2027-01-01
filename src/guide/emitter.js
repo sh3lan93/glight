@@ -49,6 +49,8 @@ const TOPICS = {
     'Run a scenario. The agent replays each step through `glight` action verbs, evaluates checks with `glight assert`, and records progress with `glight result add-step` / `glight result finalize`.',
   setup:
     'Initialise the workspace. `glight setup` scaffolds the .glight/ workspace and a config; `glight config get/set` reads and updates it.',
+  repair:
+    'Repair a failed run. The agent reads a failed result (a run id or a result file), runs the scenario once more, names the cause, and proposes a tested scenario change the user approves, or a bug report.',
 };
 
 function emitGuide(topic, { projectRoot, contentDir } = {}) {

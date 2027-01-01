@@ -233,3 +233,35 @@ describe('the handover keeps the run\'s adjustments and adds the agent\'s (#617)
     expect(f.envelope.hint).toContain('2 adjustments were recorded (1 retried, 1 first_of_many)');
   });
 });
+
+// #621: a failed or errored finalize names the repair guide, with or without
+// hints of its own.
+describe('the repair hint on a failed finalize (#621)', () => {
+  const { finalizeAgainstScenario } = require('../../../src/result/finalize-against-scenario');
+  const { REPAIR_HINT } = require('../../../src/result/repair-hint');
+  const root = path.join(os.tmpdir(), 'glight-repair-hint');
+
+  const finalize = (status, hints) => finalizeAgainstScenario(
+    {
+      projectRoot: root,
+      finalizeRun: () => ({ result: { status, adjustments: [] }, store: { file: path.join(root, 'r.json') }, hints }),
+    },
+    { runId: 'run_1' },
+  );
+
+  test.each(['failed', 'error'])('%s, no other hint: before the sentence saying where to look', (status) => {
+    expect(REPAIR_HINT).toBe('To find why it failed, and repair the scenario if it is out of date, follow `glight guide repair`.');
+    expect(finalize(status, []).envelope.hint).toBe(
+      `${REPAIR_HINT} See data.steps_executed and data.assertion_results for what failed; the result is saved to r.json.`,
+    );
+  });
+
+  test.each(['failed', 'error'])('%s, with hints: after them', (status) => {
+    expect(finalize(status, ['memory not updated: disk full']).envelope.hint).toBe(`memory not updated: disk full ${REPAIR_HINT}`);
+  });
+
+  test.each(['passed', 'incomplete'])('%s: absent', (status) => {
+    expect(finalize(status, []).envelope.hint || '').not.toContain(REPAIR_HINT);
+  });
+});
+

@@ -3,7 +3,12 @@
 const { emitGuide, emitBootstrap } = require('../../src/guide/emitter');
 const { allHostsStaleNotice } = require('./stale-notice-fixture');
 
-const TOPICS = ['generate', 'execute', 'setup'];
+const TOPICS = ['generate', 'execute', 'setup', 'repair'];
+
+// Spelled out, so a new topic fails here until this guard covers it.
+it('covers every guide topic', () => {
+  expect(TOPICS).toEqual(Object.keys(require('../../src/guide/emitter').TOPICS));
+});
 
 // The CLI is the only interface the agent should see. Any leaked raw
 // mobile-mcp tool name (mobile_list_elements_on_screen, mobile_tap, ...) is a

@@ -87,9 +87,11 @@ describe('glight migrate (integration, #488)', () => {
           path.join('.claude', 'commands', 'glight-generate.md'),
           path.join('.claude', 'commands', 'glight-execute.md'),
           path.join('.claude', 'commands', 'glight-setup.md'),
+          path.join('.claude', 'commands', 'glight-repair.md'),
           path.join('.claude', 'skills', 'glight-generate', 'SKILL.md'),
           path.join('.claude', 'skills', 'glight-execute', 'SKILL.md'),
           path.join('.claude', 'skills', 'glight-setup', 'SKILL.md'),
+          path.join('.claude', 'skills', 'glight-repair', 'SKILL.md'),
           '.mcp.json',
         ],
         removed: [

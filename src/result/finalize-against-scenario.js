@@ -14,6 +14,7 @@ const { scenarioMismatch, unrecordedEntries, hasUnrecorded } = require('./scenar
 const { buildExecutor } = require('./executor');
 const { incompleteEnvelope } = require('./pending-hint');
 const { adjustmentsSentence } = require('./adjustment-kinds');
+const { REPAIR_HINT } = require('./repair-hint');
 
 // --scenario (#275): the file is loaded and hashed, and what the run has
 // recorded so far is cross-checked against it. Resolved against the caller's
@@ -106,10 +107,10 @@ function finalizeAgainstScenario(
   // already run: exit 6 is a verdict about the app, not a reason to lose the
   // record of it.
   if (result.status === 'failed' || result.status === 'error') {
-    const hint = hints.length
-      ? hints.join(' ')
-      : 'See data.steps_executed and data.assertion_results for what failed; ' +
-        `the result is saved to ${path.relative(projectRoot, store.file)}.`;
+    const where =
+      'See data.steps_executed and data.assertion_results for what failed; ' +
+      `the result is saved to ${path.relative(projectRoot, store.file)}.`;
+    const hint = (hints.length ? [...hints, REPAIR_HINT] : [REPAIR_HINT, where]).join(' ');
     return {
       envelope: fail('test_failed', `run ${runId} ${result.status}`, hint, result),
       exitKind: 'test_failed',

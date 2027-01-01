@@ -3,7 +3,12 @@
 const { guideSource } = require('../helpers/guide-sources');
 const { allHostsStaleNotice } = require('./stale-notice-fixture');
 
-const TOPICS = ['generate', 'execute', 'setup'];
+const TOPICS = ['generate', 'execute', 'setup', 'repair'];
+
+// Spelled out, so a new topic fails here until this guard covers it.
+it('covers every guide topic', () => {
+  expect(TOPICS).toEqual(Object.keys(require('../../src/guide/emitter').TOPICS));
+});
 
 // Banned-word style mirrors tests/lint/agnostic-no-platform-words.test.js:
 // case-insensitive, word-boundary anchored. A guide an agent reads (one

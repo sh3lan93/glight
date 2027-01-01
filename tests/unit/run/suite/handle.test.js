@@ -119,7 +119,8 @@ test('an incomplete scenario alone ends the suite incomplete (exit 7)', async ()
 test('the suite hint carries the runs\' finalize-level hints, deduped', async () => {
   const replay = fakeReplay({ a: 'test_failed', b: 'incomplete' }, { hints: ['memory not updated: disk full'] });
   const r = await handleSuite(deps({ replay }), { selected: selected('a', 'b', 'c') });
-  expect(r.envelope.hint).toBe('memory not updated: disk full See data.scenarios; each result_path is that scenario\'s result file.');
+  const { REPAIR_HINT } = require('../../../../src/result/repair-hint');
+  expect(r.envelope.hint).toBe(`memory not updated: disk full ${REPAIR_HINT} See data.scenarios; each result_path is that scenario's result file.`);
 });
 
 test('a passing suite carries the finalize-level hints alone, and none when there are none', async () => {
@@ -243,3 +244,43 @@ describe('reports', () => {
     expect(r.envelope.data).toMatchObject({ status: 'passed', junit_path: junitPath, html_path: null });
   });
 });
+
+// #621: the suite names the repair guide once, and only for a failed scenario.
+describe('the repair hint (#621)', () => {
+  const { REPAIR_HINT } = require('../../../../src/result/repair-hint');
+  const times = (hint) => (hint || '').split(REPAIR_HINT).length - 1;
+  const suite = async (kinds_, over = {}) => (await handleSuite(
+    deps({ replay: fakeReplay(kinds_), ...over.deps }), { selected: selected('a', 'b', 'c'), ...over.input },
+  )).envelope;
+
+  test('two failed scenarios: once, before "See data.scenarios"', async () => {
+    const envelope = await suite({ a: 'test_failed', b: 'test_failed' });
+    expect(REPAIR_HINT).toBe('To find why it failed, and repair the scenario if it is out of date, follow `glight guide repair`.');
+    expect(envelope.hint).toBe(`${REPAIR_HINT} See data.scenarios; each result_path is that scenario's result file.`);
+  });
+
+  test('a failed scenario before a no-verdict one keeps it', async () => {
+    expect(times((await suite({ a: 'test_failed', b: 'timeout' })).hint)).toBe(1);
+  });
+
+  test.each([
+    ['all passed', {}],
+    ['a timeout-only stop', { a: 'timeout' }],
+    ['an incomplete scenario', { a: 'incomplete' }],
+  ])('%s: absent', async (_name, kinds_) => {
+    expect(times((await suite(kinds_)).hint)).toBe(0);
+  });
+
+  test.each([
+    ['a failed scenario', { a: 'test_failed' }, 1],
+    ['none failed', {}, 0],
+  ])('a report that cannot be written, with %s', async (_name, kinds_, expected) => {
+    const envelope = await suite(kinds_, {
+      deps: { writeFile: () => { throw new Error('EACCES'); } },
+      input: { junitPath: path.join(root, 'r.xml') },
+    });
+    expect(envelope.error.kind).toBe('environment');
+    expect(times(envelope.hint)).toBe(expected);
+  });
+});
+

@@ -16,12 +16,16 @@ const path = require('path');
 const { isDeepStrictEqual } = require('util');
 
 const guideEmitter = require('../guide/emitter');
-const { renderSkill, readInvariants, SKILL_TOPICS } = require('./skill-renderer');
+const { renderSkill, readInvariants } = require('./skill-renderer');
 const { SKILL_META } = require('./skill-meta');
 const { ownValue } = require('../util/own-key');
 const { CLI_NAME, PREVIOUS } = require('../brand');
 
-const TOPICS = ['generate', 'execute', 'setup'];
+const TOPICS = Object.keys(guideEmitter.TOPICS);
+
+// The topics 1.x `init` wrote files for. It is history, not a copy of TOPICS:
+// `glight migrate` and doctor look for these only, and it must not grow.
+const PREVIOUS_TOPICS = Object.freeze(['generate', 'execute', 'setup']);
 
 // The single glight MCP server entry merged into a vendor's mcp config.
 const MCP_SERVER_ENTRY = { command: CLI_NAME, args: ['mcp'] };
@@ -91,7 +95,7 @@ function cursorRuleBody() {
     'alwaysApply: true\n' +
     '---\n\n' +
     guideEmitter.emitBootstrap() +
-    '\nRun `glight guide <topic>` (generate|execute|setup) before a workflow. ' +
+    `\nRun \`glight guide <topic>\` (${TOPICS.join('|')}) before a workflow. ` +
     'The execute guide starts with `glight run`. ' +
     'Drive the device only through `glight` verbs.\n'
   );
@@ -102,18 +106,19 @@ function cursorRuleBody() {
 // the host config that takes the MCP server entry, or null. Paths are relative
 // to the project root. The one layout, read twice: planHost under the current
 // name, previousHostPlan under the 1.x one, so the two cannot drift apart.
-function hostLayout(agent, prefix) {
+// `topics` differs between the two (PREVIOUS_TOPICS).
+function hostLayout(agent, prefix, topics) {
   if (!Object.hasOwn(SKILL_DEST, agent)) {
     throw new Error(`unknown agent: ${agent}`);
   }
   const commands =
     agent === 'claude'
-      ? TOPICS.map((topic) => ({ topic, rel: path.join('.claude', 'commands', `${prefix}-${topic}.md`) }))
+      ? topics.map((topic) => ({ topic, rel: path.join('.claude', 'commands', `${prefix}-${topic}.md`) }))
       : [];
   const rule = agent === 'cursor' ? path.join('.cursor', 'rules', `${prefix}.mdc`) : null;
   // Only the folders we own are listed; foreign skill folders are never part
   // of a plan.
-  const skills = SKILL_TOPICS.map((topic) => {
+  const skills = topics.map((topic) => {
     const dir = path.join(ownValue(SKILL_DEST, agent), `${prefix}-${topic}`);
     return { topic, dir, rel: path.join(dir, 'SKILL.md') };
   });
@@ -125,7 +130,7 @@ function hostLayout(agent, prefix) {
 // `mcp` (when non-null) is the host config into which the `glight` server entry
 // is merged. Paths are relative to the project root.
 function planHost(agent) {
-  const layout = hostLayout(agent, CLI_NAME);
+  const layout = hostLayout(agent, CLI_NAME, TOPICS);
   const files = layout.commands.map(({ topic, rel }) => ({ rel, content: claudeCommandBody(topic) }));
   if (layout.rule) files.push({ rel: layout.rule, content: cursorRuleBody() });
   for (const { topic, dir, rel } of layout.skills) {
@@ -144,7 +149,7 @@ function planHost(agent) {
 // (PREVIOUS_MCP_SERVER) or null. Paths only: 2.0 holds no 1.x content, so a
 // file is recognised by where it is, never by what it says.
 function previousHostPlan(agent) {
-  const layout = hostLayout(agent, PREVIOUS.PACKAGE_NAME);
+  const layout = hostLayout(agent, PREVIOUS.PACKAGE_NAME, PREVIOUS_TOPICS);
   return {
     files: [...layout.commands.map(({ rel }) => rel), ...(layout.rule ? [layout.rule] : []), ...layout.skills.map(({ rel }) => rel)],
     skillDirs: layout.skills.map(({ dir }) => dir),

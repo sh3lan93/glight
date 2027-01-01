@@ -14,7 +14,12 @@ const { emitGuide } = require('../../src/guide/emitter');
 const { FALLBACK } = require('../../src/guide/placeholders');
 const { allHostsStaleNotice } = require('./stale-notice-fixture');
 
-const TOPICS = ['generate', 'execute', 'setup'];
+const TOPICS = ['generate', 'execute', 'setup', 'repair'];
+
+// Spelled out, so a new topic fails here until this guard covers it.
+it('covers every guide topic', () => {
+  expect(TOPICS).toEqual(Object.keys(require('../../src/guide/emitter').TOPICS));
+});
 
 // Split a line on backticks: index 0 is outside the first code span, 1 inside,
 // 2 outside, … so every ODD index is the interior of a span.
