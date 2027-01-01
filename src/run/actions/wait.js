@@ -1,21 +1,38 @@
 'use strict';
 
 const { describeTarget } = require('../resolve');
-const { resolveStep, resolveOnScreen } = require('./gestures');
+const { checkPattern, readScreen, resolveRead, resolveOnScreen } = require('./gestures');
+const { reachApplies, reachFrom, listedOutOfSight } = require('../reach');
 
 // wait_for_element: look at the screen until the target resolves or the
 // step's timeout lapses. Only a miss is polled again; any other error (a
 // device fault) propagates at once.
+//
+// With run.auto_reach on (#619) the poll keeps today's partial rule and its
+// own budget; a look that lists the whole target above or below the screen
+// ends it at once, and the reach scrolls from that look. A budget spent
+// with nothing found hands the last look to the reach too, which then does
+// not wait a second time: its wait is the time this poll spent.
 async function waitForElement(step, ctx) {
+  const reaches = reachApplies(step, ctx);
+  const startedAt = ctx.clock.now();
+  checkPattern(step.target_pattern);
   const { outcome, timeoutMs } = await ctx.pollUntil(step, async () => {
+    const read = await readScreen(ctx);
     try {
-      return { done: true, value: await resolveStep(step, ctx) };
+      return { done: true, value: resolveRead(read, step.target, ctx, step.target_pattern) };
     } catch (err) {
       if (err.name !== 'TargetNotFoundError') throw err;
-      return { done: false, error: err };
+      if (reaches && listedOutOfSight(read, step, ctx.evaluator)) return { done: true, reach: true, read };
+      return { done: false, error: err, read };
     }
   });
-  if (!outcome.done) throw new Error(`timed out after ${timeoutMs}ms: ${outcome.error.message}`);
+  if (outcome.done && !outcome.reach) return;
+  if (reaches) {
+    await reachFrom(step, ctx, outcome.read, { startedAt, wait: false });
+    return;
+  }
+  throw new Error(`timed out after ${timeoutMs}ms: ${outcome.error.message}`);
 }
 
 // wait_for_element_gone: look until the target no longer resolves. It acts

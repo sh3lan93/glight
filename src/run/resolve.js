@@ -110,4 +110,4 @@ function resolveTarget(elements, target, { onScreenMatches, offScreenNote }, { p
   };
 }
 
-module.exports = { resolveTarget, describeTarget, TargetNotFoundError, MAX_SEEN };
+module.exports = { resolveTarget, describeTarget, perceivable, TargetNotFoundError, MAX_SEEN };

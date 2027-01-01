@@ -56,6 +56,13 @@ async function resolveOnScreen(target, ctx, pattern) {
 
 const resolveStep = (step, ctx) => resolveOnScreen(step.target, ctx, step.target_pattern);
 
+// The element a tap, long press or double tap acts on: resolveStep's, or,
+// with run.auto_reach on, one the reach waited for or scrolled to (#619).
+// Required when called: src/run/reach.js requires this module and the scroll
+// loop (which requires this module too), so a top-level require would close
+// a cycle.
+const resolveOrReach = (step, ctx) => require('../reach').resolveOrReach(step, ctx);
+
 function requireValue(step) {
   if (step.value === undefined || step.value === null || String(step.value).trim() === '') {
     throw new FatalStepError(`${step.action} step has no value`);
@@ -73,7 +80,7 @@ function directionOf(step, fallback) {
 }
 
 async function tap(step, ctx) {
-  const { center } = await resolveStep(step, ctx);
+  const { center } = await resolveOrReach(step, ctx);
   await ctx.bridge.tap({ x: center[0], y: center[1] });
 }
 
@@ -85,7 +92,7 @@ async function type(step, { bridge }) {
 // A numeric `value` is the press duration in ms; anything else leaves
 // DeviceBridge's DEFAULT_LONG_PRESS_MS (#324).
 async function longPress(step, ctx) {
-  const { center } = await resolveStep(step, ctx);
+  const { center } = await resolveOrReach(step, ctx);
   const args = { x: center[0], y: center[1] };
   const ms = Number(step.value);
   if (step.value !== undefined && step.value !== null && step.value !== '' && Number.isFinite(ms) && ms > 0) {
@@ -95,7 +102,7 @@ async function longPress(step, ctx) {
 }
 
 async function doubleTap(step, ctx) {
-  const { center } = await resolveStep(step, ctx);
+  const { center } = await resolveOrReach(step, ctx);
   await ctx.bridge.doubleTap({ x: center[0], y: center[1] });
 }
 
@@ -112,6 +119,6 @@ async function openUrl(step, { bridge }) {
 }
 
 module.exports = {
-  resolveOnScreen, readScreen, resolveRead, resolveStep, directionOf, DIRECTIONS,
+  checkPattern, resolveOnScreen, readScreen, resolveRead, resolveStep, directionOf, DIRECTIONS,
   tap, type, longPress, doubleTap, swipe, pressButton, openUrl,
 };
