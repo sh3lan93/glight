@@ -284,4 +284,8 @@ module.exports = {
   CRASH_PROBE_TIMEOUT_MS,
   PROBE_EXEMPT_VERBS,
   PROBE_KINDS,
+  // Shared with the failure evidence reads (src/run/evidence.js, #618), so
+  // there is one deadline, not a copy.
+  withDeadline,
+  TIMED_OUT,
 };

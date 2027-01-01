@@ -1,0 +1,37 @@
+{"app_name":"Runner","timestamp":"2027-01-01 10:15:42.00 +0000","app_version":"1.0.0","slice_uuid":"6f1c2a8e-3b4d-4c5e-9f60-7a8b9c0d1e2f","adam_id":"0","build_version":"1","platform":7,"bundleID":"com.example.app","share_with_app_devs":0,"is_first_party":0,"bug_type":"309","os_version":"iPhone OS 18.4 (22E238)","roots_installed":0,"name":"Runner","incident_id":"0B1C2D3E-4F50-6172-8394-A5B6C7D8E9F0"}
+{
+  "uptime" : 4200,
+  "procRole" : "Foreground",
+  "version" : 2,
+  "userID" : 501,
+  "deployVersion" : 210,
+  "modelCode" : "iPhone17,1",
+  "coalitionID" : 812,
+  "osVersion" : {
+    "isEmbedded" : true,
+    "train" : "iPhone OS 18.4",
+    "releaseType" : "User",
+    "build" : "22E238"
+  },
+  "captureTime" : "2027-01-01 10:15:42.1234 +0000",
+  "codeSigningMonitor" : 0,
+  "incident" : "0B1C2D3E-4F50-6172-8394-A5B6C7D8E9F0",
+  "pid" : 4321,
+  "cpuType" : "ARM-64",
+  "procLaunch" : "2027-01-01 10:14:02.5678 +0000",
+  "procStartAbsTime" : 100000000,
+  "procExitAbsTime" : 200000000,
+  "procName" : "Runner",
+  "procPath" : "/private/var/containers/Bundle/Application/5A6B7C8D-9E0F-4A1B-8C2D-3E4F5A6B7C8D/Runner.app/Runner",
+  "bundleInfo" : {"CFBundleShortVersionString":"1.0.0","CFBundleVersion":"1","CFBundleIdentifier":"com.example.app"},
+  "storeInfo" : {"deviceIdentifierForVendor":"11111111-2222-3333-4444-555555555555","thirdParty":true},
+  "parentProc" : "launchd",
+  "parentPid" : 1,
+  "coalitionName" : "com.example.app",
+  "crashReporterKey" : "0000000000000000000000000000000000000000",
+  "exception" : {"codes":"0x0000000000000000, 0x0000000000000000","rawCodes":[0,0],"type":"EXC_CRASH","signal":"SIGABRT"},
+  "termination" : {"flags":0,"code":4,"namespace":"SIGNAL","indicator":"Abort trap: 6","byProc":"Runner","byPid":4321},
+  "faultingThread" : 0,
+  "threads" : [{"triggered":true,"id":10001,"queue":"com.apple.main-thread","frames":[{"imageOffset":4096,"symbol":"__pthread_kill","symbolLocation":8,"imageIndex":0}]}],
+  "usedImages" : [{"source":"P","arch":"arm64","base":4294967296,"size":65536,"uuid":"6f1c2a8e-3b4d-4c5e-9f60-7a8b9c0d1e2f","path":"/private/var/containers/Bundle/Application/5A6B7C8D-9E0F-4A1B-8C2D-3E4F5A6B7C8D/Runner.app/Runner","name":"Runner"}]
+}
