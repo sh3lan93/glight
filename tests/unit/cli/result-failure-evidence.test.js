@@ -28,6 +28,7 @@ const { loadScenario } = require('../../../src/scenario/load');
 const { exitCodeFor, EXIT } = require('../../../src/output/envelope');
 const { createCliAjv } = require('../../../src/schemas/cli-ajv');
 const { runTracePath } = require('../../../src/observe/paths');
+const { readTrace } = require('../../../src/observe/trace');
 const { CRASH_PROBE_TIMEOUT_MS } = require('../../../src/device/failure-probe');
 const { toHtml } = require('../../../src/result/html');
 const { toJUnit } = require('../../../src/result/junit');
@@ -106,7 +107,14 @@ function writeTrace(events, runId = RUN_ID) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, events.map((e) => JSON.stringify({ ts: '2027-01-01T13:00:00.000Z', event: 'verb.end', src: 'cli', level: 'info', ...e })).join('\n') + '\n');
 }
-const verbEnd = (verb, errorKind) => (errorKind ? { verb, ok: false, error_kind: errorKind } : { verb, ok: true });
+// A verb that went through the device seam (connectBridge) carries
+// `device: true` on its verb.end; the others (result, guide, memory) do not.
+const NO_DEVICE = new Set(['result', 'guide', 'memory']);
+const verbEnd = (verb, errorKind, device = !NO_DEVICE.has(verb)) => ({
+  verb,
+  ...(errorKind ? { ok: false, error_kind: errorKind } : { ok: true }),
+  ...(device ? { device: true } : {}),
+});
 
 function validateResult(result) {
   const ajv = createCliAjv();
@@ -410,6 +418,7 @@ describe('S39: evidence never changes the outcome; nothing is read after an engi
     ['with no failure screenshot after it', [verbEnd('tap', 'timeout')]],
     ['with a failure screenshot that worked after it', [verbEnd('tap', 'timeout'), verbEnd('screenshot')]],
     ['with result verbs and a screenshot after it', [verbEnd('elements'), verbEnd('tap', 'timeout'), verbEnd('result'), verbEnd('screenshot'), verbEnd('result')]],
+    ['with verbs that do not use the device after it', [verbEnd('tap', 'timeout'), verbEnd('guide'), verbEnd('memory'), verbEnd('screenshot'), verbEnd('result')]],
   ])('(b) the last device verb timed out, %s: no device call, timed_out true', async (_name, events) => {
     const file = writeScenario(CHECKOUT);
     writeTrace(events);
@@ -441,6 +450,42 @@ describe('S39: evidence never changes the outcome; nothing is read after an engi
     const r = await addStep(deps({ bridge }), { ...failCheckout, scenario: file });
     expect(bridge.methods()).toContain('getScreenSize');
     expect(r.envelope.data.failure_evidence).toMatchObject({ timed_out: false, target_state: 'off_screen' });
+  });
+
+  test('(b) a timeout on a verb.end that did not use the device decides nothing: the reads happen', async () => {
+    const file = writeScenario(CHECKOUT);
+    writeTrace([verbEnd('tap'), verbEnd('guide', 'timeout', false)]);
+    const bridge = makeFakeBridge({ screenSize: SCREEN, elements: [[below('Checkout')]] });
+    const r = await addStep(deps({ bridge }), { ...failCheckout, scenario: file });
+    expect(bridge.methods()).toContain('getScreenSize');
+    expect(r.envelope.data.failure_evidence).toMatchObject({ timed_out: false, target_state: 'off_screen' });
+  });
+
+  test('(b) the device mark comes from the device seam: a device verb carries it, one that does not use the device does not', async () => {
+    const spies = [
+      jest.spyOn(process.stdout, 'write').mockImplementation(() => true),
+      jest.spyOn(process, 'exit').mockImplementation(() => {}),
+    ];
+    const saved = process.env.GLIGHT_RUN_ID;
+    process.env.GLIGHT_RUN_ID = RUN_ID;
+    const factory = (fail) => async () => {
+      if (fail) throw Object.assign(new Error('connect timed out'), { kind: 'timeout' });
+      return { bridge: makeFakeBridge({ screenSize: SCREEN, elements: [[on('Home')]] }), close: async () => {} };
+    };
+    try {
+      for (const [argv, fail] of [[['elements'], false], [['elements'], true], [['guide', 'execute'], false]]) {
+        await buildProgram({ projectRoot: root, deviceBridgeFactory: factory(fail), clock: makeFakeClock(), platform: 'darwin' })
+          .parseAsync(['node', 'glight', ...argv]);
+      }
+    } finally {
+      spies.forEach((s) => s.mockRestore());
+      if (saved === undefined) delete process.env.GLIGHT_RUN_ID;
+      else process.env.GLIGHT_RUN_ID = saved;
+    }
+    const ends = readTrace(runTracePath(root, RUN_ID, {}), { projectRoot: root }).events.filter((e) => e.event === 'verb.end');
+    expect(ends.map((e) => [e.verb, e.device === true])).toEqual([['elements', true], ['elements', true], ['guide', false]]);
+    // A connect the device did not answer in time is a device verb that timed out.
+    expect(ends[1].error_kind).toBe('timeout');
   });
 
   test('(c) no run trace: the reads are made and timed_out is false', async () => {

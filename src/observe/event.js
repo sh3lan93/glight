@@ -159,6 +159,9 @@ const EVENT_FIELDS = {
   // reports what a whole `glight run` came to, so src/observe/trace.js does not
   // count it as one more failed device call.
   run_outcome: { sends: false, why: 'boolean for the local run trace; no use to telemetry' },
+  // Set by finish() on the verb.end of a verb that went through connectBridge
+  // (#618): the agent's --evidence decides timed_out from the last one.
+  device: { sends: false, why: 'boolean for the local run trace; no use to telemetry' },
 
   // --- local only: every one of these can carry user content -------------
   run_id: { sends: false, why: 'agent-chosen; routinely names an unreleased feature' },

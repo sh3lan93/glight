@@ -177,8 +177,9 @@ function prepareAgentEvidence({ validators, resultStoreFactory, projectRoot, cwd
 }
 
 // What the run's trace says about the reads (S39): `{ timedOut, stop }`. The
-// last verb.end that is neither a `result` verb nor `glight screenshot` is the
-// last device verb: when it ended `timeout`, the entry says so and nothing is
+// last verb.end marked `device: true` (the CLI's connectBridge marks every
+// verb that uses the device), leaving out `glight screenshot`, is the last
+// device verb: when it ended `timeout`, the entry says so and nothing is
 // read. A `glight screenshot` after it (the failure screenshot the execute
 // guide has the agent take before recording) does not hide that; when that
 // screenshot itself timed out, nothing is read either, but it is not the
@@ -192,7 +193,10 @@ function traceVerdict({ projectRoot, runId, env }) {
     trace = null;
   }
   if (!trace) return { timedOut: false, stop: false };
-  const ends = trace.events.filter((e) => e && e.event === 'verb.end' && typeof e.verb === 'string' && e.verb !== 'result');
+  // Only a verb that used the device (its verb.end carries `device: true`,
+  // set by the CLI's one device seam) can decide: a verb that does not use
+  // the device, run between the timeout and the record, hides nothing.
+  const ends = trace.events.filter((e) => e && e.event === 'verb.end' && e.device === true && typeof e.verb === 'string');
   let last = -1;
   ends.forEach((e, i) => {
     if (e.verb !== 'screenshot') last = i;

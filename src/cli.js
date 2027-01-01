@@ -2612,6 +2612,11 @@ function buildProgram(deps = {}) {
     // Before the factory: on an unsupported host there is nothing to connect,
     // and a connect failure would land below as a misleading `device` kind.
     if (refuseUnsupportedHost()) return;
+    // Every device verb comes through here, so this is what marks its
+    // verb.end `device: true`, set before the connect: a connect the device
+    // did not answer is a device verb that failed (#618, the agent's
+    // --evidence reads the mark).
+    emitters.setUsedDevice();
     let bridge;
     let close;
     try {
@@ -3508,6 +3513,10 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
   // what makes `session_id` on a CLI event mean "this verb reached the device
   // through that daemon".
   let resolvedSessionId = null;
+  // Set ONLY by connectBridge, at its start (#618): this verb tried to reach
+  // the device. `device: true` on its verb.end is the one record of which
+  // verbs use the device; no list of verb names is kept.
+  let usedDevice = false;
 
   // THE process-ending path: every way this CLI terminates goes through here,
   // so "is this invocation observable" has exactly one answer. Only `glight mcp`
@@ -3555,6 +3564,7 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
       // tying this line to a run. sends:false in the event catalog.
       run_id: runId || undefined,
       session_id: resolvedSessionId || undefined,
+      device: usedDevice || undefined,
       ok: succeeded,
       error_kind: errorKind,
       // Absent on every verb.end but a run's outcome (handleRun).
@@ -3587,6 +3597,9 @@ function makeEmitters({ projectRoot = process.cwd() } = {}) {
     },
     setSessionId: (sessionId) => {
       resolvedSessionId = sessionId;
+    },
+    setUsedDevice: () => {
+      usedDevice = true;
     },
     // Read-only counterparts to the setters above, for the one other call site
     // that needs this invocation's resolved run id / verb: connectBridge's

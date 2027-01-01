@@ -154,7 +154,7 @@ describe('`result prune` registration', () => {
     const calls = [];
     const emitters = {
       emit: (r) => calls.push(r), emitRaw: () => {}, finish: () => {}, setVerb: () => {}, setRunId: () => {},
-      setSessionId: () => {}, getRunId: () => null, getVerb: () => null,
+      setSessionId: () => {}, setUsedDevice: () => {}, getRunId: () => null, getVerb: () => null,
     };
     await buildProgram({ workspace: { kind: 'none', searched: [cwd] }, cwd, emitters })
       .parseAsync(['node', 'glight', 'result', 'prune', '--keep', '1']);
