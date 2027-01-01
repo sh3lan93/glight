@@ -125,6 +125,8 @@ The `glight run` replayer reads an optional `run` block from `config.json`. Ever
 | `run.default_timeout_ms` | `30000` | How long a wait step waits when its `wait_config` names no timeout |
 | `run.scroll_max_swipes` | `10` | Most swipes a `scroll_to_element` step makes before it fails |
 | `run.loading_indicator_labels` | none | On-screen labels that mean something is still loading; `wait_for_loading_complete` waits for them to disappear |
+| `run.auto_reach` | `false` | When `true`, a `tap`, `long_press`, `double_tap`, `capture_value` or `wait_for_element` step whose target is not on screen waits for it, then scrolls up or down to it, and acts only on the one element whose whole text or label is the target; each use is reported as a `reached` adjustment |
+| `run.reach_wait_ms` | `5000` | How long such a step waits before it scrolls; a step's `wait_config.timeout_ms` wins, `0` scrolls at once, `--timeout-ms` caps it, and it does nothing while `run.auto_reach` is off |
 
 ```json
 { "run": { "default_timeout_ms": 15000, "loading_indicator_labels": ["Loading", "Please wait"] } }

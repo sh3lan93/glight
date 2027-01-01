@@ -10,6 +10,7 @@ const DEFAULTS = Object.freeze({
   pollMs: 1500,
   defaultTimeoutMs: 30000,
   scrollMaxSwipes: 10,
+  reachWaitMs: 5000,
 });
 
 const positiveInt = (v) => Number.isInteger(v) && v > 0;
@@ -29,6 +30,13 @@ function runSettings(config, { timeoutMs = null } = {}) {
       : DEFAULTS.scrollMaxSwipes,
     loadingLabels: labels,
     timeoutCapMs: positiveInt(timeoutMs) ? timeoutMs : null,
+    // Off unless the key is the boolean true: reaching an off-screen target
+    // changes what a run taps, so a hand-edited "yes" must not turn it on.
+    autoReach: run.auto_reach === true,
+    // 0 is kept: it means scroll at once, without waiting first.
+    reachWaitMs: Number.isInteger(run.reach_wait_ms) && run.reach_wait_ms >= 0
+      ? run.reach_wait_ms
+      : DEFAULTS.reachWaitMs,
   };
 }
 
