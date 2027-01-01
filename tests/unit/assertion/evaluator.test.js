@@ -603,7 +603,7 @@ describe('offScreenNote', () => {
 // element_fully_visible and glight run's reach.
 describe('fullyOnScreen', () => {
   const size = { width: 400, height: 800 };
-  const at = (bounds) => ({ text: 'x', bounds });
+  const boxed = (bounds) => ({ text: 'x', bounds });
 
   test.each([
     [[0, 0, 400, 800], true],
@@ -614,12 +614,12 @@ describe('fullyOnScreen', () => {
     [[300, 10, 401, 60], false],
     [[10, 900, 100, 960], false],
   ])('bounds %j -> %p', (bounds, expected) => {
-    expect(fullyOnScreen(at(bounds), size)).toBe(expected);
+    expect(fullyOnScreen(boxed(bounds), size)).toBe(expected);
   });
 
   test('an element without finite bounds is not fully on screen: nothing proves it inside', () => {
     expect(fullyOnScreen({ text: 'x' }, size)).toBe(false);
-    expect(fullyOnScreen(at([0, 0, NaN, 10]), size)).toBe(false);
-    expect(fullyOnScreen(at([0, 0, 10]), size)).toBe(false);
+    expect(fullyOnScreen(boxed([0, 0, NaN, 10]), size)).toBe(false);
+    expect(fullyOnScreen(boxed([0, 0, 10]), size)).toBe(false);
   });
 });
