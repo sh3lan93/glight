@@ -484,6 +484,23 @@ describe('decision 3: a step moved under a parent that can skip it', () => {
     expect(changes.steps_changed).toEqual([{ step_id: 'x', parent_id: 'p2', change: 'moved', from_parent_id: 'p1' }]);
   });
 
+  test('a move from one conditioned parent to one with a different condition is easier to skip', () => {
+    const before = scenario([
+      step('p1', { condition: { type: 'element_visible', element_description: 'Cart' }, sub_steps: [step('x')] }),
+      step('p2', { condition: { type: 'element_visible', element_description: 'Never shown' }, sub_steps: [step('z')] }),
+    ]);
+    expect(moveX(before).checks_changed).toEqual([parentSkip(['condition'], 'p2')]);
+  });
+
+  test('a move between two parents with the same condition gives no entry', () => {
+    const condition = { type: 'element_visible', element_description: 'Cart' };
+    const before = scenario([
+      step('p1', { condition, sub_steps: [step('x')] }),
+      step('p2', { condition: { element_description: 'Cart', type: 'element_visible' }, sub_steps: [step('z')] }),
+    ]);
+    expect(moveX(before).checks_changed).toEqual([]);
+  });
+
   test('a move under a plain parent gives no entry', () => {
     expect(moveX(doc({})).checks_changed).toEqual([]);
   });

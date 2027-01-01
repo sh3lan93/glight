@@ -135,14 +135,21 @@ function movedWithinParent(before, after) {
 }
 
 // The easier_to_skip entries a step moved to another parent gets from its new
-// ancestors: per ancestor, nearest first, the skip fields it carries that no
-// step of the old chain did and no nearer new ancestor already named.
+// ancestors: per ancestor, nearest first, the skip fields it carries that the
+// old chain did not cover and no nearer new ancestor already named.
+// `optional` and `on_failure` skip with one value, so any old ancestor with
+// the field covers it; a `condition` is covered only by an old ancestor with
+// a deep-equal condition, since a different one may skip more often (as for
+// a step's own changed condition).
 function ancestorSkips(id, was, now) {
-  const named = new Set(was.chain.flatMap(skipFieldsOf));
+  const named = new Set(was.chain.flatMap(skipFieldsOf).filter((f) => f !== 'condition'));
+  const oldConditions = was.chain.filter(hasCondition).map((p) => p.condition);
+  const covered = (ancestor, f) => named.has(f)
+    || (f === 'condition' && oldConditions.some((c) => isDeepStrictEqual(c, ancestor.condition)));
   const out = [];
   for (const ancestor of now.chain) {
-    const fields = skipFieldsOf(ancestor).filter((f) => !named.has(f));
-    fields.forEach((f) => named.add(f));
+    const fields = skipFieldsOf(ancestor).filter((f) => !covered(ancestor, f));
+    fields.filter((f) => f !== 'condition').forEach((f) => named.add(f));
     if (fields.length > 0) {
       out.push({
         step_id: id, parent_id: now.parentId, assertion_id: null, change: 'easier_to_skip', fields, ancestor_id: ancestor.id,
