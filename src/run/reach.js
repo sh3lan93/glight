@@ -3,7 +3,7 @@
 const { poll } = require('../util/poll');
 const { reachActions } = require('../device/action-catalog');
 const { tapPoint } = require('../device/tap-point');
-const { describeTarget, perceivable, TargetNotFoundError } = require('./resolve');
+const { describeTarget, perceivable, seenText, TargetNotFoundError } = require('./resolve');
 const { checkPattern, readScreen, resolveRead } = require('./actions/gestures');
 const { swipeUntil } = require('./actions/scroll');
 
@@ -192,23 +192,29 @@ function reachedMessage(step, swipes, waited) {
 // Why swipeUntil stopped the loop: 'max' or 'unchanged'.
 const stoppedBy = (stopped) => (stopped === 'max' ? 'run.scroll_max_swipes' : 'the screen stopped changing');
 
-// A miss: today's "no element matches target ...; on screen: ..." over the
-// last look, the matches the strict rule refused, then what was tried and
-// why it stopped.
+// A miss. When the strict rule refused exact matches (several, one larger
+// than the screen, one still moving), the message opens with that reason
+// (the user's decision, #619 review round 1): "no element matches" would
+// contradict its own on-screen list, and a repairing agent reads the head
+// first. Otherwise (the target really missing, or only partly matched) it
+// opens with today's "no element matches target ...; on screen: ...". Both
+// then name the matches the strict rule refused and end with what the
+// reach tried, and why it stopped when no reason opened the message.
 function missMessage(step, read, verdict, { directions, waited, stopped }, evaluator) {
+  const described = describeTarget(step.target, step.target_pattern);
   const { offScreen } = evaluator.onScreenMatches(read.elements, read.screenSize, targetOf(step));
-  const onScreenNow = evaluator.onScreenMatches(read.elements, read.screenSize).shown;
-  const base = new TargetNotFoundError(
-    describeTarget(step.target, step.target_pattern), perceivable(onScreenNow), evaluator.offScreenNote(offScreen.length)
-  ).message;
+  const seen = perceivable(evaluator.onScreenMatches(read.elements, read.screenSize).shown);
   const refused = verdict.refused.length ? `; refused ${verdict.refused.join('; refused ')}` : '';
   const beside = verdict.kind === 'miss' && verdict.beside ? '; a match is listed beside the screen, and the run never swipes sideways' : '';
   const tried = [
     directions.length ? `after ${swipesText(directions)}` : 'no swipe',
     waited > 0 ? `waited ${waited} ms` : 'no wait',
   ].join(', ');
-  const why = verdict.kind === 'fail' ? verdict.why : stoppedBy(stopped);
-  return `${base}${refused}${beside} (run.auto_reach: ${tried}; stopped: ${why})`;
+  if (verdict.kind === 'fail') {
+    return `target ${described} cannot be acted on: ${verdict.why}; on screen: ${seenText(seen)}${refused}${beside} (run.auto_reach: ${tried})`;
+  }
+  const base = new TargetNotFoundError(described, seen, evaluator.offScreenNote(offScreen.length)).message;
+  return `${base}${refused}${beside} (run.auto_reach: ${tried}; stopped: ${stoppedBy(stopped)})`;
 }
 
 // --- The reach ----------------------------------------------------------------

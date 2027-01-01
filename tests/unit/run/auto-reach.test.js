@@ -808,6 +808,45 @@ describe('an exact match larger than the screen', () => {
   });
 });
 
+describe('review round 1: a miss that refused exact matches opens with the reason', () => {
+  test('two separate matches on screen', async () => {
+    const screens = ({ swipes }) => (swipes >= 1
+      ? [box('Checkout', [0, 200, 1080, 300]), checkout(ON)]
+      : [HOME, checkout(BELOW)]);
+    const { error } = await exec([tap()], { screens });
+    expect(error).toBe('target "Checkout" cannot be acted on: "Checkout" at [0,200,1080,300] and '
+      + '"Checkout" at [40,1500,1040,1600]: more than one element matches on screen; on screen: "Checkout" '
+      + '(run.auto_reach: after 1 swipe up, no wait)');
+  });
+
+  test('two separate matches out of sight', async () => {
+    const { error } = await exec([tap()], { screens: [[HOME, checkout(ABOVE), checkout(BELOW)]] });
+    expect(error).toMatch(/^target "Checkout" cannot be acted on: "Checkout" at \[40,-600,1040,-500\] and "Checkout" at \[40,2400,1040,2500\]: more than one element matches out of sight; on screen: "Home" \(run\.auto_reach: no swipe, no wait\)$/);
+  });
+
+  test('larger than the screen', async () => {
+    const { error } = await exec([tap()], { screens: [[HOME, checkout([0, 2100, 1080, 4300])]] });
+    expect(error).toMatch(/^target "Checkout" cannot be acted on: "Checkout" at \[0,2100,1080,4300\] is larger than the 1080x2000 screen/);
+    expect(error).toContain('; on screen: "Home" (run.auto_reach: no swipe, no wait)');
+  });
+
+  test('still moving', async () => {
+    let k = 0;
+    const screens = ({ swipes }) => (swipes === 0 ? [HOME, checkout(BELOW)] : [HOME, checkout([40, 1500 - 10 * k++, 1040, 1600 - 10 * (k - 1)])]);
+    const { error } = await exec([tap()], { screens });
+    expect(error).toMatch(/^target "Checkout" cannot be acted on: "Checkout" at \[[-0-9,]+\] was still moving after 5 more looks/);
+    expect(error).toContain('(run.auto_reach: after 1 swipe up, no wait)');
+  });
+
+  test.each([
+    ['really missing', [[HOME]]],
+    ['only partly matched', [[HOME, box('Checkout history', BELOW)]]],
+  ])('%s keeps today\'s opening', async (_name, screens) => {
+    const { error } = await exec([tap()], { screens, run: { reach_wait_ms: 0, scroll_max_swipes: 1 } });
+    expect(error).toMatch(/^no element matches target "Checkout"/);
+  });
+});
+
 describe('S25: the swipe and wait numbers reach the HTML and JUnit reports', () => {
   test('a reached entry renders with its numbers', async () => {
     const screens = ({ swipes }) => (swipes >= 1 ? [HOME, checkout(ON)] : [HOME]);
