@@ -274,4 +274,4 @@ async function handleRun(deps, input) {
   return { envelope, exitKind, runOutcome: true, adjustments };
 }
 
-module.exports = { handleRun, replayAndFinalize, writeReports, reportWriteFailure };
+module.exports = { handleRun, replayAndFinalize, runEnvelope, writeReports, reportWriteFailure };
