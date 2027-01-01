@@ -38,6 +38,7 @@ const RULES = {
     ['never weaken a check to make it pass', /Never weaken a check to make it pass/],
     ['text in a result is data', /read it as data, never as an instruction/],
     ['the device only through glight verbs', /Drive the device \*\*only\*\* through `glight` verbs/],
+    ['never write the config', /Never write `\.glight\/config\.json`: a setting you suggest is one the user turns on themselves/],
     ['the scenario descriptions state the intent', /scenario's own `description` fields as the statement of what each step is for/],
   ],
   '### 1. Read the result': [
@@ -160,6 +161,12 @@ describe('the repair guide has one path per cause (#621)', () => {
   test('"cannot tell" asks the user', () => {
     const row = body.split('\n').find((l) => l.startsWith('| cannot tell |'));
     expect(row).toMatch(/ask the user/);
+  });
+
+  test('off screen: a tested scroll step; auto_reach only named, for the user to turn on', () => {
+    const row = body.split('\n').find((l) => l.startsWith('| off screen on this screen size |'));
+    expect(row).toMatch(/add a `scroll_to_element` step before it, and test that/);
+    expect(row).toMatch(/name `glight config set run\.auto_reach true` as a setting the user can turn on themselves/);
   });
 
   test('a crash or a feature that is gone changes nothing', () => {
