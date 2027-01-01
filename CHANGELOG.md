@@ -28,15 +28,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the same file records as `executor.scenario_sha256`, covering every
   subscenario the file reaches.
 
-### Changed
-
-- **The MCP registry entry is updated on every graduated release** (#601).
-  `release.yml` publishes `server.json` to the official MCP registry after npm
-  has the version, signed in with GitHub OIDC and no stored secret, with a
-  pinned `mcp-publisher` whose SHA-256 is checked first. Release candidates are
-  never sent, and a registry failure leaves the npm release as it is.
-  `tests/lint/mcp-registry-publish.test.js` pins the wiring.
-
 ## [3.4.3]
 
 `glight run` and the Allow/Deny permission taps now tap the part of an element
