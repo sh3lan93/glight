@@ -8,6 +8,7 @@ const { centredSwipe } = require('./swipe-geometry');
 const { isAppNotRunning } = require('./app-not-running');
 const { recoverLabels, hasBareControl } = require('./raw-label-recovery');
 const { isTimeoutError } = require('./device-call');
+const { realClock } = require('../util/clock');
 
 // Thin wrapper over an injected mobile-mcp `call(toolName, args)` function.
 // Returns the agnostic element model and exposes only the primitives the CLI needs.
@@ -53,8 +54,8 @@ class DeviceBridge {
     call,
     device = null,
     engine = null,
-    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-    now = Date.now,
+    sleep = realClock.sleep,
+    now = realClock.now,
   }) {
     if (typeof call !== 'function') {
       throw new TypeError('DeviceBridge requires a `call` function (toolName, args) => Promise');
