@@ -100,6 +100,7 @@ If pre-flight reported an `unsupported_action` warning, skip this section: `glig
 
 - **Passed** — `ok: true`, exit code `0`, `data.status` is `passed`. Every step ran and the CLI decided every assertion. The result file is already finalized at `data.result_path`, so there is nothing left to record or finalize: present it (section 6 describes what it holds).
 - **`test_failed`** — `ok: false` with `error.kind: "test_failed"` and exit code `6`; `data.status` is `failed` or `error`. That is the test result, not a tool error. Report the failure from `data`: `failed_step` is the first step that failed (`null` when only an assertion failed), and `failures` lists each failed step and assertion with its message. The runner stops at a failed step, so later steps did not run; the failed step's screenshot is recorded on its `steps_executed` entry in the result file at `data.result_path`. Do not re-judge a verdict the CLI decided, and do not retry the run or replay it by hand to get around the failure. Some of the failures may be engine timeouts; the run is still failed. The result is already finalized: present it.
+  The user can repair a failed run with `glight guide repair` (or `/glight-repair`); do not start a repair unless the user asks for one.
 - **`timeout`** — `ok: false` with `error.kind: "timeout"` and exit code `2`. The device engine did not answer in time, and nothing else failed. This is not a verdict about the app: report no pass and no failure. `data.failures` says which call timed out, and the step may have partly run on the device. Run the scenario again under a new run id. If it times out again, the host is slow: run `glight session end`, set `GLIGHT_TIMEOUT_SCALE` (`1` to `10`, for example `3`) and run it again under another new run id. Do not judge what `data.pending` lists, and do not finalize this run by hand. With no `data`, the engine timed out before the first step and nothing ran.
 - **`incomplete`** — `ok: false` with `error.kind: "incomplete"` and exit code `7`; `data.status` is `incomplete`. Nothing failed, but something is left for an agent to decide. Continue with section 3.
 - **Anything else** is not a verdict about the app. `invalid_input` is a refusal before any device work (a bad flag, an unreadable file, or a scenario that cannot replay unattended): read `error.message` and the `hint`. `device` means no device could be driven: fix what the `hint` names and run again. An `environment` failure that still carries the run's `data` means only a report (`--junit` or `--html`) could not be written; the run itself is finalized and `data.status` is its outcome.
@@ -332,7 +333,7 @@ When neither attempt succeeds, fail the step and add a detailed observation desc
 
 ### 8. Present the Summary
 
-Display results clearly:
+Display results clearly. When the run failed, say that the user can repair it with `glight guide repair` (or `/glight-repair`); do not start a repair unless the user asks for one.
 
 ```
 12/15 assertions passed
