@@ -2601,22 +2601,22 @@ glight subscenario list
 List the workspace's subscenarios: every top-level *.json file in .glight/subscenarios/, sorted by file name, with what a call to each needs. Read-only, and needs a workspace. Returns {subscenarios}; an empty list when the directory is missing or holds no *.json. An invalid file is listed with valid: false instead of failing the verb, so it exits 0 whatever the entries say. See subscenario list entries
 
 glight run <scenario> [--device <id> --run-id <id> --timeout-ms <ms> --update-references --judge <none> --junit <path> --html <path> --app-version <v> --environment <v>]
-Replay a scenario unattended, in one invocation: the precondition device actions, every step, and every assertion the CLI can decide, then finalize the result file. <scenario> is a scenario file path or a scenario id: an argument in the scenario_id form (lowercase letters, digits and underscores, starting with a letter) that names no file or link relative to the current directory runs .glight/scenarios/<scenario_id>.json, from any directory in the project; anything else is a path, resolved against the current directory. executor.scenario_path records the file read either way. The argument . is an alias of glight suite with no path: glight run . runs every scenario in the workspace from any directory in the project, and returns the suite's envelope, data, exit codes, --human summary and merged --junit/--html reports (see below). --run-id names the run (minted as run_YYYYMMDD_HHMMSS when omitted); --timeout-ms caps how long any one step waits; --update-references records each screenshot_match capture as its reference screenshot instead of comparing; --judge says who decides the agent-judged assertions (only none is accepted, and it is the default); --junit also writes the run as a JUnit XML report and --html as a self-contained HTML report (for each, the file's directory must exist; both may be given); --app-version and --environment are recorded in the result's metadata (unknown when omitted), beside the device model and OS level the run reads from the device. Returns {run_id, scenario_id, status, result_path, duration_seconds, steps, assertions, failed_step, failures, pending, junit_path, html_path, executor}. Exits 0 passed, 6 test_failed, 7 incomplete, 2 timeout (the device engine did not answer in time: no verdict)
+Replay a scenario unattended, in one invocation: the precondition device actions, every step, and every assertion the CLI can decide, then finalize the result file. <scenario> is a scenario file path or a scenario id: an argument in the scenario_id form (lowercase letters, digits and underscores, starting with a letter) that names no file or link relative to the current directory runs .glight/scenarios/<scenario_id>.json, from any directory in the project; anything else is a path, resolved against the current directory. executor.scenario_path records the file read either way. The argument . is an alias of glight suite with no path: glight run . runs every scenario in the workspace from any directory in the project, and returns the suite's envelope, data, exit codes, --human summary and merged --junit/--html reports (see below). --run-id names the run (minted as run_YYYYMMDD_HHMMSS when omitted); --timeout-ms caps how long any one step waits; --update-references records each screenshot_match capture as its reference screenshot instead of comparing; --judge says who decides the agent-judged assertions (only none is accepted, and it is the default); --junit also writes the run as a JUnit XML report and --html as a self-contained HTML report (for each, the file's directory must exist; both may be given); --app-version and --environment are recorded in the result's metadata (unknown when omitted), beside the device model and OS level the run reads from the device. Returns {run_id, scenario_id, status, result_path, duration_seconds, steps, assertions, adjustments, failed_step, failures, pending, junit_path, html_path, executor}. Exits 0 passed, 6 test_failed, 7 incomplete, 2 timeout (the device engine did not answer in time: no verdict)
 
 glight suite [path...] [--include-tags <a,b> --exclude-tags <a,b> --fail-fast --device <id> --timeout-ms <ms> --update-references --judge <none> --junit <path> --html <path> --app-version <v> --environment <v>]
 Replay several scenarios unattended in one invocation, one after another on one device, and write one merged report per format. Each path is a scenario file or a directory; a directory contributes its top-level *.json files, sorted by name (subdirectories are not read). With no path, the suite reads the workspace's .glight/scenarios/ as a directory path, from any directory in the project, so glight suite --include-tags smoke selects by tag with no path. A file named twice runs once, at its first place. --include-tags keeps the scenarios carrying any listed tag, --exclude-tags drops those carrying any listed tag, and exclude wins. Each scenario is a plain glight run under its own run id; the other flags mean what they mean for glight run, and there is no --run-id. Returns {status, duration_seconds, totals, scenarios, junit_path, html_path}. Exits 6 if any scenario is test_failed, else 2 if any timed out (no verdict), else 7 if any is incomplete, else 0. See suite selection, policy and exit codes
 
 glight assert <type> [--target --expected --operator --count --pattern --variable --permission --device --reference <path> --tolerance <n> --mask <x,y,w,h \| element description>… --update-references]
-Evaluate an assertion; mechanical types are decided by the CLI over the element list, screenshot_match is decided by the CLI against a reference screenshot, and the remaining visual types are deferred to the agent. A failed verdict exits 6 (test_failed) with the verdict in data
+Evaluate an assertion; mechanical types are decided by the CLI over the element list, screenshot_match is decided by the CLI against a reference screenshot, and the remaining visual types are deferred to the agent. A failed verdict exits 6 (test_failed) with the verdict in data. For screenshot_match, data.adjustments lists what the comparison needed as {kind, message} (screen_unsettled when it compared a screen that never settled, baseline_recorded when --update-references recorded a baseline; empty when none), and the Record it: command in the hint carries one --adjustment "<kind>:<message>" for each, so copying it records them
 
-glight result add-step --run-id --step-id --status [--scenario-id --attempts --screenshot --error-message --observation <type>:<message> --capture <name>=<value>]
-Append a step result to a run; --observation and --capture are repeatable. A record for a --step-id that glight run left needs_agent replaces that pending record in place and adds a state_context observation saying what the runner left to the agent; any other record appends. For a parent step left pending by one of its sub-steps, record the parent, not the sub-step. --status accepts pass | fail | skipped | error (and passed, failed, skip) and rejects anything else with invalid_input (exit 3)
+glight result add-step --run-id --step-id --status [--scenario-id --attempts --screenshot --error-message --observation <type>:<message> --capture <name>=<value> --adjustment <kind>:<message>]
+Append a step result to a run; --observation, --capture and --adjustment are repeatable. --adjustment records an adjustment only the agent saw, first_of_many (several on-screen elements matched and it used the first), with by: "agent"; the store derives retried from --attempts on a passing step and failure_skipped from --status skipped with --error-message, and --adjustment refuses those and every other kind with invalid_input (exit 3), the hint naming where each comes from. Every --observation, --capture and --adjustment is checked before anything is written, so a refused one writes nothing from the call. Returns {run_id, step, observations, captured_variables, adjustments}; adjustments is the entries this call recorded, derived and given. A record for a --step-id that glight run left needs_agent replaces that pending record in place and adds a state_context observation saying what the runner left to the agent; any other record appends. For a parent step left pending by one of its sub-steps, record the parent, not the sub-step. --status accepts pass | fail | skipped | error (and passed, failed, skip) and rejects anything else with invalid_input (exit 3)
 
 glight result add-assertion --run-id --step-id --type --pass <true\|false\|pending> [--judge <agent\|none> --scenario-id --assertion-id --message --expected --actual --reference-screenshot <path> --actual-screenshot <path> --diff-screenshot <path> --similarity-score <0..1>]
-Record an assertion verdict against a step. --reference-screenshot, --actual-screenshot, --diff-screenshot and --similarity-score record a screenshot_match comparison; glight assert screenshot_match prints the exact command in its hint, with --diff-screenshot when the comparison wrote a diff image. --pass pending records the assertion as needs_agent (no verdict yet). --judge records who decided: agent with a true/false verdict, none with pending (implied when omitted). --judge agent with pending and --judge none with a verdict fail with invalid_input (exit 3). A verdict for an --assertion-id that is needs_agent replaces it in place; pending for an id already decided fails with invalid_input
+Record an assertion verdict against a step. --reference-screenshot, --actual-screenshot, --diff-screenshot and --similarity-score record a screenshot_match comparison; glight assert screenshot_match prints the exact command in its hint, with --diff-screenshot when the comparison wrote a diff image. --pass pending records the assertion as needs_agent (no verdict yet). --judge records who decided: agent with a true/false verdict, none with pending (implied when omitted). --judge agent with pending and --judge none with a verdict fail with invalid_input (exit 3). A verdict for an --assertion-id that is needs_agent replaces it in place; pending for an id already decided fails with invalid_input. --adjustment <kind>:<message> (repeatable, --type screenshot_match only) records the screen_unsettled or baseline_recorded adjustment glight assert screenshot_match printed, on this assertion's id (the one the store assigns when --assertion-id is omitted), with by: "glight"; any other kind or type fails with invalid_input and writes nothing. Returns {run_id, assertion, adjustments}
 
 glight result finalize --run-id [--scenario <path> --scenario-id --status --duration --app-version --device-model --api-level --environment --summary]
-Assemble the final result file and auto-harvest memory. A metadata flag left out keeps the value the run already recorded, else unknown. --status accepts passed | failed | error | incomplete and rejects anything else with invalid_input (exit 3); omitting it derives the status from the recorded steps and assertions: error if any step errored, else failed if any step or assertion failed, else incomplete if any is needs_agent, else passed; skipped steps do not count. An explicit --status may equal the derived status or make the run worse (failed, error), never better: passed over a derived incomplete, failed or error, passed over a run with nothing recorded (unless --scenario names a scenario that declares no assertions), and incomplete with nothing pending are refused with invalid_input and nothing written. A run that finalizes as failed or error exits 6 (test_failed), and one that finalizes as incomplete exits 7 (incomplete), with the full result in data. --scenario checks every recorded step and assertion id, and the scenario_id, against that scenario file and records its SHA-256 in executor (covering every subscenario it reaches, which executor.subscenarios lists); a mismatch, or a file or reached subscenario that differs from the one the run recorded, fails with invalid_input and writes nothing. With --scenario, a run that would derive passed but never recorded a step or assertion the scenario declares finalizes incomplete (exit 7) and lists them in data.unrecorded and the hint, and an explicit --status passed over it is refused
+Assemble the final result file and auto-harvest memory. A metadata flag left out keeps the value the run already recorded, else unknown. --status accepts passed | failed | error | incomplete and rejects anything else with invalid_input (exit 3); omitting it derives the status from the recorded steps and assertions: error if any step errored, else failed if any step or assertion failed, else incomplete if any is needs_agent, else passed; skipped steps do not count. An explicit --status may equal the derived status or make the run worse (failed, error), never better: passed over a derived incomplete, failed or error, passed over a run with nothing recorded (unless --scenario names a scenario that declares no assertions), and incomplete with nothing pending are refused with invalid_input and nothing written. A run that finalizes as failed or error exits 6 (test_failed), and one that finalizes as incomplete exits 7 (incomplete), with the full result in data. --scenario checks every recorded step and assertion id, and the scenario_id, against that scenario file and records its SHA-256 in executor (covering every subscenario it reaches, which executor.subscenarios lists); a mismatch, or a file or reached subscenario that differs from the one the run recorded, fails with invalid_input and writes nothing. With --scenario, a run that would derive passed but never recorded a step or assertion the scenario declares finalizes incomplete (exit 7) and lists them in data.unrecorded and the hint, and an explicit --status passed over it is refused. The result always carries adjustments ([] when none), and the hint of a passing run names them, in the same words as glight run's hint
 
 glight result export --run-id <id> [--run-id <id>…] --format junit\|html [--out <path>]
 Render finalized result files as a report; read-only. junit is JUnit XML for a CI test reporter; html is one self-contained HTML page for a person to open (see The HTML report). Returns {format, path, suites, tests, failures, skipped}, with the document in data.xml (junit) or data.html (html) when --out is omitted. Every assertion and every step is a test case, so tests counts both; a needs_agent assertion or step, a skipped step, and a step or assertion whose status the schema does not know are <skipped> test cases, not failures. The counts are the same for both formats. See result export and JUnit for the mapping
@@ -2637,7 +2637,7 @@ incomplete (exit 7): nothing failed, but something still needs an agent: an agen
 timeout (exit 2): the device engine did not answer a call in time, and nothing else failed. This is not a verdict about the app. The runner stops at a step that timed out and records it error. An assertion that timed out is recorded failed, with a message that starts assertion errored:. So data.status is error or failed: read error.kind first. The call is not cancelled, so the step may have partly run. Run the scenario again under a new run id. On a slow host, set GLIGHT_TIMEOUT_SCALE. data.pending can list assertions too; judge nothing until the run has a verdict.
 
 Any failure that is not an engine timeout makes the run test_failed, so a timeout never hides an app failure. That includes a failure an earlier run recorded under the same run id. result finalize on a timed-out run still exits 6. A wait step that lapses (timed out after N ms) is an app failure, not an engine timeout. An engine that dies during a call also still ends the run test_failed.
-data.steps counts {total, passed, failed, error, skipped, needs_agent} and data.assertions counts {total, passed, failed, skipped, needs_agent}. A step or assertion whose status Greenlight does not recognise counts as skipped, as in the JUnit and HTML reports. With --junit, the report is written for all four outcomes and data.junit_path names it. It is the report result export renders for the run: a test case per assertion and per step, with durations, the scenario file, screenshot attachments, crashes, observations and the scenario's tags (see result export and JUnit); a needs_agent assertion is a <skipped> test case. With --html, the HTML report result export --format html renders for the run is written the same way and data.html_path names it; junit_path and html_path are null when the flag is not given. If only a report cannot be written, the run fails with environment (exit 5) and still carries the run's data, with that report's path null (the JUnit report is written first, so a failed HTML write leaves junit_path set). A path refused inside the project (a link on the way, for example) fails with the refusal's own kind instead. A timeout before the first step, while reading the device, also exits 2 (timeout), without the run's data: nothing ran and no result is written. It is an ordinary device failure, so data can carry the crash check's crashes and unattributed. Any other failure (device, exit 2) is not a verdict about the app. See the CI recipe.
+data.steps counts {total, passed, failed, error, skipped, needs_agent} and data.assertions counts {total, passed, failed, skipped, needs_agent}. data.adjustments counts what the run needed to pass that the scenario did not say, {total, <kind>: n…} with every adjustment kind present, zeros included; the entries themselves are in the result file's adjustments. A passing run's hint names them, and --human adds the count to the status line and one line per entry. They never change the status or the exit code. A step or assertion whose status Greenlight does not recognise counts as skipped, as in the JUnit and HTML reports. With --junit, the report is written for all four outcomes and data.junit_path names it. It is the report result export renders for the run: a test case per assertion and per step, with durations, the scenario file, screenshot attachments, crashes, observations and the scenario's tags (see result export and JUnit); a needs_agent assertion is a <skipped> test case. With --html, the HTML report result export --format html renders for the run is written the same way and data.html_path names it; junit_path and html_path are null when the flag is not given. If only a report cannot be written, the run fails with environment (exit 5) and still carries the run's data, with that report's path null (the JUnit report is written first, so a failed HTML write leaves junit_path set). A path refused inside the project (a link on the way, for example) fails with the refusal's own kind instead. A timeout before the first step, while reading the device, also exits 2 (timeout), without the run's data: nothing ran and no result is written. It is an ordinary device failure, so data can carry the crash check's crashes and unattributed. Any other failure (device, exit 2) is not a verdict about the app. See the CI recipe.
 
 suite selection, policy and exit codes
 glight suite [path...] needs a workspace and no agent. Like glight run, it makes every refusal before touching a device: the options are checked as glight run checks them, then every selected scenario is loaded strict (validate --strict). One refusal refuses the whole suite and nothing runs; a scenario that cannot be read cannot be filtered by its tags either, so the load comes before the tag filter. A selection left empty after the tag filter fails with invalid_input (exit 3).
@@ -2649,8 +2649,8 @@ data. Every suite that reached the device carries the same keys:
 
 status: passed, failed, incomplete or no_verdict, the exit kind below in words.
 duration_seconds: the sum of the scenarios' own duration_seconds, not the wall-clock time of the invocation (device lookup and report writing are not counted).
-totals: {scenarios, passed, failed, incomplete, no_verdict, not_run}, how many scenarios ended each way. A scenario that timed out counts as no_verdict, whatever status its result file records.
-scenarios: one entry per selected scenario, in run order, each {scenario_id, file, run_id, status, result_path, error_kind}. file is the scenario path relative to the project root. status is the result file's status, or not_run with run_id and result_path null. error_kind is the kind glight run would have exited with for that scenario (test_failed, incomplete, timeout), null when it passed or did not run.
+totals: {scenarios, passed, passed_with_adjustments, failed, incomplete, no_verdict, not_run}, how many scenarios ended each way; passed_with_adjustments is how many of the passed ones recorded any adjustment. A scenario that timed out counts as no_verdict, whatever status its result file records.
+scenarios: one entry per selected scenario, in run order, each {scenario_id, file, run_id, status, result_path, error_kind, adjustments}. file is the scenario path relative to the project root. status is the result file's status, or not_run with run_id and result_path null. error_kind is the kind glight run would have exited with for that scenario (test_failed, incomplete, timeout), null when it passed or did not run. adjustments is the number of entries in the result's adjustments, null when the scenario did not run.
 junit_path, html_path: the merged report's path, null when its flag is not given.
 
 Exit code. The suite exits with the strongest kind among its scenarios: 6 (test_failed) if any scenario failed; else 2 (timeout) if any had no verdict; else 7 (incomplete) if any still needs an agent; else 0. An app failure outranks a timeout because it is the signal CI must not miss; a timeout outranks incomplete because no agent verdict can make that suite pass. error.kind is the same kind, and the hint points at data.scenarios. The hint carries only what applies to the whole suite (a result-store warning, a platform the device could not report, and for a suite stopped with no verdict the engine-timeout advice glight run gives), each once; a scenario's own hint is not repeated there. To get the commands that complete an incomplete scenario, run glight result finalize --run-id <id> --scenario <file> from the project root, with that scenario's run_id and file. A refusal before any device work exits 3 (invalid_input), or with the refusal's own kind for a path refused inside the project, and carries no suite data.
@@ -4913,6 +4913,7 @@ Run Result
 ├─ Steps Array (step outcomes with retries, screenshots, errors)
 ├─ Assertions Array (assertion verdicts with expected/actual values)
 ├─ Observations Array (regression/flakiness/state context insights)
+├─ Adjustments Array (what a run needed to pass that the scenario did not say)
 ├─ Captured Variables (values extracted via capture_value steps)
 ├─ Executor (who produced the result, from which scenario file)
 ├─ Tags (the scenario's tags, when a scenario was named)
@@ -4990,6 +4991,11 @@ observations
 array
 Yes
 Array of intelligent observations (regression, flakiness, state context)
+
+adjustments
+array
+No
+What the run needed to pass that the scenario did not say: a retry, a skipped failure, the first of several matches, and so on (see adjustments[] Array Items). Written by every finalize since 3.5, empty when none; absent in older files, which read as none. It never changes the status
 
 executor
 object
@@ -5306,10 +5312,83 @@ regression — Visual or functional change detected beyond what assertions caugh
 flakiness — Timing issues, intermittent failures, or performance anomalies. Examples: "Step took 3.5s instead of typical 1.2s", "Loading indicator still visible on first attempt"
 state_context — Device/environment context that may affect test reliability. Examples: "Network was slow (3G detected)", "Device has low memory (512MB free)"
 
+adjustments[] Array Items
+An adjustment is something a run needed to pass that its scenario did not say. The run still passed and its status is unchanged; the list says how, so a person can decide whether the scenario should say it. Each entry is recorded once per step, assertion, kind and message.
+
+Field
+Type
+Required
+Description
+
+step_id
+string
+Yes
+The step the adjustment is on; for an assertion, the step it follows
+
+assertion_id
+string | null
+Yes
+The assertion the adjustment is on, or null for a step
+
+kind
+string
+Yes
+What was adjusted, from the closed list below
+
+message
+string
+Yes
+What happened, in words
+
+by
+string
+Yes
+Who recorded it: "glight" when glight decided it (the runner, the result store or glight assert), "agent" when only the agent saw it. It follows from the path and the kind; no option sets it
+
+attempts
+integer
+No
+For retried: the attempt the step passed on (2 or more)
+
+Kinds. glight run can record every kind. An agent that drives the steps itself records them through glight result as the last column says:
+
+Kind
+What the run needed
+On the agent path
+
+retried
+A step passed only after more than one attempt
+Derived from result add-step --attempts <n> on a passing step (by: "glight")
+
+failure_skipped
+A step failed and optional or on_failure: skip let it go
+Derived from result add-step --status skipped --error-message <text> (by: "glight"); a skip with no error message is a condition skip and records none
+
+first_of_many
+Several on-screen elements matched a target and the first was used
+result add-step --adjustment first_of_many:<message> (by: "agent")
+
+app_refocused
+Another app was in front at a launch and the app was brought back
+Not recorded: glight launch never checks which app is in front
+
+loading_unchecked
+A wait ran with no loading indicators configured to check
+Not recorded: the agent judges the screen itself
+
+screen_unsettled
+A screenshot_match compared a screen that never settled
+glight assert screenshot_match decides it and prints it in its Record it: command, result add-assertion --adjustment screen_unsettled:<message> (by: "glight")
+
+baseline_recorded
+A screenshot_match recorded a new baseline
+Same as screen_unsettled
+
+The kinds are one closed list in src/result/adjustment-kinds.js; the schema's kind enum, the --adjustment parser and every output follow it. glight run's hint and --human, glight result finalize's hint, glight suite, and the HTML and JUnit reports show a run's adjustments; a passing run still reads as passed in each.
 Secrets read from the environment
 glight run (and glight suite) writes every value a scenario read with ${env.NAME} as ***, wherever it would appear: in any string of the result file (error_message, observation messages, assertion expected, actual and message, captured_variables), and so in the JUnit and HTML reports, glight result export, memory/run-history.md, and the data.failures, error and hint of the run's output (--human included). The value is masked in place: no field is added or removed, so the schema does not change. Every occurrence of the value is masked, including inside a longer string or a value captured from the screen, and short values are masked too.
 The device engine's log (.glight/.session/daemon.log) masks the arguments of every call a step's value can reach, whether or not the value came from the environment: the typed text (type), the URL (open_url), the button (press_button), the app path (install_app) and the orientation (set_orientation), in the logged call, its response and a failure message. A failed call of one of those records no message in .glight/.logs/daemon.ndjson. If you set LOG_FILE for the engine yourself, that file is written by the engine unfiltered; glight never sets it.
-Text an agent records itself with glight result add-step or add-assertion is stored as given; an agent that types secrets with glight type --env never holds the value. Screenshots are not masked; a password field already hides its text on screen.
+Text an agent records itself with glight result add-step or add-assertion (an --adjustment message included) is stored as given; an agent that types secrets with glight type --env never holds the value. Screenshots are not masked; a password field already hides its text on screen.
 Field Validation Rules
 
 run_id — Must match pattern ^run_\d{8}_\d{6}$ (format: run_YYYYMMDD_HHMMSS)
@@ -5667,7 +5746,7 @@ MCP Tools Reference — Mobile automation primitives available to test steps
     
       
     
-    December 15, 2026
+    January 1, 2027
 
 ---
 
@@ -11792,6 +11871,7 @@ Every key glight schema config defines, with its type and its allowed values. Un
 data payloads
 The keys a verb documents in data on the CLI Verbs page are additive only: a release within a major may add a key, never remove or rename one. Only the keys of glight run's and glight suite's data are checked by a test. The other verbs keep this promise by review, glight scenario list, glight subscenario list, glight validate --expanded, glight migrate and the checks[] of glight doctor among them.
 glight run <scenario> is frozen and grew since 3.3.0 without a break: its argument may also be a scenario id, which reads .glight/scenarios/<scenario_id>.json, and the argument . makes it an alias of glight suite with no path. glight run . returns the suite's data (the keys of glight suite's data, not glight run's), with the suite's exit codes and reports. Every argument that ran a scenario before 3.3.0 still runs the same scenario.
+Adjustments (3.5) are additive on every surface they touch: the result schema's optional root adjustments array, with its closed kind and by enums; the --adjustment option of glight result add-step and add-assertion; the adjustments key of the data of glight run, glight suite (each scenario's count, and totals.passed_with_adjustments), glight assert screenshot_match, result add-step and result add-assertion; and their lines in the HTML and JUnit reports. A result written before 3.5 has no adjustments and reads as none. Adding a kind to the kind enum is an addition; removing or renaming one is a major. An adjustment never changes a run's status or exit code.
 What counts as a breaking change
 One rule covers every surface:
 
@@ -11995,7 +12075,7 @@ Changelog
     
       
     
-    December 17, 2026
+    January 1, 2027
 
 ---
 

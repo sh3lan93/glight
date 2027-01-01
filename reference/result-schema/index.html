@@ -91,12 +91,12 @@
   
   
   
-  <meta property="article:modified_time" content="2026-12-15" />
+  <meta property="article:modified_time" content="2027-01-01" />
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.5.0-rc.1","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight","keywords":"mobile-testing, e2e, qa, android, ios, flutter, react-native, mcp, mcp-server, ai-agent, claude-code, cursor, test-automation, mobile-mcp, simulator, emulator"}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Test Result Schema","description":"Test result schema reference - execution reports with step outcomes, assertion results, captured variables, and observation categories.","url":"https://sh3lan93.github.io/glight/reference/result-schema/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/result-schema/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2026-12-15"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.5.0-rc.2","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight","keywords":"mobile-testing, e2e, qa, android, ios, flutter, react-native, mcp, mcp-server, ai-agent, claude-code, cursor, test-automation, mobile-mcp, simulator, emulator"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Test Result Schema","description":"Test result schema reference - execution reports with step outcomes, assertion results, captured variables, and observation categories.","url":"https://sh3lan93.github.io/glight/reference/result-schema/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/result-schema/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2027-01-01"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"Test Result Schema","item":"https://sh3lan93.github.io/glight/reference/result-schema/"}]}</script>
 </head>
   
@@ -1574,6 +1574,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#adjustments-array-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        adjustments[] Array Items
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#secrets-read-from-the-environment" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2414,6 +2425,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#adjustments-array-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        adjustments[] Array Items
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#secrets-read-from-the-environment" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2618,6 +2640,7 @@
 ├─ Steps Array (step outcomes with retries, screenshots, errors)
 ├─ Assertions Array (assertion verdicts with expected/actual values)
 ├─ Observations Array (regression/flakiness/state context insights)
+├─ Adjustments Array (what a run needed to pass that the scenario did not say)
 ├─ Captured Variables (values extracted via capture_value steps)
 ├─ Executor (who produced the result, from which scenario file)
 ├─ Tags (the scenario's tags, when a scenario was named)
@@ -2712,6 +2735,12 @@
 <td>array</td>
 <td>Yes</td>
 <td>Array of intelligent observations (regression, flakiness, state context)</td>
+</tr>
+<tr>
+<td><code>adjustments</code></td>
+<td>array</td>
+<td>No</td>
+<td>What the run needed to pass that the scenario did not say: a retry, a skipped failure, the first of several matches, and so on (see <a href="#adjustments-array-items">adjustments[] Array Items</a>). Written by every finalize since 3.5, empty when none; absent in older files, which read as none. It never changes the <code>status</code></td>
 </tr>
 <tr>
 <td><code>executor</code></td>
@@ -3125,10 +3154,108 @@
 <li><strong>flakiness</strong> — Timing issues, intermittent failures, or performance anomalies. Examples: "Step took 3.5s instead of typical 1.2s", "Loading indicator still visible on first attempt"</li>
 <li><strong>state_context</strong> — Device/environment context that may affect test reliability. Examples: "Network was slow (3G detected)", "Device has low memory (512MB free)"</li>
 </ul>
+<h3 id="adjustments-array-items">adjustments[] Array Items<a class="headerlink" href="#adjustments-array-items" title="Permanent link">&para;</a></h3>
+<p>An adjustment is something a run needed to pass that its scenario did not say. The run still passed and its status is unchanged; the list says how, so a person can decide whether the scenario should say it. Each entry is recorded once per step, assertion, kind and message.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>step_id</code></td>
+<td>string</td>
+<td>Yes</td>
+<td>The step the adjustment is on; for an assertion, the step it follows</td>
+</tr>
+<tr>
+<td><code>assertion_id</code></td>
+<td>string | null</td>
+<td>Yes</td>
+<td>The assertion the adjustment is on, or <code>null</code> for a step</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>string</td>
+<td>Yes</td>
+<td>What was adjusted, from the closed list below</td>
+</tr>
+<tr>
+<td><code>message</code></td>
+<td>string</td>
+<td>Yes</td>
+<td>What happened, in words</td>
+</tr>
+<tr>
+<td><code>by</code></td>
+<td>string</td>
+<td>Yes</td>
+<td>Who recorded it: <code>"glight"</code> when glight decided it (the runner, the result store or <code>glight assert</code>), <code>"agent"</code> when only the agent saw it. It follows from the path and the kind; no option sets it</td>
+</tr>
+<tr>
+<td><code>attempts</code></td>
+<td>integer</td>
+<td>No</td>
+<td>For <code>retried</code>: the attempt the step passed on (2 or more)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Kinds.</strong> <code>glight run</code> can record every kind. An agent that drives the steps itself records them through <code>glight result</code> as the last column says:</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>What the run needed</th>
+<th>On the agent path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>retried</code></td>
+<td>A step passed only after more than one attempt</td>
+<td>Derived from <code>result add-step --attempts &lt;n&gt;</code> on a passing step (<code>by: "glight"</code>)</td>
+</tr>
+<tr>
+<td><code>failure_skipped</code></td>
+<td>A step failed and <code>optional</code> or <code>on_failure: skip</code> let it go</td>
+<td>Derived from <code>result add-step --status skipped --error-message &lt;text&gt;</code> (<code>by: "glight"</code>); a skip with no error message is a condition skip and records none</td>
+</tr>
+<tr>
+<td><code>first_of_many</code></td>
+<td>Several on-screen elements matched a target and the first was used</td>
+<td><code>result add-step --adjustment first_of_many:&lt;message&gt;</code> (<code>by: "agent"</code>)</td>
+</tr>
+<tr>
+<td><code>app_refocused</code></td>
+<td>Another app was in front at a launch and the app was brought back</td>
+<td>Not recorded: <code>glight launch</code> never checks which app is in front</td>
+</tr>
+<tr>
+<td><code>loading_unchecked</code></td>
+<td>A wait ran with no loading indicators configured to check</td>
+<td>Not recorded: the agent judges the screen itself</td>
+</tr>
+<tr>
+<td><code>screen_unsettled</code></td>
+<td>A <code>screenshot_match</code> compared a screen that never settled</td>
+<td><code>glight assert screenshot_match</code> decides it and prints it in its <code>Record it:</code> command, <code>result add-assertion --adjustment screen_unsettled:&lt;message&gt;</code> (<code>by: "glight"</code>)</td>
+</tr>
+<tr>
+<td><code>baseline_recorded</code></td>
+<td>A <code>screenshot_match</code> recorded a new baseline</td>
+<td>Same as <code>screen_unsettled</code></td>
+</tr>
+</tbody>
+</table>
+<p>The kinds are one closed list in <code>src/result/adjustment-kinds.js</code>; the schema's <code>kind</code> enum, the <code>--adjustment</code> parser and every output follow it. <code>glight run</code>'s hint and <code>--human</code>, <code>glight result finalize</code>'s hint, <code>glight suite</code>, and the HTML and JUnit reports show a run's adjustments; a passing run still reads as passed in each.</p>
 <h3 id="secrets-read-from-the-environment">Secrets read from the environment<a class="headerlink" href="#secrets-read-from-the-environment" title="Permanent link">&para;</a></h3>
 <p><code>glight run</code> (and <code>glight suite</code>) writes every value a scenario read with <a href="../schema/#environment-variables-envname"><code>${env.NAME}</code></a> as <code>***</code>, wherever it would appear: in any string of the result file (<code>error_message</code>, observation messages, assertion <code>expected</code>, <code>actual</code> and <code>message</code>, <code>captured_variables</code>), and so in the JUnit and HTML reports, <code>glight result export</code>, <code>memory/run-history.md</code>, and the <code>data.failures</code>, <code>error</code> and <code>hint</code> of the run's output (<code>--human</code> included). The value is masked in place: no field is added or removed, so the schema does not change. Every occurrence of the value is masked, including inside a longer string or a value captured from the screen, and short values are masked too.</p>
 <p>The device engine's log (<code>.glight/.session/daemon.log</code>) masks the arguments of every call a step's value can reach, whether or not the value came from the environment: the typed text (<code>type</code>), the URL (<code>open_url</code>), the button (<code>press_button</code>), the app path (<code>install_app</code>) and the orientation (<code>set_orientation</code>), in the logged call, its response and a failure message. A failed call of one of those records no message in <code>.glight/.logs/daemon.ndjson</code>. If you set <code>LOG_FILE</code> for the engine yourself, that file is written by the engine unfiltered; <code>glight</code> never sets it.</p>
-<p>Text an agent records itself with <code>glight result add-step</code> or <code>add-assertion</code> is stored as given; an agent that types secrets with <code>glight type --env</code> never holds the value. Screenshots are not masked; a password field already hides its text on screen.</p>
+<p>Text an agent records itself with <code>glight result add-step</code> or <code>add-assertion</code> (an <code>--adjustment</code> message included) is stored as given; an agent that types secrets with <code>glight type --env</code> never holds the value. Screenshots are not masked; a password field already hides its text on screen.</p>
 <h2 id="field-validation-rules">Field Validation Rules<a class="headerlink" href="#field-validation-rules" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>run_id</strong> — Must match pattern <code>^run_\d{8}_\d{6}$</code> (format: run_YYYYMMDD_HHMMSS)</li>
@@ -3493,7 +3620,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 15, 2026 12:00:49 UTC">December 15, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="January 1, 2027 14:19:43 UTC">January 1, 2027</span>
   </span>
 
     
