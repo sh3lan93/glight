@@ -57,7 +57,10 @@ Name one cause from the evidence and the live screen, then take its path. Use th
 
 What the evidence tells you:
 
-- `target_state: off_screen` means a match is listed above or below the screen: the target is off screen on this screen size.
+- `target_state: off_screen` means an element outside the screen contains the target text, and it may not be the target: find it in `failure_evidence.failures[].elements` (its `bounds` are left, top, right and bottom) before you name a cause.
+- It is off screen on this screen size only when that element's whole text or label is the target and it lies above or below the screen.
+- When its whole text or label is longer than the target (the target `Save`, the element `Saved addresses`), the target was renamed or is gone: never add a scroll step for it.
+- When it lies beside the screen (left of 0, or right of the width in `failure_evidence.screen`), it is on another page or tab: that is not a scroll fix.
 - A message that says it `refused` a partial match means a longer label holds the target text: the target was likely renamed, and `run.auto_reach` cannot reach it.
 - `a match is listed beside the screen, and the run never swipes sideways` means the target is on another page or tab: that is not a scroll fix.
 - `is only partly on screen` means the element is covered or clipped, for example by the keyboard or a bar.
