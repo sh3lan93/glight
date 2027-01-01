@@ -12,8 +12,13 @@ const DIRECTIONS = ['up', 'down', 'left', 'right'];
 // choice to make, it says so through ctx.observe, which runStep records on
 // the step, and records it as a `first_of_many` adjustment through ctx.adjust
 // (#617), in the same words.
-async function resolveOnScreen(target, { bridge, evaluator, observe, adjust }, pattern) {
-  // An invalid target_pattern cannot be fixed by retrying.
+//
+// It is a read (readScreen) and a resolve over that read (resolveRead), so
+// the reach (#619) can resolve the list its first look read without reading
+// the screen a second time. resolveOnScreen is the two in turn.
+
+// An invalid target_pattern cannot be fixed by retrying.
+function checkPattern(pattern) {
   if (typeof pattern === 'string' && pattern !== '') {
     try {
       new RegExp(pattern);
@@ -21,8 +26,18 @@ async function resolveOnScreen(target, { bridge, evaluator, observe, adjust }, p
       throw new FatalStepError(`invalid target_pattern ${JSON.stringify(pattern)}: ${err.message}`);
     }
   }
+}
+
+// One look at the screen: the element list, then the screen size.
+async function readScreen({ bridge }) {
   const elements = await bridge.listElements();
   const screenSize = await bridge.getScreenSize();
+  return { elements, screenSize };
+}
+
+// Resolve a target over a read; no device call.
+function resolveRead({ elements, screenSize }, target, { evaluator, observe, adjust }, pattern) {
+  checkPattern(pattern);
   const r = resolveTarget(elements, target, evaluator, { pattern, screenSize });
   if (r.matches.length > 1) {
     const what = typeof target === 'string' && target.trim() !== '' ? JSON.stringify(target) : `pattern /${pattern}/`;
@@ -31,6 +46,12 @@ async function resolveOnScreen(target, { bridge, evaluator, observe, adjust }, p
     adjust('first_of_many', message);
   }
   return r;
+}
+
+async function resolveOnScreen(target, ctx, pattern) {
+  // Checked before the read, so a bad pattern costs no device call.
+  checkPattern(pattern);
+  return resolveRead(await readScreen(ctx), target, ctx, pattern);
 }
 
 const resolveStep = (step, ctx) => resolveOnScreen(step.target, ctx, step.target_pattern);
@@ -91,6 +112,6 @@ async function openUrl(step, { bridge }) {
 }
 
 module.exports = {
-  resolveOnScreen, resolveStep, directionOf, DIRECTIONS,
+  resolveOnScreen, readScreen, resolveRead, resolveStep, directionOf, DIRECTIONS,
   tap, type, longPress, doubleTap, swipe, pressButton, openUrl,
 };
