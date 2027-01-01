@@ -21,6 +21,7 @@ const { toJUnit } = require('../../../src/result/junit');
 const { runScenario } = require('../../../src/run/runner');
 const { runSettings } = require('../../../src/run/settings');
 const { handlerFor } = require('../../../src/run/actions');
+const { reachApplies } = require('../../../src/run/reach');
 const { makeFakeBridge, makeFakeClock, el } = require('../../helpers/fake-bridge');
 
 const RUN_ID = 'run_20270101_120000';
@@ -559,6 +560,17 @@ describe('S19, S20, S21: where it never applies', () => {
     const off = await exec(sc, { screens: [[HOME]], run: { auto_reach: false } });
     expect(on.bridge.calls).toEqual(off.bridge.calls);
     expect(on.reached).toEqual([]);
+  });
+
+  // The gate itself, not only the handlers that call it: a handler outside
+  // the set that one day resolves through the reach must still not scroll.
+  test('S21: the gate refuses every catalog action outside the set, on a last attempt with the setting on', () => {
+    const ctx = { settings: { autoReach: true }, finalAttempt: true };
+    const all = Object.keys(ACTION_CATALOG);
+    const refused = all.filter((a) => !reachActions().has(a));
+    expect(refused.length).toBeGreaterThan(0);
+    expect(refused.filter((a) => reachApplies({ action: a, target: 'Checkout' }, ctx))).toEqual([]);
+    expect([...reachActions()].filter((a) => !reachApplies({ action: a, target: 'Checkout' }, ctx))).toEqual([]);
   });
 });
 
