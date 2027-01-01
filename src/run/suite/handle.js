@@ -31,6 +31,7 @@ const { NO_TRACE } = require('../trace');
 const { replayAndFinalize, writeReports, reportWriteFailure } = require('../handle');
 const { NOT_RUN, suiteData, suiteExitKind, totalsSentence } = require('./summary');
 const { adjustmentCounts } = require('../../result/adjustment-kinds');
+const { REPAIR_HINT } = require('../../result/repair-hint');
 
 const roundMs = (seconds) => Math.round(seconds * 1000) / 1000;
 
@@ -85,6 +86,10 @@ async function handleSuite(deps, input) {
     for (const hint of [...runHints, timeoutHint]) if (hint && !hints.includes(hint)) hints.push(hint);
     if (exitKind === 'timeout' || (failFast && exitKind === 'test_failed')) stopped = true;
   }
+
+  // The repair guide, once for the whole suite, and only when a scenario
+  // failed (#621): a report that cannot be written does not hide the failure.
+  if (scenarios.some((s) => s.error_kind === 'test_failed')) hints.push(REPAIR_HINT);
 
   const durationSeconds = roundMs(duration);
   const written = writeReports({ projectRoot, writeFile, results }, input);

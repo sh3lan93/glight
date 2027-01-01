@@ -20,6 +20,7 @@ const { isTimeoutError } = require('../device/device-call');
 const { isFailingStep, isFailingAssertion } = require('../result/outcome');
 const { makeRedactor } = require('./secrets');
 const { adjustmentsSentence } = require('../result/adjustment-kinds');
+const { REPAIR_HINT } = require('../result/repair-hint');
 const { asArray } = require('../util/as-array');
 const configManager = require('../config/manager');
 const { CLI_NAME } = require('../brand');
@@ -265,7 +266,7 @@ function runEnvelope({ result, data, exitKind, hints, timeoutHint, autoReach = f
       data
     );
   }
-  return fail('test_failed', `run ${runId} ${result.status}`, [...hints, offScreenHint(result, autoReach), saved].filter(Boolean).join(' '), data);
+  return fail('test_failed', `run ${runId} ${result.status}`, [...hints, offScreenHint(result, autoReach), REPAIR_HINT, saved].filter(Boolean).join(' '), data);
 }
 
 // Every result handleRun returns is what a whole run came to, and says so: it is
