@@ -10,8 +10,9 @@ const DIRECTIONS = ['up', 'down', 'left', 'right'];
 // intersect the screen are candidates (#421): the size is read on every look,
 // never cached, since a rotation changes it. When the first-match rule had a
 // choice to make, it says so through ctx.observe, which runStep records on
-// the step.
-async function resolveOnScreen(target, { bridge, evaluator, observe }, pattern) {
+// the step, and records it as a `first_of_many` adjustment through ctx.adjust
+// (#617), in the same words.
+async function resolveOnScreen(target, { bridge, evaluator, observe, adjust }, pattern) {
   // An invalid target_pattern cannot be fixed by retrying.
   if (typeof pattern === 'string' && pattern !== '') {
     try {
@@ -25,7 +26,9 @@ async function resolveOnScreen(target, { bridge, evaluator, observe }, pattern) 
   const r = resolveTarget(elements, target, evaluator, { pattern, screenSize });
   if (r.matches.length > 1) {
     const what = typeof target === 'string' && target.trim() !== '' ? JSON.stringify(target) : `pattern /${pattern}/`;
-    observe(`target ${what} matched ${r.matches.length} elements; used the first`);
+    const message = `target ${what} matched ${r.matches.length} elements; used the first`;
+    observe(message);
+    adjust('first_of_many', message);
   }
   return r;
 }

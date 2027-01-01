@@ -5,7 +5,7 @@ const { FatalStepError } = require('../fatal');
 // launch_app: cold start by default (#255), resume when the action catalog
 // maps the step's fields to `--resume` (`cold: false`). The catalog is the one
 // place that decision lives, shared with `glight launch` and the harness.
-async function launchApp(step, { scenario, bridge, catalog, pollUntil }) {
+async function launchApp(step, { scenario, bridge, catalog, pollUntil, adjust }) {
   const appId = scenario.app_package;
   const resume = catalog.stepFlagsFor('launch_app', step).includes('--resume');
   await (resume ? bridge.launchApp(appId) : bridge.restartApp(appId));
@@ -25,7 +25,7 @@ async function launchApp(step, { scenario, bridge, catalog, pollUntil }) {
         `(waited ${timeoutMs}ms): the element response shape drifted or the app did not render`
     );
   }
-  await bringToFront(bridge, appId);
+  await bringToFront(bridge, appId, adjust);
 }
 
 // The gate above cannot tell the app from the device home screen, which has
@@ -36,15 +36,19 @@ async function launchApp(step, { scenario, bridge, catalog, pollUntil }) {
 // Never a failure. Another app in front is also what a launch that worked
 // looks like while a system permission dialog is showing, and the step that
 // answers the dialog comes next. An engine that cannot report the foreground
-// app (the legacy one) leaves the step as it was.
-async function bringToFront(bridge, appId) {
+// app (the legacy one) leaves the step as it was. A relaunch is an
+// `app_refocused` adjustment (#617), and adds no observation.
+async function bringToFront(bridge, appId, adjust) {
   let inFront;
   try {
     inFront = await bridge.getForegroundApp();
   } catch {
     return;
   }
-  if (inFront !== appId) await bridge.launchApp(appId);
+  if (inFront === appId) return;
+  await bridge.launchApp(appId);
+  const who = typeof inFront === 'string' && inFront !== '' ? JSON.stringify(inFront) : 'another app';
+  adjust('app_refocused', `${who} was in front after the launch; ${JSON.stringify(appId)} was launched again to bring it back`);
 }
 
 module.exports = { launchApp };

@@ -199,9 +199,57 @@ describe('decideReferenceScreenshot', () => {
     // #458: the diff path travels in the verdict, the one record both callers
     // store or hint, never beside it.
     expect(Object.keys(verdict).sort()).toEqual([
-      'actual_screenshot', 'diff_screenshot', 'judge', 'mechanical', 'message', 'reference_screenshot', 'similarity_score', 'status',
+      'actual_screenshot', 'adjustments', 'diff_screenshot', 'judge', 'mechanical', 'message', 'reference_screenshot', 'similarity_score', 'status',
     ]);
     expect(verdict.diff_screenshot).toBeNull();
+  });
+});
+
+// #617 (S12, S13): the verdict says what the assertion needed, from the same
+// decision `glight assert` uses.
+describe('decideReferenceScreenshot adjustments (#617)', () => {
+  const flicker = () => makeFakeBridge({
+    screenshots: (n) => (n % 2 ? solidPng(20, 20, WHITE) : solidPng(20, 20, BLACK)),
+  });
+
+  test.each([['passes', 0], ['fails', 0.99]])('S12a: an unsettled screen compared against its baseline is screen_unsettled when it %s', async (_name, tolerance) => {
+    writePng(referencePath, solidPng(20, 20, WHITE));
+    const v = await decide(flicker(), { timeoutMs: 300, pollMs: 100, tolerance });
+    expect(v.status).toBe(tolerance === 0 ? 'passed' : 'failed');
+    expect(v.adjustments).toEqual([
+      { kind: 'screen_unsettled', message: 'the screen did not settle within 300ms; the last of 4 frames was compared' },
+    ]);
+  });
+
+  test('S12b: --update-references on a settled screen is baseline_recorded', async () => {
+    const v = await decide(makeFakeBridge({ screenshots: [solidPng(20, 20, WHITE)] }), { updateReferences: true });
+    expect(v.adjustments).toEqual([
+      { kind: 'baseline_recorded', message: `a new baseline was recorded at ${rel(referencePath)}` },
+    ]);
+  });
+
+  test('S13a: a settled screen that matches needs none', async () => {
+    writePng(referencePath, solidPng(20, 20, WHITE));
+    expect((await decide(makeFakeBridge({ screenshots: [solidPng(20, 20, WHITE)] }))).adjustments).toEqual([]);
+  });
+
+  test('S13b: no baseline (needs_agent) needs none, settled or not', async () => {
+    expect((await decide(makeFakeBridge({ screenshots: [solidPng(20, 20, WHITE)] }))).adjustments).toEqual([]);
+    expect((await decide(flicker(), { timeoutMs: 300, pollMs: 100 })).adjustments).toEqual([]);
+  });
+
+  test('S13c: --update-references on an unsettled screen records neither kind', async () => {
+    expect((await decide(flicker(), { updateReferences: true, timeoutMs: 300, pollMs: 100 })).adjustments).toEqual([]);
+  });
+
+  test('decision 2: nothing compared (a missing mask element, a size mismatch) is no screen_unsettled', async () => {
+    writePng(referencePath, solidPng(20, 20, WHITE));
+    const masked = makeFakeBridge({
+      screenshots: (n) => (n % 2 ? solidPng(20, 20, WHITE) : solidPng(20, 20, BLACK)), elements: [[el('Other')]],
+    });
+    expect((await decide(masked, { timeoutMs: 300, pollMs: 100, masks: [{ element_description: 'Clock' }] })).adjustments).toEqual([]);
+    writePng(referencePath, solidPng(10, 10, WHITE));
+    expect((await decide(flicker(), { timeoutMs: 300, pollMs: 100 })).adjustments).toEqual([]);
   });
 });
 

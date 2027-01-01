@@ -826,3 +826,47 @@ describe('a call stopped inside a nested call (#452)', () => {
     }));
   });
 });
+
+// #617: a retried call records only the adjustments of the attempt that
+// decided it (S15), plus its own retried; inner steps derive theirs (decision 3).
+describe('adjustments in a call (#617)', () => {
+  const kinds = (result) => result.adjustments.map((a) => [a.step_id, a.kind]);
+
+  test('S15: attempt 1\'s first_of_many is dropped; the call\'s retried is kept', async () => {
+    // Attempt 1: tap_email sees two Emails, then tap_submit's tap fails.
+    // Attempt 2: one Email, both taps pass.
+    const methods = { tap: (_args, n) => { if (n === 2) throw new Error('flaky tap'); } };
+    const screens = (n) => (n === 1 ? [el('Email'), el('Email'), el('Submit')] : [el('Email'), el('Submit')]);
+    const { r, result } = await run(
+      load(scenario([call({ retry_policy: { max_attempts: 2, backoff_ms: 0 } })]), subscenario(LOGIN_STEPS, [])),
+      { methods, elements: screens }
+    );
+    expect(r.exitKind).toBe('ok');
+    expect(result.adjustments).toEqual([
+      { step_id: 'sign_in', assertion_id: null, kind: 'retried', message: 'passed on attempt 2', by: 'glight', attempts: 2 },
+    ]);
+  });
+
+  test('the deciding attempt\'s inner entries carry the inner step ids', async () => {
+    const methods = { tap: (_args, n) => { if (n === 2) throw new Error('flaky tap'); } };
+    const screens = (n) => (n === 1 ? [el('Email'), el('Submit')] : [el('Email'), el('Email'), el('Submit')]);
+    const { r, result } = await run(
+      load(scenario([call({ retry_policy: { max_attempts: 2, backoff_ms: 0 } })]), subscenario(LOGIN_STEPS, [])),
+      { methods, elements: screens }
+    );
+    expect(r.exitKind).toBe('ok');
+    expect(kinds(result)).toEqual([['sign_in.tap_email', 'first_of_many'], ['sign_in', 'retried']]);
+  });
+
+  test('decision 3: an inner step that retries or is let go records retried or failure_skipped under its own id', async () => {
+    const inner = [
+      step('tap_email', 'tap', { target: 'Email', retry_policy: { max_attempts: 2, backoff_ms: 0 } }),
+      step('tap_maybe', 'tap', { target: 'Nope', optional: true }),
+      LOGIN_STEPS[1],
+    ];
+    const methods = { tap: (_args, n) => { if (n === 1) throw new Error('flaky tap'); } };
+    const { r, result } = await run(load(scenario([call()]), subscenario(inner, [])), { methods });
+    expect(r.exitKind).toBe('ok');
+    expect(kinds(result)).toEqual([['sign_in.tap_email', 'retried'], ['sign_in.tap_maybe', 'failure_skipped']]);
+  });
+});

@@ -546,3 +546,74 @@ describe('capture_value', () => {
     expect(err.message).toBe('capture_value step captures to undeclared variable "total"');
   });
 });
+
+// #617: the handlers say what a passing step needed through ctx.adjust.
+describe('adjustments (#617)', () => {
+  const collect = () => {
+    const seen = [];
+    return { seen, adjust: (kind, message) => seen.push([kind, message]) };
+  };
+  const three = () => [[el('Add', { center: [1, 2] }), el('Add'), el('Add')]];
+
+  test.each([
+    ['tap', tap, {}],
+    ['long_press', longPress, {}],
+    ['double_tap', doubleTap, {}],
+    ['capture_value', captureValue, { capture_to: 'v' }],
+  ])('S6: %s on a target with 3 on-screen matches adjusts first_of_many beside the observation', async (action, handler, extra) => {
+    const { seen, adjust } = collect();
+    const lines = [];
+    const b = makeFakeBridge({ elements: three() });
+    await handler({ id: 's', action, target: 'Add', ...extra }, ctxFor(b, { adjust, observe: (l) => lines.push(l), declaredVariables: { v: 'string' } }));
+    expect(seen).toEqual([['first_of_many', 'target "Add" matched 3 elements; used the first']]);
+    expect(lines).toEqual(['target "Add" matched 3 elements; used the first']);
+  });
+
+  test('S7: one on-screen match (others off screen) adjusts nothing', async () => {
+    const { seen, adjust } = collect();
+    const off = el('Add', { bounds: [1328, 561, 2513, 621], center: [1920, 591] });
+    const b = makeFakeBridge({ elements: [[off, el('Add', { bounds: [40, 561, 1240, 621], center: [640, 591] }), off]] });
+    await tap({ id: 's', action: 'tap', target: 'Add' }, ctxFor(b, { adjust }));
+    expect(seen).toEqual([]);
+  });
+
+  test('wait_for_element_gone is not a target acted on: no first_of_many', async () => {
+    const { seen, adjust } = collect();
+    const b = makeFakeBridge({ elements: [three()[0], []] });
+    await waitForElementGone({ id: 'g', action: 'wait_for_element_gone', target: 'Add' }, ctxFor(b, { adjust }));
+    expect(seen).toEqual([]);
+  });
+
+  test('S8: another app in front after the launch adjusts app_refocused, naming both apps', async () => {
+    const { seen, adjust } = collect();
+    const b = makeFakeBridge({ elements: [[el('Maps')]], methods: { getForegroundApp: () => 'com.apple.springboard' } });
+    await launchApp({ id: 'l', action: 'launch_app' }, ctxFor(b, { adjust }));
+    expect(seen).toEqual([['app_refocused', '"com.apple.springboard" was in front after the launch; "com.example.app" was launched again to bring it back']]);
+  });
+
+  test.each([
+    ['the app is in front', () => 'com.example.app'],
+    ['the engine cannot say', () => { throw new Error('not supported in legacy robot mode'); }],
+  ])('S9: %s: one launch, no app_refocused', async (_name, getForegroundApp) => {
+    const { seen, adjust } = collect();
+    const b = makeFakeBridge({ elements: [[el('Home')]], methods: { getForegroundApp } });
+    await launchApp({ id: 'l', action: 'launch_app' }, ctxFor(b, { adjust }));
+    expect(seen).toEqual([]);
+    expect(b.methods().filter((m) => m === 'launchApp' || m === 'restartApp')).toEqual(['restartApp']);
+  });
+
+  const loading = { id: 'w', action: 'wait_for_loading_complete', wait_config: { type: 'loading_complete', timeout_ms: 10000 } };
+
+  test('S10: no loading labels adjusts loading_unchecked', async () => {
+    const { seen, adjust } = collect();
+    await waitForLoadingComplete(loading, ctxFor(makeFakeBridge({ elements: [[el('Ready')]] }), { adjust }));
+    expect(seen.map(([kind]) => kind)).toEqual(['loading_unchecked']);
+  });
+
+  test('S11: configured labels adjust nothing', async () => {
+    const { seen, adjust } = collect();
+    const settings = runSettings({ run: { loading_indicator_labels: ['Loading'] } });
+    await waitForLoadingComplete(loading, ctxFor(makeFakeBridge({ elements: [[el('Ready')]] }), { adjust, settings }));
+    expect(seen).toEqual([]);
+  });
+});

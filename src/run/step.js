@@ -92,16 +92,25 @@ function conditionEnv(ctx) {
 
 // Run ONE step's own work, without writing it: the condition, then the action
 // under its retry policy, then the evidence. Its sub_steps are the caller's
-// (the runner walks the tree). Returns { record, outcome, notes }: the facts
-// to store (the shape addStep takes), the outcome kind
-// ('passed' | 'failed' | 'skipped' | 'needs_agent') with its error, and the
+// (the runner walks the tree). Returns { record, outcome, notes, adjustments }:
+// the facts to store (the shape addStep takes), the outcome kind
+// ('passed' | 'failed' | 'skipped' | 'needs_agent') with its error, the
 // notes made on the way (each distinct note once; the caller records them as
-// state_context observations). A step that needs an agent (NeedsAgentError)
+// state_context observations), and the adjustments the action made through
+// `ctx.adjust(kind, message, extra)` (#617), each distinct kind and message
+// once, as `{ kind, message, ...extra }` (the caller records them; retried
+// and failure_skipped are not made here: the store derives them from the
+// record). A step that needs an agent (NeedsAgentError)
 // is recorded `skipped` with `needs_agent: true` and takes no failure
 // screenshot. `perform` is the step's action handler, resolved by the caller.
 async function runOne(step, parent, perform) {
   const notes = new Set();
-  const ctx = { ...parent, observe: (message) => notes.add(message) };
+  const adjustments = new Map();
+  const adjust = (kind, message, extra = {}) => {
+    const key = JSON.stringify([kind, message]);
+    if (!adjustments.has(key)) adjustments.set(key, { kind, message, ...extra });
+  };
+  const ctx = { ...parent, observe: (message) => notes.add(message), adjust };
   const startedAt = ctx.clock.now();
 
   let conditionEvaluated = null;
@@ -150,7 +159,7 @@ async function runOne(step, parent, perform) {
     step_duration_ms: Math.max(0, Math.round(ctx.clock.now() - startedAt)),
     ...(outcome.kind === 'needs_agent' ? { needs_agent: true } : {}),
   };
-  return { record, outcome, notes };
+  return { record, outcome, notes, adjustments: [...adjustments.values()] };
 }
 
 module.exports = { runOne, recordedStatus, isTimedOutOutcome, DEFAULT_BACKOFF_MS, DEFAULT_RETRY_ATTEMPTS };

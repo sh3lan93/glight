@@ -180,3 +180,31 @@ test('a baseline that is a link ends the run environment', async () => {
   expect(resultFile()._in_progress).toBeUndefined();
   fs.rmSync(outside, { recursive: true, force: true });
 });
+
+// #617 (S12): the assertion's adjustments, with its step and assertion ids.
+describe('screenshot adjustments (#617)', () => {
+  test('S12a: an unsettled screen compared against its baseline records screen_unsettled', async () => {
+    writePng(defaultRef(), solidPng(20, 20, WHITE));
+    const bridge = makeFakeBridge({
+      elements: [[el('More')]],
+      screenshots: (n) => (n % 2 ? solidPng(20, 20, WHITE) : solidPng(20, 20, BLACK)),
+    });
+    const r = await run(bridge, scenarioWith({ tolerance: 0 }));
+    expect(r.exitKind).toBe('ok');
+    const [entry] = resultFile().adjustments;
+    expect(resultFile().adjustments).toHaveLength(1);
+    expect(entry).toMatchObject({ step_id: 'tap_more', assertion_id: 'home_looks_right', kind: 'screen_unsettled', by: 'glight' });
+    expect(resultFile().assertion_results[0].message).toMatch(/the screen did not settle within/);
+    expect(resultFile().assertion_results[0]).not.toHaveProperty('adjustments');
+  });
+
+  test('S12b: --update-references on a settled screen records baseline_recorded', async () => {
+    const r = await run(bridgeShowing(solidPng(20, 20, WHITE)), scenarioWith({}), { updateReferences: true });
+    expect(r.exitKind).toBe('ok');
+    expect(resultFile().adjustments).toEqual([{
+      step_id: 'tap_more', assertion_id: 'home_looks_right', kind: 'baseline_recorded',
+      message: `a new baseline was recorded at ${refRel}`, by: 'glight',
+    }]);
+    expect(resultFile().assertion_results[0].message).toBe(`reference updated (--update-references): ${refRel}`);
+  });
+});
