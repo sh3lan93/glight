@@ -95,7 +95,7 @@
   
   
 
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.5.0-rc.4","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight","keywords":"mobile-testing, e2e, qa, android, ios, flutter, react-native, mcp, mcp-server, ai-agent, claude-code, cursor, test-automation, mobile-mcp, simulator, emulator"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Greenlight","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux","description":"Mobile QA automation for any AI coding agent: the glight CLI generates test scenarios and replays them with AI-judged assertions on real devices and emulators","url":"https://sh3lan93.github.io/glight/","softwareVersion":"3.5.0-rc.6","license":"Apache-2.0","downloadUrl":"https://www.npmjs.com/package/glight-cli","installUrl":"https://www.npmjs.com/package/glight-cli","image":"https://sh3lan93.github.io/glight/assets/og-card.png","author":{"@type":"Organization","name":"Greenlight contributors"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"git+https://github.com/sh3lan93/glight","keywords":"mobile-testing, e2e, qa, android, ios, flutter, react-native, mcp, mcp-server, ai-agent, claude-code, cursor, test-automation, mobile-mcp, simulator, emulator"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Test Result Schema","description":"Test result schema reference - execution reports with step outcomes, assertion results, captured variables, and observation categories.","url":"https://sh3lan93.github.io/glight/reference/result-schema/","mainEntityOfPage":"https://sh3lan93.github.io/glight/reference/result-schema/","author":{"@type":"Organization","name":"Greenlight contributors"},"publisher":{"@type":"Organization","name":"Greenlight","logo":{"@type":"ImageObject","url":"https://sh3lan93.github.io/glight/assets/logo.svg"}},"inLanguage":"en","dateModified":"2027-01-01"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://sh3lan93.github.io/glight/"},{"@type":"ListItem","position":2,"name":"Reference","item":"https://sh3lan93.github.io/glight/reference/"},{"@type":"ListItem","position":3,"name":"Test Result Schema","item":"https://sh3lan93.github.io/glight/reference/result-schema/"}]}</script>
 </head>
@@ -3342,6 +3342,11 @@
 <td>Not recorded: the agent judges the screen itself</td>
 </tr>
 <tr>
+<td><code>read_retried</code></td>
+<td>A screen read failed once with <code>failed to run uiautomator dump: exit status 255</code> and <code>glight run</code> read it again; on the step, or on the assertion whose read it was</td>
+<td>Not recorded: a one-shot verb logs a retried read only</td>
+</tr>
+<tr>
 <td><code>screen_unsettled</code></td>
 <td>A <code>screenshot_match</code> compared a screen that never settled</td>
 <td><code>glight assert screenshot_match</code> decides it and prints it in its <code>Record it:</code> command, <code>result add-assertion --adjustment screen_unsettled:&lt;message&gt;</code> (<code>by: "glight"</code>)</td>
@@ -3833,7 +3838,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="January 1, 2027 18:45:38 UTC">January 1, 2027</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="January 1, 2027 22:04:59 UTC">January 1, 2027</span>
   </span>
 
     

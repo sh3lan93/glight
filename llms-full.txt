@@ -5403,6 +5403,10 @@ loading_unchecked
 A wait ran with no loading indicators configured to check
 Not recorded: the agent judges the screen itself
 
+read_retried
+A screen read failed once with failed to run uiautomator dump: exit status 255 and glight run read it again; on the step, or on the assertion whose read it was
+Not recorded: a one-shot verb logs a retried read only
+
 screen_unsettled
 A screenshot_match compared a screen that never settled
 glight assert screenshot_match decides it and prints it in its Record it: command, result add-assertion --adjustment screen_unsettled:<message> (by: "glight")
