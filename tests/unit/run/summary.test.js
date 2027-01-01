@@ -75,7 +75,7 @@ describe('adjustments (#617)', () => {
       { step_id: 's6', assertion_id: null, kind: 'first_of_many', message: 'matched 2', by: 'glight' },
     ];
     expect(build(result({ status: 'passed', adjustments })).adjustments).toEqual({
-      total: 2, retried: 1, failure_skipped: 0, first_of_many: 1, app_refocused: 0,
+      total: 2, retried: 1, failure_skipped: 0, first_of_many: 1, reached: 0, app_refocused: 0,
       loading_unchecked: 0, screen_unsettled: 0, baseline_recorded: 0,
     });
   });

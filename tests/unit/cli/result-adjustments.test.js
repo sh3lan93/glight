@@ -139,7 +139,7 @@ describe('--adjustment near misses are refused before anything is written (S27)'
     ['(e) failure_skipped', 'failure_skipped:x', /cannot be given/, /--status skipped --error-message/],
     ['(f) app_refocused', 'app_refocused:x', /cannot be given/, /cannot happen when the agent drives/],
     ['(f) loading_unchecked', 'loading_unchecked:x', /cannot be given/, /cannot happen when the agent drives/],
-    ['(g) reached', 'reached:x', /unknown adjustment kind "reached"/, /with kind first_of_many/],
+    ['(g) reached (#619, S26)', 'reached:x', /cannot be given with --adjustment/, /only glight run scrolls to a target, with run\.auto_reach on/],
     ['(h) a screenshot kind on add-step', 'screen_unsettled:x', /cannot be given/, /belongs to result add-assertion/],
   ])('%s -> invalid_input, exit 3, nothing from the call written', (_name, spec, message, hint) => {
     const { d, runId, before } = started();

@@ -25,8 +25,8 @@
 //   refusal  for `derived` and `none`: why `--adjustment` refuses the kind,
 //            and where it comes from instead.
 //
-// Adding a kind is one row here (#619's `reached`: agent 'none' with its
-// refusal); the schema enum test and the outputs follow.
+// Adding a kind is one row here, as #619 added `reached` (agent 'none' with
+// its refusal); the schema enum test and the outputs follow.
 
 const { ownValue } = require('../util/own-key');
 
@@ -38,6 +38,10 @@ const ADJUSTMENT_KINDS = Object.freeze([
   row('failure_skipped', 'derived', 'glight',
     'failure_skipped is recorded from a skipped step that carries its error: record the step with --status skipped --error-message <error>'),
   row('first_of_many', 'step', 'agent'),
+  // #619: glight run waited for or scrolled to a target that was not on
+  // screen (run.auto_reach). The agent's one-shot verbs never scroll.
+  row('reached', 'none', null,
+    'reached cannot happen when the agent drives: only glight run scrolls to a target, with run.auto_reach on'),
   row('app_refocused', 'none', null,
     'app_refocused cannot happen when the agent drives: glight launch never checks which app is in front and never launches twice'),
   row('loading_unchecked', 'none', null,

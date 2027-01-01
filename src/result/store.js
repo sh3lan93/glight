@@ -154,7 +154,7 @@ function mergeTags(existing, incoming) {
 // One adjustment entry as the file holds it, or a throw for a caller bug: a
 // kind not in the kinds table (src/result/adjustment-kinds.js), an empty
 // message, a `by` not in its enum, or no step.
-function adjustmentEntry({ step_id, assertion_id = null, kind, message, by = 'glight', attempts } = {}) {
+function adjustmentEntry({ step_id, assertion_id = null, kind, message, by = 'glight', attempts, swipes, waited_ms } = {}) {
   if (!kindRow(kind)) throw new Error(`unknown adjustment kind "${kind}"`);
   if (message == null || String(message).trim() === '') {
     throw new Error('adjustment message is required and cannot be empty or whitespace-only');
@@ -168,7 +168,12 @@ function adjustmentEntry({ step_id, assertion_id = null, kind, message, by = 'gl
     message: String(message),
     by,
   };
+  // Optional numbers one kind carries: `attempts` for retried, `swipes` and
+  // `waited_ms` for reached (#619). Absent unless given, so other entries
+  // keep their shape.
   if (attempts !== undefined) entry.attempts = attempts;
+  if (swipes !== undefined) entry.swipes = swipes;
+  if (waited_ms !== undefined) entry.waited_ms = waited_ms;
   return entry;
 }
 
@@ -467,7 +472,8 @@ class ResultStore {
   }
 
   // Record what a run needed to pass (#617) in the root `adjustments`
-  // array: `{ step_id, assertion_id, kind, message, by, attempts? }`. An
+  // array: `{ step_id, assertion_id, kind, message, by, attempts?, swipes?,
+  // waited_ms? }`. An
   // entry already recorded for the same step, assertion, kind and message
   // is not added again (S16); the one recorded is returned either way. A
   // kind not in the kinds table, an empty message or an unknown `by`
