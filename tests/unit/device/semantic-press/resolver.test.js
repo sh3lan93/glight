@@ -15,7 +15,7 @@ function fakeBridge(overrides = {}) {
     tap: async (xy) => { calls.push(['tap', xy]); },
     swipe: async (a) => { calls.push(['swipe', a]); },
     listElements: async () => overrides.elements || [],
-    getScreenSize: async () => overrides.size || { width: 1080, height: 1920 },
+    getScreenSize: overrides.getScreenSize || (async () => overrides.size || { width: 1080, height: 1920 }),
   };
   return bridge;
 }
@@ -167,5 +167,46 @@ describe('IOSResolver', () => {
     const r = await new IOSResolver(b).grantPermission();
     expect(r).toEqual({ mechanism: 'tap:Allow While Using App', verified: false });
     expect(b.calls).toEqual([['tap', { x: 400, y: 1600 }]]);
+  });
+});
+
+// #616: Allow and Deny are tapped through the same helper as a run's tap, so a
+// button clipped by the screen edge is tapped inside its visible part.
+describe('permission taps on a clipped button', () => {
+  const SIZE = { width: 1080, height: 2400 };
+  const button = (text, bounds, center) => ({ text, bounds, center });
+
+  test.each([
+    ['Android', 'grantPermission', AndroidResolver, 'Allow'],
+    ['Android', 'denyPermission', AndroidResolver, "Don't allow"],
+    ['iOS', 'grantPermission', IOSResolver, 'Allow'],
+    ['iOS', 'denyPermission', IOSResolver, 'Don’t Allow'],
+  ])('S15: %s %s taps the centre of the visible part', async (_os, method, Resolver, label) => {
+    const b = fakeBridge({ size: SIZE, elements: [button(label, [100, 2200, 300, 2700], [200, 2450])] });
+    const r = await new Resolver(b)[method]();
+    expect(r).toEqual({ mechanism: `tap:${label}`, verified: false });
+    expect(b.calls).toEqual([['tap', { x: 200, y: 2300 }]]);
+  });
+
+  test('S16: a fully visible button is tapped at its own center', async () => {
+    const b = fakeBridge({ size: SIZE, elements: [button('Allow', [100, 500, 301, 601], [201, 551])] });
+    await new AndroidResolver(b).grantPermission();
+    expect(b.calls).toEqual([['tap', { x: 201, y: 551 }]]);
+  });
+
+  test('S16: a button wholly off screen is tapped at its own center, as today', async () => {
+    const b = fakeBridge({ size: SIZE, elements: [button('Allow', [100, 2500, 300, 2700], [200, 2600])] });
+    await new AndroidResolver(b).grantPermission();
+    expect(b.calls).toEqual([['tap', { x: 200, y: 2600 }]]);
+  });
+
+  test('an unreadable screen size falls back to the button\'s own center', async () => {
+    const b = fakeBridge({
+      elements: [button('Allow', [100, 2200, 300, 2700], [200, 2450])],
+      getScreenSize: async () => { throw new Error('screen size unreadable'); },
+    });
+    const r = await new AndroidResolver(b).grantPermission();
+    expect(r).toEqual({ mechanism: 'tap:Allow', verified: false });
+    expect(b.calls).toEqual([['tap', { x: 200, y: 2450 }]]);
   });
 });
