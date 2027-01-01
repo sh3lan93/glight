@@ -659,6 +659,30 @@ describe('glight run --human (#282)', () => {
   });
 });
 
+// #617 S17: what a passing run needed, through the real program: the counts
+// in data, the sentence in the hint, and --human's status line and one line
+// per entry (renderHuman is given the result's list).
+describe('glight run — adjustments (#617)', () => {
+  const { el } = require('../../helpers/fake-bridge');
+  const twoAdds = () => makeFakeBridge({ elements: [[el('Add'), el('Add')]] });
+  const sc = () => scenario({ steps: [{ id: 'tap_add', action: 'tap', description: 'Tap Add', target: 'Add' }] });
+
+  test('data.adjustments counts every kind, and the hint names them', async () => {
+    const { r } = await runCli([writeScenario(sc()), '--run-id', RUN_ID], { bridge: twoAdds() });
+    expect(r.exitKind).toBe('ok');
+    expect(Object.keys(r.envelope.data)).toEqual([...RUN_DATA_KEYS]);
+    expect(r.envelope.data.adjustments).toMatchObject({ total: 1, first_of_many: 1, retried: 0 });
+    expect(r.envelope.hint).toContain('1 adjustment was recorded (1 first_of_many)');
+  });
+
+  test('--human: `passed, 1 adjustment` and its line', async () => {
+    const { r } = await runCli([writeScenario(sc()), '--run-id', RUN_ID], { bridge: twoAdds() });
+    const text = r.renderHuman(r.envelope);
+    expect(text).toMatch(new RegExp(`^run ${RUN_ID} \\(demo\\): passed, 1 adjustment in [\\d.]+s\\n`));
+    expect(text).toContain('adjustments:\n  - first_of_many on step tap_add: target "Add" matched 2 elements; used the first\n');
+  });
+});
+
 describe('glight run — registration', () => {
   test('is listed in --help with a plain description', () => {
     const help = buildProgram({ projectRoot: root, emit: () => {} }).helpInformation();

@@ -2671,14 +2671,15 @@ function buildProgram(deps = {}) {
       // Every envelope handleRun returns carries the run's frozen data, so
       // each one renders as the run summary under --human. A refusal above, a
       // connect or device-lookup failure or a thrown error take the generic
-      // render.
-      return withReplayDevice(opts, async (replayDeps, shared) => ({
-        ...(await handleRun(
+      // render. The summary lists the result's adjustments (#617), which the
+      // frozen data only counts.
+      return withReplayDevice(opts, async (replayDeps, shared) => {
+        const outcome = await handleRun(
           { ...replayDeps, trace: makeRunTrace({ projectRoot, runId: prepared.runId }) },
           { ...prepared, ...shared }
-        )),
-        renderHuman: renderRunHuman,
-      }));
+        );
+        return { ...outcome, renderHuman: (envelope) => renderRunHuman(envelope, { adjustments: outcome.adjustments }) };
+      });
     })));
 
   // `glight suite [path...]` (#438): several scenarios, one invocation, one
