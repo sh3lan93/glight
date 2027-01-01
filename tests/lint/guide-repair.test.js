@@ -92,6 +92,9 @@ const RULES = {
   '### 4. Test the edit on a copy': [
     ['a copy with _repair, run by path', /copy in the temporary folder, with `_repair` appended to its `scenario_id`, and run the copy by its path/],
     ['name each baseline in reference_screenshot', /each `screenshot_match` assertion's baseline in its `reference_screenshot`, because baselines are found by scenario id/],
+    ['the default baseline path, relative to .glight/, under the original id',
+      /`screenshots\/reference\/<scenario_id>\/<assertion id>\.png`, relative to `\.glight\/`, with the original `scenario_id`/],
+    ['never --update-references on a repair test', /Never pass `--update-references` when you test a repair: it saves the current screen as the baseline/],
     ['both changes in the copy only', /`_repair` id and the `reference_screenshot` names are in the copy only, never in the edit you propose/],
     ['compare the original and the proposed edit, never the copy',
       /`glight scenario compare <original> <proposed>` between the original and the proposed edit, never the copy/],

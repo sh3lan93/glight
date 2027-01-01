@@ -78,6 +78,8 @@ What the evidence tells you:
 
 - Write the edit to a copy in the temporary folder, with `_repair` appended to its `scenario_id`, and run the copy by its path: the new id keeps these test runs out of the scenario's own history.
 - In the copy, name each `screenshot_match` assertion's baseline in its `reference_screenshot`, because baselines are found by scenario id.
+- The baseline of an assertion that names none is `screenshots/reference/<scenario_id>/<assertion id>.png`, relative to `.glight/`, with the original `scenario_id`.
+- Never pass `--update-references` when you test a repair: it saves the current screen as the baseline, so the check compares nothing.
 - The `_repair` id and the `reference_screenshot` names are in the copy only, never in the edit you propose.
 - Run `glight scenario compare <original> <proposed>` between the original and the proposed edit, never the copy, or every `reference_screenshot` would show as an edited check.
 - When a later step then fails for its own reason, go back to step 3, at most three times; then stop and report what is left.
