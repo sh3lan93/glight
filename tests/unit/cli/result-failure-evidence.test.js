@@ -651,3 +651,27 @@ describe('S42: a glight run that stopped incomplete meets the agent\'s evidence'
     expect(inProgress.failure_evidence.crash).toBe('none');
   });
 });
+
+describe('a target that reads a captured variable', () => {
+  const VARIABLE = sc([tap('open_home', 'Home', { target: 'Home' }), tap('tap_product', '${product}')], [], {
+    variables: { product: { type: 'string', description: 'the product to open' } },
+  });
+
+  test('is classified with the value the run captured, as glight run would', async () => {
+    const file = writeScenario(VARIABLE);
+    const bridge = makeFakeBridge({ screenSize: SCREEN, elements: [[on('Home'), below('Checkout')]] });
+    const d = deps({ bridge });
+    handleResultAddStep(d, { runId: RUN_ID, scenarioId: 'shop', stepId: 'open_home', status: 'pass', capture: ['product=Checkout'] });
+    const r = await addStep(d, { stepId: 'tap_product', status: 'fail', errorMessage: 'no match', evidence: true, scenarioId: 'shop', scenario: file });
+    expect(r.envelope.data.failure_evidence.target_state).toBe('off_screen');
+  });
+
+  test('that nothing captured leaves the target unclassified, never not_listed', async () => {
+    const file = writeScenario(VARIABLE);
+    const bridge = makeFakeBridge({ screenSize: SCREEN, elements: [[on('Home')]] });
+    const d = deps({ bridge });
+    const r = await addStep(d, { stepId: 'tap_product', status: 'fail', errorMessage: 'no match', evidence: true, scenarioId: 'shop', scenario: file });
+    expect(r.exitKind).toBe('ok');
+    expect(r.envelope.data.failure_evidence.target_state).toBeNull();
+  });
+});

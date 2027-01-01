@@ -22,6 +22,7 @@ const { flattenSteps } = require('../scenario/steps');
 const { toEvaluatorInput } = require('../assertion/fields');
 const { envNamesRead } = require('../scenario/references');
 const { readEnv } = require('../scenario/variables');
+const { substitute } = require('../run/variables');
 const { makeRedactor } = require('../run/secrets');
 const { readTrace } = require('../observe/trace');
 const { runTracePath } = require('../observe/paths');
@@ -90,6 +91,25 @@ function declared(scenario, { verb, stepId, assertionId }) {
   return { target: step.target ?? null, pattern: step.target_pattern ?? null };
 }
 
+// The target and pattern with their `${name}` references replaced by what
+// the run captured, as glight run substitutes a step before it acts (#618):
+// an inner step (`<call>.<id>`) reads its call's scope, whose captures are
+// recorded as `<call>.<name>`. A reference nothing captured leaves the
+// target unclassified (null), never classified as written.
+function substituted({ target, pattern }, stepId, captured, env) {
+  const cut = String(stepId).lastIndexOf('.');
+  const scope = cut === -1 ? '' : String(stepId).slice(0, cut + 1);
+  const variables = Object.fromEntries(Object.entries(captured || {})
+    .filter(([name]) => (scope ? name.startsWith(scope) && !name.slice(scope.length).includes('.') : !name.includes('.')))
+    .map(([name, value]) => [name.slice(scope.length), value]));
+  try {
+    const read = (text) => (typeof text === 'string' ? substitute(text, variables, { env }) : text);
+    return { target: read(target), pattern: read(pattern) };
+  } catch {
+    return { target: null, pattern: null };
+  }
+}
+
 // Every refusal of `--evidence`, before the store or the device is touched.
 // `opts`: { runId, scenarioId, scenario (the path), stepId, assertionId,
 // verb ('add-step' | 'add-assertion'), operands (what commander left as
@@ -151,8 +171,7 @@ function prepareAgentEvidence({ validators, resultStoreFactory, projectRoot, cwd
       store,
       runId,
       appExpected: scenario.app_package ?? null,
-      target: target.target,
-      pattern: target.pattern,
+      ...substituted(target, opts.stepId, store.capturedVariables(), env),
     },
   };
 }

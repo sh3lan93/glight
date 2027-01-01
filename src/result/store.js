@@ -377,6 +377,13 @@ class ResultStore {
   // What the run has recorded so far, for checking it against a scenario
   // (src/result/scenario-check.js crossCheck). A deep copy: the caller reads it,
   // it never writes through it.
+  // The values the run captured so far, by their recorded (scope-qualified)
+  // names, a copy: the agent's --evidence substitutes a step's target with
+  // them (#618).
+  capturedVariables() {
+    return structuredClone(this._capturedVariables);
+  }
+
   recorded() {
     return structuredClone({
       scenario_id: this.scenarioId,
