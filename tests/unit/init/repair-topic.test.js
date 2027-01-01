@@ -9,7 +9,7 @@ const path = require('path');
 
 const { handleInit, handleGuide, handleDoctor } = require('../../../src/cli');
 const { findWorkspaceRoot } = require('../../../src/workspace/discover');
-const { HOSTS, SKILL_DEST, claudeCommandBody, inspectHosts } = require('../../../src/init/host-plan');
+const { HOSTS, SKILL_DEST, claudeCommandBody, inspectHosts, planHost } = require('../../../src/init/host-plan');
 const { renderStaleNotice } = require('../../../src/init/stale-notice');
 
 // The bytes 3.5.0-rc.4 `glight init --agent all` wrote, captured from that
@@ -20,6 +20,13 @@ const COMMAND = path.join('.claude', 'commands', 'glight-repair.md');
 const RULE = path.join('.cursor', 'rules', 'glight.mdc');
 const skillOf = (agent) => path.join(SKILL_DEST[agent], 'glight-repair', 'SKILL.md');
 const REPAIR_FILES = [COMMAND, ...HOSTS.map(skillOf)].sort();
+
+// The rc.4 files whose bytes today's init would change: the cursor rule, whose
+// topic list gained repair, and any file a later release changes. Computed, so
+// a later change to an invariant or the verb map does not break this test;
+// the rule being among them is asserted.
+const CURRENT = Object.fromEntries(HOSTS.flatMap((a) => planHost(a).files.map((f) => [f.rel, f.content])));
+const CHANGED = Object.keys(PREVIOUS_FILES).filter((rel) => PREVIOUS_FILES[rel] !== CURRENT[rel]).sort();
 
 const tmpRoot = () => fs.mkdtempSync(path.join(os.tmpdir(), 'glight-repair-topic-'));
 const read = (root, rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -78,11 +85,12 @@ describe('a project initialised by the release before repair', () => {
     expect(Object.keys(PREVIOUS_FILES).filter((rel) => rel.includes('repair'))).toEqual([]);
   });
 
-  test('every host is stale: the repair files missing, the cursor rule outdated, nothing else', () => {
+  test('every host is stale: the repair files missing, the changed files (the cursor rule) outdated, nothing else', () => {
     const root = previousProject();
     expect(inspectHosts(root).filter((h) => h.stale).map((h) => h.agent)).toEqual(HOSTS);
     const off = notCurrent(root);
-    expect(off.filter((f) => f.status === 'outdated').map((f) => f.rel)).toEqual([RULE]);
+    expect(CHANGED).toContain(RULE);
+    expect(off.filter((f) => f.status === 'outdated').map((f) => f.rel).sort()).toEqual(CHANGED);
     expect(off.filter((f) => f.status === 'missing').map((f) => f.rel).sort()).toEqual(REPAIR_FILES);
   });
 
@@ -108,14 +116,14 @@ describe('a project initialised by the release before repair', () => {
     expect(envelope.hint).toContain('glight init --agent all');
   });
 
-  test('init writes only the cursor rule and the repair files, and the project is current again', () => {
+  test('init writes only the changed files and the repair files, and the project is current again', () => {
     const root = previousProject();
     const changes = init(root, 'all');
     const written = changes.filter((c) => c.status !== 'unchanged');
-    expect(written.filter((c) => c.status === 'updated').map((c) => c.rel)).toEqual([RULE]);
+    expect(written.filter((c) => c.status === 'updated').map((c) => c.rel).sort()).toEqual(CHANGED);
     expect(written.filter((c) => c.status === 'created').map((c) => c.rel).sort()).toEqual(REPAIR_FILES);
     for (const [rel, content] of Object.entries(PREVIOUS_FILES)) {
-      if (rel !== RULE) expect(read(root, rel)).toBe(content);
+      if (!CHANGED.includes(rel)) expect(read(root, rel)).toBe(content);
     }
     expect(inspectHosts(root).filter((h) => h.stale)).toEqual([]);
     expect(handleGuide({ projectRoot: root }, 'execute').raw).not.toContain('**Notice');
