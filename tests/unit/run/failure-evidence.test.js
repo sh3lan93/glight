@@ -258,6 +258,18 @@ describe('subscenario calls', () => {
     const { ev } = await run(scenario, { elements: (n) => (n === 1 ? [] : [on('A'), on('B')]) });
     expect(ev.failures.map((f) => f.step_id)).toEqual(['tap_z']);
   });
+  test('S12: an inner assertion that failed only in the attempt that did not decide the call leaves no entry', async () => {
+    const sub = { ...CART, steps: CART.steps.slice(0, 2), assertions: [exists('a_ready', 'tap_a', 'Ready')] };
+    const scenario = load(caller([
+      step('open_cart', 'run_scenario', { subscenario: 'cart', retry_policy: { max_attempts: 2, backoff_ms: 0 } }),
+      tap('tap_z', 'Z'),
+    ]), sub);
+    // Attempt 1: tap_a's look, then the assertion's (no "Ready"), then tap_b
+    // finds no B. Attempt 2: everything is there.
+    const { ev, result } = await run(scenario, { elements: (n) => (n <= 3 ? [on('A')] : [on('A'), on('B'), on('Ready')]) });
+    expect(result.assertion_results.map((a) => [a.assertion_id, a.status])).toEqual([['open_cart.a_ready', 'passed']]);
+    expect(ev.failures.map((f) => [f.step_id, f.assertion_id])).toEqual([['tap_z', null]]);
+  });
 });
 
 describe('S13: a failed CLI-decided assertion adds an entry and no device call', () => {
@@ -284,7 +296,9 @@ describe('S13: a failed CLI-decided assertion adds an entry and no device call',
 
     const without = await run(scenario);
     expect(segment(withIt.bridge)).toEqual(segment(without.bridge));
-    expect(segment(withIt.bridge)).not.toContain('getForegroundApp');
+    // The assertion's own element read, then the tap's look and its failure
+    // screenshot: nothing is read for the assertion's entry.
+    expect(segment(withIt.bridge)).toEqual(['listElements', 'listElements', 'getScreenSize', 'screenshot']);
     expect(withIt.r.envelope).toEqual(without.r.envelope);
   });
 });
