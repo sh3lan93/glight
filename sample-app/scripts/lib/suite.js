@@ -29,6 +29,9 @@ function readReport(projectDir, file) {
   }
 }
 
+// The one totals key that is not an outcome (src/run/suite/summary.js).
+const PASSED_WITH_ADJUSTMENTS = 'passed_with_adjustments';
+
 const list = (ids) => `[${ids.join(', ')}]`;
 const sameList = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
@@ -63,6 +66,15 @@ function suiteProblems({
   }
   for (const key of Object.keys(totals)) {
     if (key === 'scenarios') continue;
+    // passed_with_adjustments (#617) is a part of `passed`, not an outcome:
+    // the passed scenarios whose adjustments count is above 0.
+    if (key === PASSED_WITH_ADJUSTMENTS) {
+      const withAdjustments = scenarios.filter((s) => scenarioOutcome(s) === 'passed' && s.adjustments > 0).length;
+      if (totals[key] !== withAdjustments) {
+        problems.push(`glight suite totals.${key} is ${totals[key]}, but ${withAdjustments} passed scenario(s) have adjustments`);
+      }
+      continue;
+    }
     const counted = scenarios.filter((s) => scenarioOutcome(s) === key).length;
     if (totals[key] !== counted) {
       problems.push(`glight suite totals.${key} is ${totals[key]}, but ${counted} scenario(s) are ${key}`);
