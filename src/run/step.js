@@ -8,6 +8,7 @@ const { isTimeoutError } = require('../device/device-call');
 const { evaluateCondition } = require('./condition');
 const { substituteStep } = require('./variables');
 const { RunAbortError } = require('./fatal');
+const { watchReads, noteStepEvidence } = require('./evidence');
 
 const DEFAULT_BACKOFF_MS = 1000;
 
@@ -110,7 +111,19 @@ async function runOne(step, parent, perform) {
     const key = JSON.stringify([kind, message]);
     if (!adjustments.has(key)) adjustments.set(key, { kind, message, ...extra });
   };
-  const ctx = { ...parent, observe: (message) => notes.add(message), adjust };
+  // What the step reads is watched, not re-read, for the failure evidence
+  // (#618): the last element list and screen size of its LAST attempt (each
+  // attempt starts with a clean watch, so a retried step keeps only what its
+  // deciding attempt saw). The watch makes no call of its own.
+  const watcher = watchReads(parent.bridge);
+  const ctx = { ...parent, bridge: watcher.bridge, observe: (message) => notes.add(message), adjust };
+  // The step as its last attempt ran it (`${name}` substituted), for its target.
+  let ran = step;
+  const performWatched = (substituted, attemptCtx) => {
+    watcher.reset();
+    ran = substituted;
+    return perform(substituted, attemptCtx);
+  };
   const startedAt = ctx.clock.now();
 
   let conditionEvaluated = null;
@@ -135,7 +148,7 @@ async function runOne(step, parent, perform) {
         if (isTimeoutError(err)) ctx.state.rememberBefore(step.id, { error: err });
       }
     }
-    outcome = await attempt(step, ctx, perform);
+    outcome = await attempt(step, ctx, performWatched);
     // A failure that is only a missed chance (an optional element, a step told
     // to carry on) is skipped, not failed. A fatal error is a scenario bug and
     // stays one.
@@ -143,6 +156,18 @@ async function runOne(step, parent, perform) {
       notes.add(`${step.optional === true ? 'optional step' : 'step (on_failure: skip)'} failed and was skipped: ${outcome.error.message}`);
       outcome = { ...outcome, kind: 'skipped' };
     }
+  }
+
+  // A failure notes what the step had read against its error, with the
+  // step's id and target: the runner builds the failure's evidence entry from
+  // it. The first note wins, so an inner step of a call keeps its own.
+  if (outcome.kind === 'failed') {
+    noteStepEvidence(outcome.error, {
+      ...watcher.last(),
+      step_id: step.id,
+      target: ran.target ?? null,
+      pattern: ran.target_pattern ?? null,
+    });
   }
 
   let shot = null;

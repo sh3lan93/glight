@@ -214,8 +214,9 @@ describe('runScenario', () => {
     expect(r.finalized.status).toBe('failed');
     expect(r.failures.join('\n')).toContain('action "teleport" is not supported by glight run yet');
     expect(r.file.steps_executed[0].retry_count).toBe(0);
-    // Nothing reached the device except the failure evidence.
-    expect(b.methods()).toEqual(['screenshot']);
+    // Nothing reached the device except the failure screenshot and the
+    // failure evidence read after the stop (#618).
+    expect(b.methods()).toEqual(['screenshot', 'getScreenSize', 'getForegroundApp', 'listElements']);
   });
 
   // executor: "retry_policy: retries with backoff and records the attempt count on pass"
@@ -493,7 +494,12 @@ describe('runScenario', () => {
       expect(r.file.assertion_results[0]).toMatchObject({
         type: 'screen_title', status: 'failed', mechanical: true, judge: { by: 'mauto' }, expected: 'Checkout',
       });
-      expect(b.of('getScreenSize')).toHaveLength(1);
+      // The assertion's own read; the run failed, so the failure evidence
+      // reads the screen once more after the stop (#618).
+      const names = b.methods();
+      const stop = names.lastIndexOf('getForegroundApp');
+      expect(names.slice(0, stop - 1).filter((m) => m === 'getScreenSize')).toHaveLength(1);
+      expect(names.slice(stop - 1)).toEqual(['getScreenSize', 'getForegroundApp']);
     });
 
     test('types that need no screen size never fetch it', async () => {

@@ -53,6 +53,19 @@ const TOP_LEVEL = [
     reason: 'run.start, stamped once before the first step',
   },
   {
+    file: 'src/run/runner.js', fn: 'startCrashBaseline', receiver: 'store', method: 'setCrashBaseline',
+    reason: 'the start crash list (#618), read once after run.start and before the first precondition',
+  },
+  {
+    file: 'src/run/runner.js', fn: 'recordEvidence', receiver: 'store', method: 'recordFailureEvidence',
+    reason: 'the failure evidence (#618), written once after the step loop from the failures the run kept; '
+      + 'an attempt\'s assertion failures reach it only through the held recordFailure',
+  },
+  {
+    file: 'src/run/runner.js', fn: 'recordEvidence', receiver: 'store', method: 'addCrash',
+    reason: 'a crash report the failure evidence matched to the app (#618), added after the step loop',
+  },
+  {
     file: 'src/run/tree.js', fn: 'runStep', receiver: 'store', method: 'addStep',
     reason: 'runStep records a top-level step or precondition; the walk calls runNode, never runStep',
   },

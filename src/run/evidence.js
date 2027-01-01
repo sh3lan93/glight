@@ -73,15 +73,19 @@ function watchReads(bridge) {
   };
 }
 
-// What the failing step had read, noted against the error that stopped it.
-// The first note wins: a sub-step that stopped a `call` notes its own list,
-// and the calling step passing the same error up must not replace it.
+// What the failing step had read, noted against the error that stopped it,
+// with the step it was (its id as the result records it, and its target and
+// target_pattern). The first note wins: a sub-step that stopped a `call`
+// notes its own id and list, and the calling step passing the same error up
+// must not replace it.
 const notes = new WeakMap();
 
-function noteStepEvidence(error, { elements = null, screenSize = null } = {}) {
+function noteStepEvidence(error, {
+  elements = null, screenSize = null, step_id = null, target = null, pattern = null,
+} = {}) {
   if (!error || typeof error !== 'object') return;
   if (notes.has(error)) return;
-  notes.set(error, { elements, screenSize });
+  notes.set(error, { elements, screenSize, step_id, target, pattern });
 }
 
 function stepEvidenceOf(error) {

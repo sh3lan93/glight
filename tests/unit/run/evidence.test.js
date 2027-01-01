@@ -118,9 +118,11 @@ describe('watchReads', () => {
 describe('noteStepEvidence / stepEvidenceOf', () => {
   test('the first note wins', () => {
     const err = new Error('x');
-    noteStepEvidence(err, { elements: [el('inner')], screenSize: SCREEN });
-    noteStepEvidence(err, { elements: [el('outer')], screenSize: SCREEN });
-    expect(stepEvidenceOf(err)).toEqual({ elements: [el('inner')], screenSize: SCREEN });
+    noteStepEvidence(err, { elements: [el('inner')], screenSize: SCREEN, step_id: 'c.tap', target: 'Cart' });
+    noteStepEvidence(err, { elements: [el('outer')], screenSize: SCREEN, step_id: 'c' });
+    expect(stepEvidenceOf(err)).toEqual({
+      elements: [el('inner')], screenSize: SCREEN, step_id: 'c.tap', target: 'Cart', pattern: null,
+    });
   });
 
   test('an error with no note, and a non-object error, have none', () => {

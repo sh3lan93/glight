@@ -19,6 +19,8 @@ const { loadScenario } = require('../../../src/scenario/load');
 const { ResultStore } = require('../../../src/result/store');
 const { MemoryStore } = require('../../../src/memory/store');
 const { finalizeRun } = require('../../../src/cli');
+const { toJUnit } = require('../../../src/result/junit');
+const { toHtml } = require('../../../src/result/html');
 const { replay } = require('../../helpers/replay');
 const { makeFakeBridge, makeFakeClock, el } = require('../../helpers/fake-bridge');
 
@@ -196,4 +198,57 @@ test('S22: a first_of_many on a secret target: the secret is in no output, the m
   expect(outputs.human).toContain('first_of_many on step tap_email: target "***" matched 2 elements; used the first');
   expect(outputs.junit).toContain('first_of_many on step tap_email: target "***" matched 2 elements; used the first');
   expect(outputs.html).toContain('adjustment (first_of_many)</span>: target &quot;***&quot; matched 2 elements; used the first');
+});
+
+// #618 S23: the failure evidence keeps the failing step's element list, and a
+// value read through `${env.NAME}` that the screen shows is masked there by
+// the store's own redact, like every other field: it is in no output.
+test('S23: a secret shown in the failing step\'s element list is in no output', async () => {
+  const PASSWORD = 'Sh0p-pa55word';
+  const file = path.join(root, 'shop_login.json');
+  fs.writeFileSync(file, JSON.stringify({
+    $schema_version: '2.1', scenario_id: 'shop_login', name: 'n', description: 'd', platform: 'android',
+    app_package: 'com.example.app', metadata: { app_version: 'debug', environment: 'ci' },
+    steps: [
+      step('type_password', 'type', { value: '${env.SHOP_PASSWORD}' }),
+      step('tap_checkout', 'tap', { target: 'Checkout' }),
+    ],
+    assertions: [],
+  }));
+  const loaded = loadScenario(validators, file, { projectRoot: root });
+  const runId = 'run_20261213_120002';
+  const bridge = makeFakeBridge({ elements: [[el(PASSWORD), el('Sign in')]] });
+  const r = await replay(
+    {
+      bridge,
+      env: { SHOP_PASSWORD: PASSWORD },
+      resultStoreFactory: (args) => new ResultStore(args),
+      memoryStoreFactory: (args) => new MemoryStore(args),
+      projectRoot: root,
+      finalizeRun,
+      clock: makeFakeClock(),
+    },
+    {
+      scenario: loaded.scenario, runId, file, sha256: loaded.sha256, deviceId: null,
+      junitPath: path.join(root, 'junit.xml'), htmlPath: path.join(root, 'report.html'),
+    }
+  );
+  expect(r.exitKind).toBe('test_failed');
+  expect(bridge.of('type').map((c) => c.args[0])).toEqual([PASSWORD]);
+  const resultText = read('.glight', 'results', `${runId}.json`);
+  const result = JSON.parse(resultText);
+  // The list is there, masked: the evidence was written, not dropped.
+  expect(result.failure_evidence.failures[0]).toMatchObject({ step_id: 'tap_checkout', target_state: 'not_listed' });
+  expect(result.failure_evidence.failures[0].elements.map((e) => e.text)).toEqual(['***', 'Sign in']);
+  const outputs = {
+    result: resultText,
+    envelope: render(r.envelope),
+    junit: read('junit.xml'),
+    html: read('report.html'),
+    toJUnit: toJUnit([result]).xml,
+    toHtml: toHtml([result]).html,
+  };
+  for (const [name, text] of Object.entries(outputs)) {
+    expect([name, text.includes(PASSWORD)]).toEqual([name, false]);
+  }
 });

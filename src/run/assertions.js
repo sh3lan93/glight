@@ -7,6 +7,31 @@ const { substituteAssertion } = require('./variables');
 const { decideReferenceScreenshot } = require('./reference-assertion');
 const { runArtifacts } = require('./screenshots');
 const { isTypedRefusal } = require('../output/typed-refusal');
+const { isTimeoutError } = require('../device/device-call');
+const { watchReads } = require('./evidence');
+
+// What a failed assertion had read, for its failure evidence entry (#618):
+// the element list and screen size observe() (or the reference decision)
+// already read, and the target its evaluator input names (only an
+// element-targeting type has one; a screenshot_match has none, so its entry
+// classifies nothing). No device call: the runner classifies and stores it.
+function assertionEvidence(assertion, resolved, error, reads) {
+  let input = {};
+  try {
+    input = toEvaluatorInput(resolved);
+  } catch {
+    // An assertion that cannot become an evaluator input has no target.
+  }
+  return {
+    step_id: assertion.after_step,
+    assertion_id: assertion.id,
+    by: 'glight',
+    timed_out: isTimeoutError(error),
+    target: input.target ?? null,
+    pattern: input.pattern ?? null,
+    ...reads,
+  };
+}
 
 // A screenshot_match (#281) is decided by comparing a stable capture against
 // its reference image, not over the element list: the shared decision in
@@ -88,9 +113,11 @@ async function runAssertion(assertion, ctx) {
   let resolved = assertion;
   let body;
   let error = null;
+  // The verdict's reads are watched, for a failure's evidence (#618).
+  const watcher = watchReads(ctx.bridge);
   try {
     resolved = substituteAssertion(assertion, variables, ctx);
-    body = await verdictFor(resolved, ctx);
+    body = await verdictFor(resolved, { ...ctx, bridge: watcher.bridge });
   } catch (err) {
     // A refused path (a committed link to a baseline, #363) is the checkout's
     // fault, not the screen's: it ends the run environment, as every other
@@ -110,7 +137,13 @@ async function runAssertion(assertion, ctx) {
   for (const { kind, message } of adjustments) {
     store.addAdjustment({ step_id: record.step_id, assertion_id: record.assertion_id, kind, message });
   }
-  if (record.status === 'failed') ctx.recordFailure(`assertion ${assertion.id} (${assertion.type}): ${record.message}`, error);
+  if (record.status === 'failed') {
+    ctx.recordFailure(
+      `assertion ${assertion.id} (${assertion.type}): ${record.message}`,
+      error,
+      assertionEvidence(assertion, resolved, error, watcher.last())
+    );
+  }
   return record.status === 'passed';
 }
 
