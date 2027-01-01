@@ -6,7 +6,7 @@ const path = require('path');
 const { atomicWorkspaceWrite } = require('../util/atomic');
 const { withLock } = require('../util/lock');
 const { OBSERVATION_TYPES, stepStatus } = require('./flags');
-const { ADJUSTMENT_BY, kindRow, stepAdjustments } = require('./adjustment-kinds');
+const { ADJUSTMENT_BY, kindRow, stepAdjustments, adjustmentKey } = require('./adjustment-kinds');
 const {
   isErroredStep,
   isFailedStep,
@@ -150,9 +150,6 @@ function mergeTags(existing, incoming) {
   const tags = Array.isArray(incoming) ? incoming.filter((tag) => typeof tag === 'string') : [];
   return tags.length > 0 ? tags : null;
 }
-
-// The key an adjustment is recorded once per (#617, S16): `by` is not in it.
-const adjustmentKey = (e) => JSON.stringify([e.step_id, e.assertion_id, e.kind, e.message]);
 
 // One adjustment entry as the file holds it, or a throw for a caller bug: a
 // kind not in the kinds table (src/result/adjustment-kinds.js), an empty

@@ -4158,15 +4158,22 @@ describe('cli handlers', () => {
     // ResultStore so these tests assert on what reached the STORE layer, not
     // the filesystem.
     function fakeStore() {
-      const calls = { addStep: [], addObservation: [], captureVariable: [], addAssertion: [], finalize: [] };
+      const calls = { addStep: [], addObservation: [], captureVariable: [], addAssertion: [], addAdjustment: [], finalize: [] };
       const store = {
         warnings: [],
         // A non-empty, clean run, so an explicit `--status passed` is not
         // refused by the status guard (src/result/status-guard.js).
         recorded: () => ({ steps: [{ step_id: 's', status: 'passed' }], assertions: [] }),
         addStep(arg) {
+          return this.recordStep(arg).step;
+        },
+        recordStep(arg) {
           calls.addStep.push(arg);
-          return { step_id: arg.step_id, status: arg.status };
+          return { step: { step_id: arg.step_id, status: arg.status }, adjustments: [] };
+        },
+        addAdjustment(arg) {
+          calls.addAdjustment.push(arg);
+          return { ...arg };
         },
         addObservation(arg) {
           calls.addObservation.push(arg);
@@ -4321,6 +4328,33 @@ describe('cli handlers', () => {
           diff_screenshot: 'shots/diff.png',
           similarity_score: 0.75,
         }),
+      ]);
+    });
+
+    // #617: a REPEATED --adjustment reaches the store on both verbs, in order.
+    test('add-step and add-assertion: repeated --adjustment values reach the store', async () => {
+      const { store, calls } = fakeStore();
+      await runVerb(
+        [
+          'result', 'add-step', '--run-id', 'run_argv_4', '--step-id', 'tap_add', '--status', 'pass',
+          '--adjustment', 'first_of_many:target "Add" matched 3 elements; used the first',
+          '--adjustment', 'first_of_many:target "Add" matched 2 elements; used the first',
+        ],
+        { resultStoreFactory: () => store }
+      );
+      await runVerb(
+        [
+          'result', 'add-assertion', '--run-id', 'run_argv_4', '--step-id', 'tap_add', '--assertion-id', 'shot',
+          '--type', 'screenshot_match', '--pass', 'true',
+          '--adjustment', 'screen_unsettled:still moving', '--adjustment', 'baseline_recorded:new baseline',
+        ],
+        { resultStoreFactory: () => store }
+      );
+      expect(calls.addAdjustment).toEqual([
+        { step_id: 'tap_add', assertion_id: null, kind: 'first_of_many', message: 'target "Add" matched 3 elements; used the first', by: 'agent' },
+        { step_id: 'tap_add', assertion_id: null, kind: 'first_of_many', message: 'target "Add" matched 2 elements; used the first', by: 'agent' },
+        { step_id: 'tap_add', assertion_id: 'shot', kind: 'screen_unsettled', message: 'still moving', by: 'glight' },
+        { step_id: 'tap_add', assertion_id: 'shot', kind: 'baseline_recorded', message: 'new baseline', by: 'glight' },
       ]);
     });
 

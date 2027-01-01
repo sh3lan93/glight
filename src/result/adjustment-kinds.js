@@ -110,6 +110,21 @@ function adjustmentsSentence(list) {
     "the result's adjustments list each one.";
 }
 
+// The key an adjustment is recorded once per (#617, S16): `by` is not in it.
+// The store dedups on it; a verb echoing what one call recorded does too.
+const adjustmentKey = (e) => JSON.stringify([e.step_id, e.assertion_id, e.kind, e.message]);
+
+// The entries of a list, each key once, first kept.
+function uniqueAdjustments(list) {
+  const seen = new Set();
+  return list.filter((e) => {
+    const key = adjustmentKey(e);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 // The parts of one entry every output shows: its kind, what it is on, its
 // message, and whether the agent recorded it. The HTML report escapes them;
 // adjustmentLine joins them for `--human` and JUnit.
@@ -141,7 +156,13 @@ function stepAdjustments({ step_id, status, attempts = 1, error_message = null, 
   const entries = [];
   const n = Number(attempts);
   if (status === 'passed' && n > 1) {
-    entries.push({ step_id, assertion_id: null, kind: 'retried', message: `passed on attempt ${n}`, attempts: n });
+    // The same condition the store's flakiness observation uses, so a value
+    // `--attempts` always accepted (2.5) still yields both; `attempts` is
+    // written only when it is the whole number the schema allows.
+    entries.push({
+      step_id, assertion_id: null, kind: 'retried', message: `passed on attempt ${n}`,
+      ...(Number.isInteger(n) ? { attempts: n } : {}),
+    });
   }
   const error = typeof error_message === 'string' ? error_message.trim() : '';
   if (status === 'skipped' && needs_agent !== true && error) {
@@ -164,4 +185,6 @@ module.exports = {
   adjustmentParts,
   adjustmentLine,
   stepAdjustments,
+  adjustmentKey,
+  uniqueAdjustments,
 };

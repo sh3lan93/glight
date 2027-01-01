@@ -159,6 +159,17 @@ describe('stepAdjustments — the one rule for retried and failure_skipped', () 
     ]);
   });
 
+  // --attempts was never refused for a value that is not a whole number. The
+  // rule is the flakiness observation's (more than one attempt), and the
+  // `attempts` field (integer, at least 2, in the schema) is left out.
+  test('a fractional attempts is retried like the flakiness rule, without an attempts field', () => {
+    expect(stepAdjustments({ step_id: 's2', status: 'passed', attempts: 2.5 })).toEqual([
+      { step_id: 's2', assertion_id: null, kind: 'retried', message: 'passed on attempt 2.5' },
+    ]);
+    expect(stepAdjustments({ step_id: 's2', status: 'passed', attempts: 1.5 }).map((e) => e.kind)).toEqual(['retried']);
+    expect(stepAdjustments({ step_id: 's2', status: 'passed', attempts: Number('x') })).toEqual([]);
+  });
+
   test.each([
     ['passed first time', { status: 'passed', attempts: 1 }],
     ['no attempts', { status: 'passed' }],

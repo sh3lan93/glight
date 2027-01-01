@@ -13,6 +13,7 @@ const { loadScenario } = require('../scenario/load');
 const { scenarioMismatch, unrecordedEntries, hasUnrecorded } = require('./scenario-check');
 const { buildExecutor } = require('./executor');
 const { incompleteEnvelope } = require('./pending-hint');
+const { adjustmentsSentence } = require('./adjustment-kinds');
 
 // --scenario (#275): the file is loaded and hashed, and what the run has
 // recorded so far is cross-checked against it. Resolved against the caller's
@@ -115,7 +116,10 @@ function finalizeAgainstScenario(
     };
   }
 
-  return { envelope: ok(result, hints.length ? hints.join(' ') : null), exitKind: 'ok' };
+  // A passing run says what it needed (#617), in the words `glight run`'s
+  // hint uses: the one sentence helper, read from the finalized result.
+  const all = [...hints, adjustmentsSentence(result.adjustments)].filter(Boolean);
+  return { envelope: ok(result, all.length ? all.join(' ') : null), exitKind: 'ok' };
 }
 
 module.exports = { finalizeAgainstScenario };

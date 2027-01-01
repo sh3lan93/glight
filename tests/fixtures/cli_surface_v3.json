@@ -256,6 +256,7 @@
     "glight result add-step": {
       "arguments": [],
       "options": {
+        "--adjustment": "<value>",
         "--attempts": "<value>",
         "--capture": "<value>",
         "--error-message": "<value>",
@@ -272,6 +273,7 @@
       "options": {
         "--actual": "<value>",
         "--actual-screenshot": "<value>",
+        "--adjustment": "<value>",
         "--assertion-id": "<value>",
         "--diff-screenshot": "<value>",
         "--expected": "<value>",

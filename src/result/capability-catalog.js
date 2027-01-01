@@ -70,6 +70,26 @@ const RESULT_CAPABILITIES = {
     writeCheck: 'substring',
     schemaPointer: '/properties/adjustments',
   },
+  // #617: what only the agent saw (`first_of_many` on add-step) and the
+  // screenshot kinds `glight assert` decided (add-assertion), typed with
+  // `--adjustment <kind>:<message>` and written by addAdjustment into the
+  // same root array. The kinds each verb accepts: src/result/adjustment-kinds.js.
+  adjustment_step: {
+    verb: 'add-step',
+    flags: ['--adjustment'],
+    store: 'addAdjustment',
+    writes: 'this._adjustments.push(entry)',
+    writeCheck: 'substring',
+    schemaPointer: '/properties/adjustments',
+  },
+  adjustment_assertion: {
+    verb: 'add-assertion',
+    flags: ['--adjustment'],
+    store: 'addAdjustment',
+    writes: 'this._adjustments.push(entry)',
+    writeCheck: 'substring',
+    schemaPointer: '/properties/adjustments',
+  },
   observation: {
     verb: 'add-step',
     flags: ['--observation'],

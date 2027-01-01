@@ -20,7 +20,7 @@ const { runSettings } = require('./settings');
 const { decideReferenceScreenshot, toleranceOf, parseMaskSpec } = require('./reference-assertion');
 const { assertArtifacts } = require('./screenshots');
 
-// Quote a path for a copy-pasteable command line.
+// Quote a value (a path, an --adjustment) for a copy-pasteable command line.
 const shellQuote = (s) => JSON.stringify(String(s));
 
 async function handleAssertReference(
@@ -91,6 +91,9 @@ async function handleAssertReference(
     actual_screenshot: v.actual_screenshot,
     similarity_score: v.similarity_score,
     diff_screenshot: v.diff_screenshot,
+    // What the comparison needed (#617): the verdict's own list, so the agent
+    // records what `glight run` would.
+    adjustments: v.adjustments.map(({ kind, message }) => ({ kind, message })),
   };
   // A missing baseline is never judged by eye (the execute guide): the agent
   // records one only once the user confirms the screen, else leaves the
@@ -101,7 +104,8 @@ async function handleAssertReference(
     `--type ${type} --pass ${verdict} --message "<why>" ` +
     `--reference-screenshot ${shellQuote(v.reference_screenshot)} --actual-screenshot ${shellQuote(v.actual_screenshot)}` +
     (v.diff_screenshot === null ? '' : ` --diff-screenshot ${shellQuote(v.diff_screenshot)}`) +
-    (v.similarity_score === null ? '' : ` --similarity-score ${v.similarity_score}`);
+    (v.similarity_score === null ? '' : ` --similarity-score ${v.similarity_score}`) +
+    data.adjustments.map(({ kind, message }) => ` --adjustment ${shellQuote(`${kind}:${message}`)}`).join('');
 
   if (needsAgent) {
     const hint =
