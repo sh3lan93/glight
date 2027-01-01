@@ -11,6 +11,7 @@ const {
   parseRunStatus,
   parseStepStatus,
   stepStatus,
+  parseAdjustment,
 } = require('../../../src/result/flags');
 
 // #342: Object.prototype keys are unknown values, not inherited members.
@@ -125,5 +126,90 @@ describe('parseSimilarityScore (#281)', () => {
   });
   test.each([['1.5'], ['-0.1'], ['abc'], ['']])('%p is refused with the flag named', (raw) => {
     expect(parseSimilarityScore(raw)).toEqual({ error: `--similarity-score must be a number from 0 to 1 (got "${raw}")` });
+  });
+});
+
+// `--adjustment <kind>:<message>` (#617, S25, S27, S28): read from the kinds
+// table, refused with a hint per reason.
+describe('parseAdjustment', () => {
+  test('splits on the first colon only, trims, and takes `by` from the table', () => {
+    expect(parseAdjustment('first_of_many: target "Add" matched 3 elements: used the first ', 'add-step')).toEqual({
+      value: { kind: 'first_of_many', message: 'target "Add" matched 3 elements: used the first', by: 'agent' },
+    });
+  });
+
+  test.each(['screen_unsettled', 'baseline_recorded'])('add-assertion takes %s on a screenshot_match, recorded by glight', (kind) => {
+    expect(parseAdjustment(`${kind}:still moving`, 'add-assertion', { assertionType: 'screenshot_match' })).toEqual({
+      value: { kind, message: 'still moving', by: 'glight' },
+    });
+  });
+
+  const refused = (spec, verb = 'add-step', opts) => {
+    const r = parseAdjustment(spec, verb, opts);
+    expect(r.value).toBeUndefined();
+    expect(typeof r.error).toBe('string');
+    expect(typeof r.hint).toBe('string');
+    return r;
+  };
+
+  test('(a) an unknown kind names the kinds the verb accepts', () => {
+    const r = refused('bogus:x');
+    expect(r.error).toBe('unknown adjustment kind "bogus"');
+    expect(r.hint).toMatch(/add-step accepts --adjustment <kind>:<message> with kind first_of_many\./);
+  });
+
+  test.each(['constructor:x', '__proto__:x', 'toString:x'])('%p is an unknown kind (#342)', (spec) => {
+    expect(refused(spec).error).toMatch(/^unknown adjustment kind/);
+  });
+
+  test('(b) no colon', () => {
+    expect(refused('first_of_many').error).toBe('--adjustment "first_of_many" must be <kind>:<message>');
+  });
+
+  test('(c) an empty message', () => {
+    expect(refused('first_of_many:  ').error).toBe('--adjustment "first_of_many:  " has an empty message');
+  });
+
+  test('(d) retried points to --attempts', () => {
+    const r = refused('retried:x');
+    expect(r.error).toBe('adjustment kind "retried" cannot be given with --adjustment');
+    expect(r.hint).toMatch(/--attempts/);
+    expect(r.hint).toMatch(/first_of_many/);
+  });
+
+  test('(e) failure_skipped points to --status skipped --error-message', () => {
+    expect(refused('failure_skipped:x').hint).toMatch(/--status skipped --error-message/);
+  });
+
+  test.each(['app_refocused', 'loading_unchecked'])('(f) %s cannot happen when the agent drives', (kind) => {
+    expect(refused(`${kind}:x`).hint).toMatch(/cannot happen when the agent drives/);
+  });
+
+  test('(g) reached is not a kind (yet, #619)', () => {
+    expect(refused('reached:x').error).toBe('unknown adjustment kind "reached"');
+  });
+
+  test.each(['screen_unsettled', 'baseline_recorded'])('(h) %s on add-step belongs to add-assertion', (kind) => {
+    const r = refused(`${kind}:x`);
+    expect(r.hint).toMatch(/belongs to result add-assertion/);
+  });
+
+  test('a step kind on add-assertion belongs to add-step', () => {
+    const r = refused('first_of_many:x', 'add-assertion', { assertionType: 'screenshot_match' });
+    expect(r.hint).toMatch(/belongs to result add-step/);
+    expect(r.hint).toMatch(/screen_unsettled, baseline_recorded/);
+  });
+
+  test('derived kinds are refused on add-assertion too', () => {
+    expect(refused('retried:x', 'add-assertion', { assertionType: 'screenshot_match' }).hint).toMatch(/--attempts/);
+  });
+
+  test.each([['text_visible'], [undefined]])('add-assertion refuses every kind when --type is %p', (assertionType) => {
+    const r = refused('screen_unsettled:x', 'add-assertion', { assertionType });
+    expect(r.error).toMatch(/only for --type screenshot_match/);
+  });
+
+  test('an unknown verb is a caller bug', () => {
+    expect(() => parseAdjustment('first_of_many:x', 'finalize')).toThrow(/unknown verb/);
   });
 });

@@ -9,6 +9,7 @@
 
 const { parseUnitInterval } = require('../util/parse-unit-interval');
 const { ownValue } = require('../util/own-key');
+const { kindRow, verbRow, acceptedKinds, verbFor } = require('./adjustment-kinds');
 
 // Mirrors the enum at /properties/observations/items/properties/type in
 // src/schemas/result_schema.json. tests/lint/result-coverage.test.js asserts
@@ -32,6 +33,43 @@ function parseObservation(spec) {
   }
   if (!message) return { error: `--observation "${raw}" has an empty message` };
   return { value: { type, message } };
+}
+
+// `result add-step` / `result add-assertion --adjustment <kind>:<message>`
+// (#617): what the agent saw a run need. Read from the kinds table
+// (src/result/adjustment-kinds.js): a verb accepts exactly the kinds whose
+// `agent` column names it, and every other kind is refused with a hint saying
+// where it comes from instead, so each kind has one source. `assertionType`
+// is add-assertion's `--type`: its kinds are a screenshot_match's only.
+// Split on the first colon, like --observation. Returns
+// `{ value: { kind, message, by } }`, `by` taken from the table (the agent
+// cannot set it), or `{ error, hint }`. An unknown verb is a caller bug and
+// throws.
+function parseAdjustment(spec, verb, { assertionType } = {}) {
+  const { type: onlyType } = verbRow(verb);
+  const accepted = acceptedKinds(verb);
+  const accepts = `result ${verb} accepts --adjustment <kind>:<message> with kind ${accepted.join(', ')}.`;
+  const refuse = (error, reason = null) => ({ error, hint: reason ? `${reason}. ${accepts}` : accepts });
+
+  const raw = String(spec);
+  const idx = raw.indexOf(':');
+  if (idx === -1) return refuse(`--adjustment "${raw}" must be <kind>:<message>`);
+  const kind = raw.slice(0, idx).trim();
+  const message = raw.slice(idx + 1).trim();
+  if (onlyType && assertionType !== onlyType) {
+    return refuse(
+      `--adjustment on result ${verb} is only for --type ${onlyType} (got ${assertionType === undefined ? 'no --type' : `--type ${assertionType}`})`
+    );
+  }
+  const row = kindRow(kind);
+  if (!row) return refuse(`unknown adjustment kind "${kind}"`);
+  if (!accepted.includes(kind)) {
+    const other = verbFor(kind);
+    const reason = row.refusal || `${kind} belongs to result ${other}`;
+    return refuse(`adjustment kind "${kind}" cannot be given with --adjustment`, reason);
+  }
+  if (!message) return refuse(`--adjustment "${raw}" has an empty message`);
+  return { value: { kind, message, by: row.by } };
 }
 
 function parseCapture(spec) {
@@ -144,6 +182,7 @@ function parseRunStatus(raw) {
 module.exports = {
   OBSERVATION_TYPES,
   parseObservation,
+  parseAdjustment,
   parseCapture,
   JUDGES,
   parseAssertionVerdict,
