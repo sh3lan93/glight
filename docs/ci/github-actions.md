@@ -86,6 +86,9 @@ jobs:
           if-no-files-found: warn
 ```
 
+!!! warning "Who can read the artifact"
+    The uploaded results hold more than pass or fail. A failed run's result records the [failure evidence](../reference/result-schema.md#failure_evidence-object), which holds the text of the failing screen's elements. Values the scenario reads through `${env.NAME}` are masked; any other text on that screen is not. Anyone who can download the artifact can read it, so check who can read your workflow's artifacts, and how long they are kept, before you upload results from a screen that shows personal or account data.
+
 `glight suite` runs the selected scenarios one after another on one device. It accepts files or directories; a directory contributes its top-level `*.json` files, sorted by name. Use `--include-tags smoke` or `--exclude-tags flaky` to filter, and `--fail-fast` if you want the suite to stop at the first failed scenario. A timeout always stops it.
 
 `glight suite` also loads every selected scenario strict before any device work, so a scenario with an unsupported action or a broken reference refuses the whole suite. The explicit `validate --strict` loop is there to fail with a clear per-file error before the device step if you prefer that.

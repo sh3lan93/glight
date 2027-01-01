@@ -37,6 +37,8 @@ The keys a verb documents in `data` on the [CLI Verbs](cli-verbs.md) page are ad
 
 Adjustments (3.5) are additive on every surface they touch: the result schema's optional root `adjustments` array, with its closed `kind` and `by` enums; the `--adjustment` option of `glight result add-step` and `add-assertion`; the `adjustments` key of the `data` of `glight run`, `glight suite` (each scenario's count, and `totals.passed_with_adjustments`), `glight assert screenshot_match`, `result add-step` and `result add-assertion`; and their lines in the HTML and JUnit reports. A result written before 3.5 has no `adjustments` and reads as none. Adding a kind to the `kind` enum is an addition; removing or renaming one is a major. An adjustment never changes a run's status or exit code.
 
+Failure evidence (3.5) is additive the same way: the result schema's optional root `failure_evidence` object, with its closed `crash`, `target_state` and `by` enums; the `--evidence` and `--scenario` options of `glight result add-step` and `add-assertion`; the `failure_evidence` key of their `data`; and its line in the HTML and JUnit reports. It is written only in a result whose status is `failed` or `error`, and a result written before 3.5 has none. The keys of an incomplete result whose names start with `_` (`_crash_baseline`, `_failure_evidence`) are internal and not part of the format. Recording evidence never changes a run's status or exit code.
+
 ## What counts as a breaking change
 
 One rule covers every surface:
