@@ -232,7 +232,7 @@ Each `failures[]` entry:
 | `assertion_id` | string \| null | Yes | The failed assertion, or `null` for a step |
 | `by` | string | Yes | Who recorded the entry: `"glight"` for `glight run`, `"agent"` for `result add-step` or `result add-assertion` with `--evidence`. No option sets it |
 | `timed_out` | boolean | Yes | `true` when the failure was an engine timeout. Nothing more is read after one, so the facts are `null` and `crash` is `unknown`; the failure screenshot is still taken |
-| `target_state` | string \| null | Yes | Where the step's `target` or `target_pattern` was in the element list read after the failure: `"on_screen"` (its bounds meet the screen, even in part), `"off_screen"` (listed, but outside the screen), `"not_listed"` (no element matched), or `null` when the step has no target or the list or screen size could not be read |
+| `target_state` | string \| null | Yes | Where the step's `target` or `target_pattern` was in the last element list the step or assertion read (read once after the failure when it read none): `"on_screen"` (its bounds meet the screen, even in part), `"off_screen"` (listed, but outside the screen), `"not_listed"` (no element matched), or `null` when the step has no target, its target reads a variable nothing captured, or the list or screen size could not be read |
 | `elements` | array \| null | Yes | The element list read after the failure, each element with only `text`, `label`, `type` and `bounds`; at most 300 elements, or `null` when it was not read |
 | `elements_truncated` | boolean | Yes | `true` when the list held more than 300 elements and only the first 300 were kept |
 
