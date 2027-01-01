@@ -50,6 +50,12 @@
     { "type": "state_context", "step_id": null, "message": "Device was in dark mode" },
     { "type": "regression", "step_id": "never_recorded", "message": "Receipt screen used to load in 2s" }
   ],
+  "adjustments": [
+    { "step_id": "open_cart", "assertion_id": null, "kind": "retried", "message": "passed on attempt 3", "by": "glight", "attempts": 3 },
+    { "step_id": "confirm_look", "assertion_id": null, "kind": "first_of_many", "message": "target \"Theme toggle\" matched 2 elements; used the first", "by": "agent" },
+    { "step_id": "open_cart", "assertion_id": "assert_cart_looks", "kind": "screen_unsettled", "message": "compared while the screen was still changing", "by": "glight" },
+    { "step_id": "checkout.type_card", "assertion_id": null, "kind": "retried", "message": "passed on attempt 2", "by": "glight", "attempts": 2 }
+  ],
   "captured_variables": { "order_id": "A-1001" },
   "measurements": {
     "source": "trace",

@@ -138,6 +138,18 @@ describe('adjustmentParts / adjustmentLine', () => {
     expect(adjustmentParts(entry).agent).toBe(true);
     expect(adjustmentLine(entry)).toBe('first_of_many on step s1: used the first (recorded by the agent)');
   });
+
+  // The reports read a finalized file as written, not one the schema checked
+  // (report-context.js): a value that is not a string, number or boolean is
+  // never stringified into them.
+  test('a malformed entry reads "(unreadable)" where a value is not a string, number or boolean', () => {
+    const entry = { step_id: {}, assertion_id: ['a'], kind: { k: 1 }, message: null, by: 5 };
+    expect(adjustmentParts(entry)).toEqual({
+      kind: '(unreadable)', on: 'assertion (unreadable) (step (unreadable))', message: '(unreadable)', agent: false,
+    });
+    expect(adjustmentLine(entry)).not.toContain('[object Object]');
+    expect(adjustmentLine({ step_id: 7, assertion_id: null, kind: 'retried', message: true })).toBe('retried on step 7: true');
+  });
 });
 
 describe('stepAdjustments — the one rule for retried and failure_skipped', () => {

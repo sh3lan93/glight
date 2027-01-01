@@ -1,0 +1,41 @@
+{
+  "run_id": "run_20261220_093000",
+  "scenario_id": "login_flow",
+  "schema_version": "2.0",
+  "status": "passed",
+  "metadata": {
+    "app_version": "1.4.0",
+    "device_model": "Pixel 8",
+    "api_level": "36",
+    "environment": "staging",
+    "timestamp": "2026-12-20T09:30:12.000Z"
+  },
+  "total_assertions": 1,
+  "passed_assertions": 1,
+  "failed_assertions": 0,
+  "duration_seconds": 12.5,
+  "steps_executed": [
+    { "step_id": "tap_login", "status": "passed", "screenshot": null, "error_message": null, "retried": true, "retry_count": 1, "step_duration_ms": 2400 },
+    { "step_id": "open_item", "status": "passed", "screenshot": null, "error_message": null, "retried": false, "retry_count": 0, "step_duration_ms": 900 },
+    { "step_id": "promo", "status": "skipped", "screenshot": null, "error_message": "no element matches \"Promo\"", "retried": false, "retry_count": 0, "step_duration_ms": 300 }
+  ],
+  "assertion_results": [
+    { "assertion_id": "assert_home_screen", "status": "passed", "expected": null, "actual": null, "message": "Home screen recorded as the reference", "type": "screenshot_match", "step_id": "open_item", "mechanical": true, "judge": { "by": "mauto" }, "similarity_score": 1 }
+  ],
+  "observations": [
+    { "type": "flakiness", "step_id": "tap_login", "message": "Step 'tap_login' passed only after 2 attempts; possible flakiness." },
+    { "type": "state_context", "step_id": "open_item", "message": "target \"Product card\" matched 3 elements; used the first" },
+    { "type": "state_context", "step_id": "promo", "message": "optional step failed and was skipped: no element matches \"Promo\"" }
+  ],
+  "captured_variables": {},
+  "executor": {
+    "kind": "runner",
+    "mauto_version": "3.4.2",
+    "engine": "mobilecli",
+    "platform": "android",
+    "device_id": "emulator-5554",
+    "scenario_path": "scenarios/login_flow.json",
+    "scenario_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "summary": "passed: 1/1 assertion(s) passed across 3 step(s)."
+}

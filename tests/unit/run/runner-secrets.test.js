@@ -194,4 +194,6 @@ test('S22: a first_of_many on a secret target: the secret is in no output, the m
     expect([name, text.includes(EMAIL)]).toEqual([name, false]);
   }
   expect(outputs.human).toContain('first_of_many on step tap_email: target "***" matched 2 elements; used the first');
+  expect(outputs.junit).toContain('first_of_many on step tap_email: target "***" matched 2 elements; used the first');
+  expect(outputs.html).toContain('adjustment (first_of_many)</span>: target &quot;***&quot; matched 2 elements; used the first');
 });

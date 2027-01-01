@@ -25,6 +25,14 @@
 // the crashes and observations no step claimed. Several runs get a summary
 // table on top linking to `#run-<index>`.
 //
+// Adjustments (#617, report-context's `adjustments`): a run that needed any
+// gets a badge beside its status ("2 adjustments"), the list of every entry
+// under its name, above the run facts, and a note last in each step and
+// assertion an entry is on; an entry the agent recorded carries an `agent`
+// tag. Each entry reads through adjustmentParts, as the one-line form of
+// --human and JUnit does. They change no outcome, colour or count, and a run
+// with none (a result written before #617 included) renders as before.
+//
 // A subscenario call (report-context's `tree`, #454), the top-level step
 // itself or one inside its inline sub-steps, holds its inner steps in the
 // top-level step's row as a <details> group, each inner step with its
@@ -58,6 +66,7 @@ const {
 const { isPlainObject } = require('../util/is-plain-object');
 const { ownValue } = require('../util/own-key');
 const { CLI_NAME } = require('../brand');
+const { adjustmentParts, adjustmentsLabel } = require('./adjustment-kinds');
 
 const CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
 
@@ -133,6 +142,12 @@ table.summary th, table.summary td { border: 1px solid #d0d7de; padding: 4px 8px
 .badge.st-unknown { background: #82071e; } .case.st-unknown { border-left-color: #82071e; border-left-style: dashed; }
 `;
 
+// The style of the adjustment badges and list (#617), added only to a
+// document that shows one, so a report without adjustments keeps its bytes.
+const ADJUSTMENT_STYLE = `.badge.adjusted { background: #0969da; } .badge.agent { background: #8250df; }
+.adjustments { margin: 0 0 12px; padding-left: 20px; }
+`;
+
 // Characters no report may carry are dropped; the five that could open
 // markup or close an attribute are escaped.
 function escapeHtml(value) {
@@ -193,6 +208,25 @@ function observationHtml(observation) {
 
 const noteHtml = ({ kind, entry }) => (kind === 'crash' ? crashHtml(entry) : observationHtml(entry));
 
+// An adjustment (#617) as escaped parts: its kind, what it is on, and its
+// message followed by the `agent` tag when the agent recorded it.
+function adjustmentText(entry) {
+  const { kind, on, message, agent } = adjustmentParts(entry);
+  return { kind: escapeHtml(kind), on: escapeHtml(on), said: `${escapeHtml(message)}${agent ? ` ${badge('agent', 'agent')}` : ''}` };
+}
+
+// The run's list of every adjustment, under its name.
+function adjustmentList(entries) {
+  const items = entries.map(adjustmentText).map(({ kind, on, said }) => `<li><strong>${kind}</strong> on ${on}: ${said}</li>`);
+  return `<h3>Adjustments (${entries.length})</h3><ul class="adjustments">${items.join('')}</ul>`;
+}
+
+// The note of an adjustment on the step or assertion it is on.
+function adjustmentNote(entry) {
+  const { kind, said } = adjustmentText(entry);
+  return `<p class="note"><span class="note-label">adjustment (${kind})</span>: ${said}</p>`;
+}
+
 // The badge label of an outcome: its kind, or for an unrecognised one the
 // status it carried.
 function outcomeLabel(outcome, status) {
@@ -247,7 +281,7 @@ const callGroups = (tree, images) => (tree.isCall
   ? [groupOf(tree, images, INNER_TITLE)]
   : callNodes(tree).map((c) => groupOf(c, images, titleOf(c))));
 
-function stepHtml({ step, outcome, notes, tree }, images) {
+function stepHtml({ step, outcome, notes, tree, adjustments }, images) {
   return caseHtml({
     cls: statusClass(outcome.kind),
     label: outcomeLabel(outcome, step.status),
@@ -264,6 +298,7 @@ function stepHtml({ step, outcome, notes, tree }, images) {
       ...notes.map(noteHtml),
       shots(imagesOf(step, STEP_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
       ...callGroups(tree, images),
+      ...adjustments.map(adjustmentNote),
     ].join(''),
   });
 }
@@ -275,7 +310,7 @@ function judgedBy(assertion) {
   return parts.length ? parts.join(' ') : null;
 }
 
-function assertionHtml({ assertion, outcome }, images) {
+function assertionHtml({ assertion, outcome, adjustments }, images) {
   return caseHtml({
     cls: statusClass(outcome.kind),
     label: outcomeLabel(outcome, assertion.status),
@@ -291,7 +326,10 @@ function assertionHtml({ assertion, outcome }, images) {
       ['similarity score', assertion.similarity_score],
     ]),
     message: outcome.kind === 'failed' ? '' : outcomeMessage(outcome),
-    extra: shots(imagesOf(assertion, ASSERTION_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
+    extra: [
+      shots(imagesOf(assertion, ASSERTION_IMAGE_FIELDS).map(({ file, caption }) => image(images, file, caption))),
+      ...adjustments.map(adjustmentNote),
+    ].join(''),
   });
 }
 
@@ -314,6 +352,13 @@ function runClass(result, run) {
   return cls === 'st-passed' && run.counts.failures > 0 ? 'st-unknown' : cls;
 }
 
+// The badge beside the run's status when it needed adjustments (#617),
+// followed by the space before the name; empty when none.
+function adjustedBadge(entries) {
+  const label = adjustmentsLabel(entries.length);
+  return label ? `${badge('adjusted', label)} ` : '';
+}
+
 const statusLabel = (result) => (printable(result.status) ? result.status : String(result.status));
 
 function section(title, items) {
@@ -328,7 +373,9 @@ function runHtml({ result, run }, index, images) {
   const unclaimedObservations = run.rest.filter((n) => n.kind === 'observation');
   return [
     `<section class="run" id="run-${index}">`,
-    `<h2>${badge(runClass(result, run), statusLabel(result))} ${escapeHtml(run.name)}</h2>`,
+    `<h2>${badge(runClass(result, run), statusLabel(result))} ${adjustedBadge(run.adjustments)}${escapeHtml(run.name)}</h2>`,
+    // A run with none keeps its bytes: no line at all, not an empty one.
+    ...(run.adjustments.length ? [adjustmentList(run.adjustments)] : []),
     factList([
       ['run id', result.run_id],
       ['status', result.status],
@@ -379,7 +426,7 @@ function toHtml(results, { images = new Map() } = {}) {
     `<meta http-equiv="Content-Security-Policy" content="${CSP}">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeHtml(title)}</title>`,
-    `<style>${STYLE}</style>`,
+    `<style>${STYLE}${runs.some(({ run }) => run.adjustments.length) ? ADJUSTMENT_STYLE : ''}</style>`,
     '</head>',
     '<body>',
     '<main>',

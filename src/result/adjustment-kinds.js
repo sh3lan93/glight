@@ -113,11 +113,16 @@ function adjustmentsSentence(list) {
 // The parts of one entry every output shows: its kind, what it is on, its
 // message, and whether the agent recorded it. The HTML report escapes them;
 // adjustmentLine joins them for `--human` and JUnit.
+// A report reads a finalized file as written, not one the schema checked
+// (src/result/report-context.js), so a value that is not a string, number or
+// boolean reads "(unreadable)" instead of being stringified.
+const shown = (value) => (['string', 'number', 'boolean'].includes(typeof value) ? String(value) : '(unreadable)');
+
 function adjustmentParts(entry) {
   const on = entry.assertion_id != null
-    ? `assertion ${entry.assertion_id} (step ${entry.step_id})`
-    : `step ${entry.step_id}`;
-  return { kind: entry.kind, on, message: entry.message, agent: entry.by === 'agent' };
+    ? `assertion ${shown(entry.assertion_id)} (step ${shown(entry.step_id)})`
+    : `step ${shown(entry.step_id)}`;
+  return { kind: shown(entry.kind), on, message: shown(entry.message), agent: entry.by === 'agent' };
 }
 
 function adjustmentLine(entry) {

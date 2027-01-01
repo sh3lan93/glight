@@ -15,13 +15,22 @@
 //
 //   classifyRun(result) -> {
 //     name,        scenario_id, else run_id
-//     steps:       [{ step, outcome, notes, tree, innerCases }]
+//     steps:       [{ step, outcome, notes, tree, innerCases, adjustments }]
 //                  one per top-level step object
-//     assertions:  [{ assertion, outcome }]     one per assertion object
+//     assertions:  [{ assertion, outcome, adjustments }] one per assertion object
 //     fallback:    null | { kind, verdict, message, detail }
 //     rest:        [{ kind: 'crash' | 'observation', entry }] no step claimed
+//     adjustments: every adjustment entry, in the result's order (#617)
+//     restAdjustments: the adjustment entries no step or assertion claimed
 //     counts:      { tests, failures, skipped, inner }
 //   }
+//
+// Adjustments (#617) are what the run needed to pass; they never change an
+// outcome or a count. An entry with an `assertion_id` belongs to that
+// assertion, any other to the top-level step its `step_id` names (the first
+// recorded under it, as notes do); an inner step's or a missing one's is
+// claimed by none, and every entry is in the run's own list either way. A
+// result written before #617 has no list and reads as none.
 //
 // A subscenario call (#447, #454) is one step record whose
 // `sub_steps_executed` hold the subscenario's steps under their expanded ids,
@@ -278,6 +287,23 @@ function runNotes(result, stepIds) {
   };
 }
 
+// The run's adjustments (#617, see the header): `forStep(id)` and
+// `forAssertion(id)` hand over the entries on that step or assertion, once
+// each, and `rest()` is everything neither claimed.
+function runAdjustments(result) {
+  const unclaimed = objectsOf(result.adjustments);
+  const take = (matches) => {
+    const taken = unclaimed.filter(matches);
+    for (const entry of taken) unclaimed.splice(unclaimed.indexOf(entry), 1);
+    return taken;
+  };
+  return {
+    forStep: (id) => take((e) => e.assertion_id == null && e.step_id === id),
+    forAssertion: (id) => take((e) => e.assertion_id != null && e.assertion_id === id),
+    rest: () => unclaimed,
+  };
+}
+
 // A step's inner cases (see the header): the deepest stopped entry
 // (outcome.js's stopPath), under the innermost call on that path, when
 // there is one.
@@ -289,18 +315,27 @@ function innerCasesOf(tree) {
   return [{ step: path[path.length - 1], call: calls[calls.length - 1].step_id, outcome: tree.outcome }];
 }
 
-function classifiedStep(step, notes) {
+function classifiedStep(step, notes, adjustments) {
   const tree = stepTree(step);
-  return { step, outcome: tree.outcome, notes: notes.forStep(step.step_id), tree, innerCases: innerCasesOf(tree) };
+  return {
+    step,
+    outcome: tree.outcome,
+    notes: notes.forStep(step.step_id),
+    tree,
+    innerCases: innerCasesOf(tree),
+    adjustments: adjustments.forStep(step.step_id),
+  };
 }
 
 function classifyRun(result) {
   const stepObjects = objectsOf(result.steps_executed);
   const notes = runNotes(result, new Set(stepObjects.map((step) => step.step_id)));
-  const steps = stepObjects.map((step) => classifiedStep(step, notes));
+  const adjustments = runAdjustments(result);
+  const steps = stepObjects.map((step) => classifiedStep(step, notes, adjustments));
   const assertions = objectsOf(result.assertion_results).map((assertion) => ({
     assertion,
     outcome: assertionOutcome(assertion),
+    adjustments: adjustments.forAssertion(assertion.assertion_id),
   }));
   const innerCases = steps.flatMap((s) => s.innerCases);
   const outcomes = [...assertions, ...steps, ...innerCases].map((c) => c.outcome);
@@ -312,6 +347,8 @@ function classifyRun(result) {
     assertions,
     fallback,
     rest: notes.rest(),
+    adjustments: objectsOf(result.adjustments),
+    restAdjustments: adjustments.rest(),
     counts: {
       tests: all.length,
       failures: all.filter((o) => o.verdict === FAILURE).length,

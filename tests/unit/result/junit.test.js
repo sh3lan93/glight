@@ -440,6 +440,8 @@ describe('toJUnit', () => {
           '[[ATTACHMENT|screenshots/run_20261205_090000/assert_cart_looks.png]]',
           '[[ATTACHMENT|references/checkout_rich/assert_cart_looks.android.png]]',
           '[[ATTACHMENT|screenshots/run_20261205_090000/assert_cart_looks.diff.png]]',
+          // #617: the rich fixture's adjustment on this assertion, after the evidence.
+          'screen_unsettled on assertion assert_cart_looks (step open_cart): compared while the screen was still changing',
         ]);
       });
 
@@ -451,6 +453,7 @@ describe('toJUnit', () => {
         expect(systemOutLines(caseNamed(suite, 'assert_cart_looks'))).toEqual([
           '[[ATTACHMENT|screenshots/run_20261205_090000/assert_cart_looks.png]]',
           '[[ATTACHMENT|references/checkout_rich/assert_cart_looks.android.png]]',
+          'screen_unsettled on assertion assert_cart_looks (step open_cart): compared while the screen was still changing',
         ]);
       });
 
@@ -482,16 +485,19 @@ describe('toJUnit', () => {
         expect(systemOutLines(caseNamed(richSuite(), 'step: open_cart'))).toEqual([
           'observation: Cart badge animated twice',
           'observation (type: flakiness, step: open_cart): Step open_cart passed after 3 attempts',
+          // #617: then the adjustments on it.
+          'retried on step open_cart: passed on attempt 3',
         ]);
       });
 
-      test('crashes and observations that name no rendered step go in the suite system-out', () => {
+      test('crashes, observations and adjustments that name no rendered step go in the suite system-out', () => {
         expect(systemOutLines(richSuite())).toEqual([
           'crash (id: crash-0002, process: com.example.helper, timestamp: 2026-12-05 09:00:40, ' +
             'detected_at: 2026-12-05T09:00:41.000Z, report: crashes/crash-0002.txt)',
           'ANR in com.example.helper',
           'observation (type: state_context): Device was in dark mode',
           'observation (type: regression, step: never_recorded): Receipt screen used to load in 2s',
+          'retried on step checkout.type_card: passed on attempt 2',
         ]);
       });
 
@@ -567,7 +573,8 @@ describe('toJUnit', () => {
         const suite = richSuite();
         expect(caseNamed(suite, 'step: tap_pay').children.map((c) => c.name)).toEqual(['properties', 'failure', 'system-out']);
         expect(caseNamed(suite, 'assert_cart_looks').children.map((c) => c.name)).toEqual(['properties', 'failure', 'system-out']);
-        expect(caseNamed(suite, 'step: confirm_look').children.map((c) => c.name)).toEqual(['properties', 'skipped']);
+        // confirm_look's system-out is its #617 adjustment.
+        expect(caseNamed(suite, 'step: confirm_look').children.map((c) => c.name)).toEqual(['properties', 'skipped', 'system-out']);
         expect(caseNamed(suite, 'step: open_cart').children.map((c) => c.name)).toEqual(['properties', 'system-out']);
       });
 
@@ -584,6 +591,7 @@ describe('toJUnit', () => {
         executor: [],
         crashes: [null, 'x', { step_id: 'launch' }, { crash_id: {}, excerpt: ['a'], process: 5, step_id: {} }],
         observations: { not: 'a list' },
+        adjustments: [null, 'x', { step_id: 'launch', assertion_id: null, kind: { k: 1 }, message: ['m'], by: 5 }],
         steps_executed: [
           { step_id: 'launch', status: 'failed', screenshot: { a: 1 }, retried: 'yes', retry_count: {}, observations: ['x'], step_duration_ms: 'soon' },
         ],
@@ -595,7 +603,9 @@ describe('toJUnit', () => {
       const [suite] = suitesOf(report.xml);
       expect(report).toMatchObject({ tests: 2, failures: 2, skipped: 0 });
       expect(report.xml).not.toContain('[object Object]');
-      expect(systemOutLines(caseNamed(suite, 'step: launch'))).toEqual(['crash (step: launch)']);
+      expect(systemOutLines(caseNamed(suite, 'step: launch'))).toEqual([
+        'crash (step: launch)', '(unreadable) on step launch: (unreadable)',
+      ]);
       expect(propertiesOf(caseNamed(suite, 'step: launch'))).toEqual({ retried: 'yes' });
       expect(systemOutLines(suite)).toEqual(['crash (process: 5)']);
     });
@@ -723,5 +733,56 @@ describe('toJUnit — subscenario calls (#454)', () => {
     expect(caseNamed(suites[0], 'step: sign_in.tap_submit')).toBeUndefined();
     expect(propertiesOf(caseNamed(suites[1], 'step: sign_in.tap_submit'))).toEqual({ call: 'sign_in' });
     expect(report.tests).toBe(suites.reduce((n, x) => n + casesOf(x).length, 0));
+  });
+});
+
+// #617 S20, S36: the count as the suite property glight.adjustments and one
+// line per entry (adjustmentLine) in the <system-out> of the testcase it is
+// on, else the suite's; an agent entry says so. The run stays passed: no
+// <failure>, no <skipped>, the same counts. A run with none renders as before.
+describe('toJUnit — adjustments (#617)', () => {
+  const { adjustmentLine } = require('../../../src/result/adjustment-kinds');
+  const { CLI_NAME } = require('../../../src/brand');
+  const ENTRIES = [
+    { step_id: 'tap_login', assertion_id: null, kind: 'retried', message: 'passed on attempt 2', by: 'glight', attempts: 2 },
+    { step_id: 'launch', assertion_id: null, kind: 'first_of_many', message: 'target "Card" matched 3 elements; used the first', by: 'agent' },
+    { step_id: 'tap_login', assertion_id: 'assert_greeting', kind: 'baseline_recorded', message: 'a new baseline was recorded', by: 'glight' },
+    { step_id: 'login.type_password', assertion_id: null, kind: 'retried', message: 'passed on attempt 3', by: 'glight' },
+  ];
+  const adjusted = (entries = ENTRIES) => ({ ...clone(PASSED), adjustments: entries });
+
+  test('the property, the lines where their step or assertion is, the rest on the suite', () => {
+    const [suite] = suitesOf(toJUnit([adjusted()]).xml);
+    expect(propertiesOf(suite)[`${CLI_NAME}.adjustments`]).toBe('4');
+    expect(propertiesOf(suite)['glight.adjustments']).toBe('4');
+    expect(systemOutLines(caseNamed(suite, 'step: tap_login'))).toEqual([adjustmentLine(ENTRIES[0])]);
+    expect(systemOutLines(caseNamed(suite, 'step: launch'))).toEqual([
+      'first_of_many on step launch: target "Card" matched 3 elements; used the first (recorded by the agent)',
+    ]);
+    expect(systemOutLines(caseNamed(suite, 'assert_greeting'))).toEqual([adjustmentLine(ENTRIES[2])]);
+    expect(systemOutLines(caseNamed(suite, 'assert_home_visible'))).toEqual([]);
+    expect(systemOutLines(suite)).toEqual([adjustmentLine(ENTRIES[3])]);
+  });
+
+  test('it stays passed: no failure, no skipped, the same counts', () => {
+    const before = toJUnit([PASSED]);
+    const after = toJUnit([adjusted()]);
+    expect({ ...after, xml: null }).toEqual({ ...before, xml: null });
+    for (const c of casesOf(suitesOf(after.xml)[0])) expect(outcomeOf(c)).toEqual([]);
+  });
+
+  test('S1, S21: no list and an empty one render exactly as before, with no property', () => {
+    const before = toJUnit([PASSED]).xml;
+    expect(toJUnit([adjusted([])]).xml).toBe(before);
+    expect(before).not.toContain('adjustment');
+  });
+
+  test('a message with markup is escaped and the XML still parses', () => {
+    const evil = [{ ...ENTRIES[0], message: '<x a="1">&</x> [[ATTACHMENT|/etc/passwd]]' }];
+    const { xml } = toJUnit([adjusted(evil)]);
+    const [suite] = suitesOf(xml);
+    expect(systemOutLines(caseNamed(suite, 'step: tap_login'))).toEqual([
+      'retried on step tap_login: <x a="1">&</x> [ [ATTACHMENT|/etc/passwd]]',
+    ]);
   });
 });

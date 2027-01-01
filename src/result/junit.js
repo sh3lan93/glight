@@ -49,6 +49,13 @@
 //                             own error and screenshot attachment. Inner
 //                             assertions are assertion testcases already,
 //                             named by their expanded ids.
+//   adjustments[] (#617)   -> the suite property `glight.adjustments`, the
+//                             count, when there are any; one line each
+//                             (adjustmentLine) in the <system-out> of the
+//                             testcase it is on (report-context's claim: an
+//                             assertion's, else its top-level step's), the
+//                             rest in the suite's. Never a <failure> or a
+//                             <skipped>: a run that needed them still passed.
 //
 // Every top-level step is a testcase (#436); an inline step's
 // `sub_steps_executed` are not, and a call's other inner steps are not. A
@@ -72,6 +79,7 @@ const {
 } = require('./report-context');
 const { isPlainObject } = require('../util/is-plain-object');
 const { CLI_NAME } = require('../brand');
+const { adjustmentLine } = require('./adjustment-kinds');
 
 // A character XML 1.0 forbids anywhere in a document (one is enough to make
 // the whole report unparseable) is dropped by stripUnsafeChars, before
@@ -150,7 +158,10 @@ function observationLines(observation) {
 // A crash or typed observation (as classifyRun hands them over) as text.
 const noteLines = ({ kind, entry }) => (kind === 'crash' ? crashLines(entry) : observationLines(entry));
 
-function suiteProperties(result, metadata) {
+// The suite property that counts a run's adjustments (#617).
+const ADJUSTMENTS_PROPERTY = `${CLI_NAME}.adjustments`;
+
+function suiteProperties(result, metadata, run) {
   const props = [
     ['run_id', result.run_id],
     ['status', result.status],
@@ -160,6 +171,7 @@ function suiteProperties(result, metadata) {
   }
   const tags = tagsOf(result);
   if (tags.length) props.push(['tags', tags.join(',')]);
+  if (run.adjustments.length) props.push([ADJUSTMENTS_PROPERTY, run.adjustments.length]);
   return props.filter(([, v]) => present(v));
 }
 
@@ -174,7 +186,7 @@ function outcomeChild({ kind, verdict, message }, failure) {
   return {};
 }
 
-function assertionCase({ assertion, outcome }) {
+function assertionCase({ assertion, outcome, adjustments }) {
   const type = printable(assertion.type) ? assertion.type : null;
   const body = [];
   if (present(assertion.expected)) body.push(`expected: ${assertion.expected}`);
@@ -188,14 +200,17 @@ function assertionCase({ assertion, outcome }) {
       ['similarity_score', assertion.similarity_score],
     ]),
     ...child,
-    systemOut: child.failure ? attachmentLines(imageFiles(assertion, ASSERTION_IMAGE_FIELDS)) : [],
+    systemOut: [
+      ...(child.failure ? attachmentLines(imageFiles(assertion, ASSERTION_IMAGE_FIELDS)) : []),
+      ...adjustments.map(adjustmentLine),
+    ],
   };
 }
 
 // A step testcase, or a call's inner case (report-context's innerCases): the
 // inner step under the call's outcome, with `call` naming the call and no
-// notes of its own.
-function stepCase({ step, outcome, notes = [], call }) {
+// notes or adjustments of its own.
+function stepCase({ step, outcome, notes = [], adjustments = [], call }) {
   const body = [];
   if (present(step.error_message)) body.push(step.error_message);
   if (printable(step.screenshot)) body.push(`screenshot: ${step.screenshot}`);
@@ -213,6 +228,7 @@ function stepCase({ step, outcome, notes = [], call }) {
       ...(child.failure ? attachmentLines(imageFiles(step, STEP_IMAGE_FIELDS)) : []),
       ...(printable(step.observations) ? [`observation: ${step.observations}`] : []),
       ...notes.flatMap(noteLines),
+      ...adjustments.map(adjustmentLine),
     ],
   };
 }
@@ -281,9 +297,9 @@ function suiteFor(result) {
       ['timestamp', present(metadata.timestamp) ? metadata.timestamp : null],
       ['file', file],
     ])}>`,
-    ...propertiesLines(suiteProperties(result, metadata), '    '),
+    ...propertiesLines(suiteProperties(result, metadata, run), '    '),
     ...cases.flatMap((c) => caseLines(c, { classname: scenario, file })),
-    ...systemOutLines(run.rest.flatMap(noteLines), '    '),
+    ...systemOutLines([...run.rest.flatMap(noteLines), ...run.restAdjustments.map(adjustmentLine)], '    '),
     '  </testsuite>',
   ];
 

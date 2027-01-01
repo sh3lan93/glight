@@ -10,6 +10,7 @@
       <property name="metadata.environment" value="staging"/>
       <property name="metadata.timestamp" value="2026-12-05T09:00:00.000Z"/>
       <property name="tags" value="smoke,checkout"/>
+      <property name="glight.adjustments" value="4"/>
     </properties>
     <testcase name="assert_cart_count" classname="checkout_rich" file="scenarios/checkout_rich.json">
       <properties>
@@ -27,7 +28,8 @@
 actual: similarity 0.91</failure>
       <system-out>[[ATTACHMENT|screenshots/run_20261205_090000/assert_cart_looks.png]]
 [[ATTACHMENT|references/checkout_rich/assert_cart_looks.android.png]]
-[[ATTACHMENT|screenshots/run_20261205_090000/assert_cart_looks.diff.png]]</system-out>
+[[ATTACHMENT|screenshots/run_20261205_090000/assert_cart_looks.diff.png]]
+screen_unsettled on assertion assert_cart_looks (step open_cart): compared while the screen was still changing</system-out>
     </testcase>
     <testcase name="assert_theme" classname="checkout_rich" file="scenarios/checkout_rich.json">
       <properties>
@@ -48,7 +50,8 @@ actual: similarity 0.91</failure>
         <property name="retry_count" value="2"/>
       </properties>
       <system-out>observation: Cart badge animated twice
-observation (type: flakiness, step: open_cart): Step open_cart passed after 3 attempts</system-out>
+observation (type: flakiness, step: open_cart): Step open_cart passed after 3 attempts
+retried on step open_cart: passed on attempt 3</system-out>
     </testcase>
     <testcase name="step: apply_coupon" classname="checkout_rich" file="scenarios/checkout_rich.json" time="0">
       <properties>
@@ -63,6 +66,7 @@ observation (type: flakiness, step: open_cart): Step open_cart passed after 3 at
         <property name="retry_count" value="0"/>
       </properties>
       <skipped message="step confirm_look needs agent judgment"/>
+      <system-out>first_of_many on step confirm_look: target "Theme toggle" matched 2 elements; used the first (recorded by the agent)</system-out>
     </testcase>
     <testcase name="step: tap_pay" classname="checkout_rich" file="scenarios/checkout_rich.json" time="10">
       <properties>
@@ -88,6 +92,7 @@ screenshot: screenshots/run_20261205_090000/read_receipt.png</failure>
     <system-out>crash (id: crash-0002, process: com.example.helper, timestamp: 2026-12-05 09:00:40, detected_at: 2026-12-05T09:00:41.000Z, report: crashes/crash-0002.txt)
 ANR in com.example.helper
 observation (type: state_context): Device was in dark mode
-observation (type: regression, step: never_recorded): Receipt screen used to load in 2s</system-out>
+observation (type: regression, step: never_recorded): Receipt screen used to load in 2s
+retried on step checkout.type_card: passed on attempt 2</system-out>
   </testsuite>
 </testsuites>
