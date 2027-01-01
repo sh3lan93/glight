@@ -189,6 +189,17 @@ function onScreen(e, screenSize) {
   return x1 < screenSize.width && x2 > 0 && y1 < screenSize.height && y2 > 0;
 }
 
+// Whether the element's whole bounds lie inside the screen rect, edges
+// included: not clipped by any edge. Unlike onScreen, an element without
+// finite bounds is NOT fully on screen, because nothing proves it inside.
+// The element_fully_visible assertion and glight run's reach (#619) both
+// use it, so "fully on screen" has one meaning.
+function fullyOnScreen(e, screenSize) {
+  const b = finiteBounds(e);
+  return Boolean(b) &&
+    b[0] >= 0 && b[1] >= 0 && b[2] <= screenSize.width && b[3] <= screenSize.height;
+}
+
 // THE one place on-screen matches are computed (#421): the elements matching
 // `target` (and, given one, whose text matches `pattern`), split by onScreen,
 // in list order. The element_visible assertion, `glight run`'s element_visible
@@ -388,9 +399,7 @@ function evaluate(assertion = {}, ctx = {}) {
           ? `No element matching '${target}' on the ${sizeOf(screenSize)} screen${note}.`
           : `No element matching '${target}' found on screen.`);
       }
-      const b = finiteBounds(found);
-      pass = Boolean(b) &&
-        b[0] >= 0 && b[1] >= 0 && b[2] <= screenSize.width && b[3] <= screenSize.height;
+      pass = fullyOnScreen(found, screenSize);
       message = pass
         ? `Element '${target}' at [${found.bounds}] lies inside the ${sizeOf(screenSize)} screen.`
         : `Element '${target}' at [${found.bounds}] is clipped by the edges of the ${sizeOf(screenSize)} screen${note}.`;
@@ -452,5 +461,5 @@ function evaluate(assertion = {}, ctx = {}) {
 // "has usable bounds" means the same thing there as in `onScreen`.
 module.exports = {
   MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES, SCREEN_SIZE_TYPES, PREVIOUS_SCREEN_TYPES,
-  evaluate, matches, findFirst, onScreenMatches, offScreenNote, textOf, compare, finiteBounds,
+  evaluate, matches, findFirst, onScreenMatches, offScreenNote, textOf, compare, finiteBounds, fullyOnScreen,
 };
