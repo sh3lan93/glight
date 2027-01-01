@@ -219,5 +219,9 @@ describe('resolveTarget', () => {
       expect(resolveOne({ bounds: undefined, center: [12, 34] }).center).toEqual([12, 34]);
       expect(resolveOne({ bounds: [0, 0, NaN, 10], center: [56, 78] }).center).toEqual([56, 78]);
     });
+
+    test('an element listed without a center is tapped at the midpoint of its bounds, as element-model rounds it', () => {
+      expect(resolveOne({ bounds: [100, 500, 301, 601], center: undefined }).center).toEqual([201, 551]);
+    });
   });
 });

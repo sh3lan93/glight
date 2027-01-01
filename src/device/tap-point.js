@@ -1,6 +1,7 @@
 'use strict';
 
 const { finiteBounds } = require('../assertion/evaluator');
+const { centerOf } = require('./element-model');
 
 // Where a tap on an element lands (#616). An element's `center` is the
 // midpoint of its full bounds (src/device/element-model.js), which is off
@@ -15,12 +16,10 @@ const { finiteBounds } = require('../assertion/evaluator');
 // the edge counts as inside), one without finite bounds, one wholly off
 // screen (no visible part to aim at), and any element when the screen size
 // is missing or invalid. An element without `center` falls back to the
-// rounded midpoint of its bounds.
+// midpoint of its bounds, computed as element-model computes `center`.
 
 function ownCenter(element) {
-  if (Array.isArray(element.center)) return element.center;
-  const [x1, y1, x2, y2] = element.bounds;
-  return [Math.round((x1 + x2) / 2), Math.round((y1 + y2) / 2)];
+  return Array.isArray(element.center) ? element.center : centerOf(element.bounds);
 }
 
 function validSize(size) {
