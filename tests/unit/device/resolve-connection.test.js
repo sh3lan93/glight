@@ -283,6 +283,41 @@ describe('resolve-connection', () => {
     });
   });
 
+  // #637: both kinds of bridge built here retry one broken element read.
+  describe('the element read retry (#637)', () => {
+    const DUMP_BREAK = 'failed to run uiautomator dump: exit status 255';
+    const breaksOnce = () => {
+      const reads = [];
+      const call = async (tool, args) => {
+        reads.push({ tool, args });
+        if (reads.length === 1) throw new Error(DUMP_BREAK);
+        return [];
+      };
+      return { reads, call };
+    };
+
+    test('a one-shot bridge reads again', async () => {
+      const { reads, call } = breaksOnce();
+      const createCall = async () => ({ call, close: async () => {} });
+      const client = fakeClient({ alive: false });
+      const r = await resolveDeviceConnection({ projectRoot: tmpRoot(), autostart: false, client, createCall });
+      expect(r.source).toBe('oneshot');
+      await expect(r.bridge.listElements()).resolves.toEqual([]);
+      expect(reads).toHaveLength(2);
+    });
+
+    test('a daemon-backed bridge reads again', async () => {
+      const root = tmpRoot();
+      writeHandle(root, null);
+      const { reads, call } = breaksOnce();
+      const client = fakeClient({ alive: true, conn: { ...fakeDaemonConn(), call } });
+      const r = await resolveDeviceConnection({ projectRoot: root, client });
+      expect(r.source).toBe('daemon');
+      await expect(r.bridge.listElements()).resolves.toEqual([]);
+      expect(reads).toHaveLength(2);
+    });
+  });
+
   test('(a) daemon live + device match -> source daemon, close is a no-op for the daemon', async () => {
     const root = tmpRoot();
     writeHandle(root, 'A');

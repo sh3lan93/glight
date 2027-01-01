@@ -32,6 +32,8 @@ const EVENT_NAMES = Object.freeze([
   'call.end',
   'screenshot.on_failure',
   'screenshot.capture_failed',
+  // One element read was tried again after an adb break (#637).
+  'device.read_retried',
   'crash.list',
   'crash.detected',
   'crash.probe_clear',

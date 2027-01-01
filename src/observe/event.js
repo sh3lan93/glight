@@ -163,6 +163,9 @@ const EVENT_FIELDS = {
   // (#618): the agent's --evidence decides timed_out from the last one.
   device: { sends: false, why: 'boolean for the local run trace; no use to telemetry' },
 
+  // On device.read_retried (#637): whether the second read succeeded.
+  recovered: { sends: false, why: 'boolean for the local log; not uploaded' },
+
   // --- local only: every one of these can carry user content -------------
   run_id: { sends: false, why: 'agent-chosen; routinely names an unreleased feature' },
   scenario_id: { sends: false, why: "names the user's feature under test" },
