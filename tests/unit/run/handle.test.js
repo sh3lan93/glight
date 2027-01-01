@@ -654,7 +654,7 @@ describe('the finalized result (#438)', () => {
     const writeFile = jest.fn();
     const d = { ...deps((args) => new ResultStore(args)), writeFile };
     const r = await replayAndFinalize(d, { ...prepared(failing), device: null, junitPath: 'r.xml', htmlPath: 'r.html' });
-    expect(Object.keys(r).sort()).toEqual(['data', 'exitKind', 'hints', 'result', 'timeoutHint']);
+    expect(Object.keys(r).sort()).toEqual(['autoReach', 'data', 'exitKind', 'hints', 'result', 'timeoutHint']);
     expect(writeFile).not.toHaveBeenCalled();
     expect(r.exitKind).toBe('test_failed');
     // The run's frozen data, with no report named.
@@ -768,5 +768,76 @@ describe('adjustments (#617)', () => {
     expect(r.envelope.data.adjustments).toMatchObject({ total: 1, retried: 1 });
     expect(resultFile().adjustments.map((a) => a.kind)).toEqual(['retried']);
     expect(r.envelope.hint).not.toContain('adjustment');
+  });
+});
+
+// #619, S2: a failed run's hint names run.auto_reach only while it is off
+// and only when a failed step's target was listed off screen, as the
+// failure evidence says; never for an assertion's.
+describe('the off-screen hint (#619)', () => {
+  const { renderRunHuman } = require('../../../src/output/run-human');
+  const SENTENCE = 'glight config set run.auto_reach true';
+  const at = (text, bounds) => el(text, { bounds, center: [Math.floor((bounds[0] + bounds[2]) / 2), Math.floor((bounds[1] + bounds[3]) / 2)] });
+  const ON = [0, 100, 400, 200];
+  const BELOW = [0, 3000, 400, 3100];
+  const step = (extra) => ({ id: 's', description: 'd', ...extra });
+  const sc = (steps, assertions = []) => ({ ...scenario, steps, assertions });
+
+  async function runWith(s, { elements, methods = {}, run = null }) {
+    const d = {
+      ...deps((args) => new ResultStore(args)),
+      bridge: makeFakeBridge({ elements, methods }),
+      loadConfig: () => (run ? { run } : null),
+    };
+    const r = await replay(d, prepared(s));
+    return { r, entries: resultFile().failure_evidence.failures };
+  }
+
+  test.each([
+    ['off_screen', step({ action: 'tap', target: 'More' }), { elements: [[at('Home', ON), at('More', BELOW)]] }, true],
+    ['on_screen', step({ action: 'tap', target: 'More' }), {
+      elements: [[at('More', ON)]], methods: { tap: () => { throw new Error('tap refused'); } },
+    }, false],
+    ['not_listed', step({ action: 'tap', target: 'More' }), { elements: [[at('Home', ON)]] }, false],
+    [null, step({ action: 'type', value: 'x' }), {
+      elements: [[at('More', BELOW)]], methods: { type: () => { throw new Error('no field'); } },
+    }, false],
+  ])('a failed step whose target_state is %s', async (state, failing, screen, hinted) => {
+    const { r, entries } = await runWith(sc([failing]), screen);
+    expect(r.exitKind).toBe('test_failed');
+    expect(entries[0]).toMatchObject({ assertion_id: null, target_state: state });
+    expect(r.envelope.hint.includes(SENTENCE)).toBe(hinted);
+    if (hinted) {
+      expect(r.envelope.hint).toContain('A failed step\'s target is listed off screen: glight config set run.auto_reach true lets glight run scroll to it.');
+      expect(renderRunHuman(r.envelope)).toContain(`hint: ${r.envelope.hint}`);
+    }
+  });
+
+  test('an assertion whose target is off screen: no hint', async () => {
+    const assertion = { id: 'v', after_step: 's', type: 'element_visible', description: 'd', element_description: 'More' };
+    const { r, entries } = await runWith(sc([step({ action: 'tap', target: 'Home' })], [assertion]), {
+      elements: [[at('Home', ON), at('More', BELOW)]],
+    });
+    expect(r.exitKind).toBe('test_failed');
+    expect(entries).toEqual([expect.objectContaining({ assertion_id: 'v', target_state: 'off_screen' })]);
+    expect(r.envelope.hint).not.toContain(SENTENCE);
+  });
+
+  test('with the setting on, a reach that still missed off screen: no hint', async () => {
+    const { r, entries } = await runWith(sc([step({ action: 'tap', target: 'More' })]), {
+      elements: [[at('Home', ON), at('More', BELOW)]],
+      run: { auto_reach: true, reach_wait_ms: 0, scroll_max_swipes: 0 },
+    });
+    expect(r.exitKind).toBe('test_failed');
+    expect(entries[0].target_state).toBe('off_screen');
+    expect(r.envelope.hint).not.toContain(SENTENCE);
+  });
+
+  test('replayAndFinalize hands over whether the setting was on', async () => {
+    const { replayAndFinalize } = require('../../../src/run/handle');
+    for (const [run, on] of [[null, false], [{ auto_reach: true }, true]]) {
+      const d = { ...deps((args) => new ResultStore(args)), loadConfig: () => (run ? { run } : null) };
+      expect((await replayAndFinalize(d, { ...prepared(scenario), device: null })).autoReach).toBe(on);
+    }
   });
 });
