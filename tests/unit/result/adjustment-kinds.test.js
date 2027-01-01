@@ -18,10 +18,10 @@ const {
 } = require('../../../src/result/adjustment-kinds');
 
 describe('the kinds table', () => {
-  test('is the eight kinds, in the order data.adjustments lays out', () => {
+  test('is the nine kinds, in the order data.adjustments lays out', () => {
     expect(ADJUSTMENT_KINDS.map((row) => row.kind)).toEqual([
       'retried', 'failure_skipped', 'first_of_many', 'reached', 'app_refocused', 'loading_unchecked',
-      'screen_unsettled', 'baseline_recorded',
+      'read_retried', 'screen_unsettled', 'baseline_recorded',
     ]);
   });
 
@@ -40,6 +40,7 @@ describe('the kinds table', () => {
       reached: ['none', null],
       app_refocused: ['none', null],
       loading_unchecked: ['none', null],
+      read_retried: ['none', null],
       screen_unsettled: ['assertion', 'glight'],
       baseline_recorded: ['assertion', 'glight'],
     });
@@ -70,7 +71,7 @@ describe('the kinds table', () => {
 describe('adjustmentCounts', () => {
   const zeros = {
     total: 0, retried: 0, failure_skipped: 0, first_of_many: 0, reached: 0, app_refocused: 0, loading_unchecked: 0,
-    screen_unsettled: 0, baseline_recorded: 0,
+    read_retried: 0, screen_unsettled: 0, baseline_recorded: 0,
   };
 
   test('every key, zeros included, in the table order after total', () => {
