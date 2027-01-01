@@ -60,6 +60,7 @@ What the evidence tells you:
 
 - `target_state: off_screen` means an element outside the screen contains the target text, and it may not be the target: find it in `failure_evidence.failures[].elements` (its `bounds` are left, top, right and bottom) before you name a cause.
 - It is off screen on this screen size only when that element's whole text or label is the target and it lies above or below the screen.
+- A `scroll_to_element` step swipes `up` unless its `value` says otherwise: for a target above the screen, set `value` to `down`.
 - When its whole text or label is longer than the target (the target `Save`, the element `Saved addresses`), the target was renamed or is gone: never add a scroll step for it.
 - When it lies beside the screen (left of 0, or right of the width in `failure_evidence.screen`), it is on another page or tab: that is not a scroll fix.
 - A message that says it `refused` a partial match means a longer label holds the target text: the target was likely renamed, and `run.auto_reach` cannot reach it.
@@ -80,7 +81,7 @@ What the evidence tells you:
 - Write the edit to a copy in the temporary folder, with `_repair` appended to its `scenario_id`, and run the copy by its path: the new id keeps these test runs out of the scenario's own history.
 - In the copy, name each `screenshot_match` assertion's baseline in its `reference_screenshot`, because baselines are found by scenario id.
 - The baseline of an assertion that names none is `screenshots/reference/<scenario_id>/<assertion id>.png`, relative to `.glight/`, with the original `scenario_id`.
-- A `screenshot_match` inside a called subscenario cannot be named in the copy, because it is written in the subscenario: before the test run, copy its baseline from `screenshots/reference/<scenario_id>/` to `screenshots/reference/<scenario_id>_repair/`, under the same file name (its expanded id, `<call id>.<assertion id>.png`).
+- A `screenshot_match` inside a called subscenario cannot be named in the copy, because it is written in the subscenario: before the test run, copy its baseline from `screenshots/reference/<scenario_id>/` to `screenshots/reference/<scenario_id>_repair/`, under the same file name: its expanded id with `.png`, as `glight validate --expanded` shows it, one part per call level (`<call id>.<assertion id>.png` for one level).
 - When the repair ends, whatever the outcome, delete that `_repair` baseline folder, and only if this repair made it.
 - Never pass `--update-references` when you test a repair: it saves the current screen as the baseline, so the check compares nothing.
 - The `_repair` id and the `reference_screenshot` names are in the copy only, never in the edit you propose.
