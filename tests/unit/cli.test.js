@@ -2412,6 +2412,31 @@ describe('cli handlers', () => {
       expect(r.raw).toBeUndefined();
     });
 
+    // #621
+    test.each(['with', 'without'])('the repair guide is emitted %s a workspace, no placeholder left', (kind) => {
+      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-guide-'));
+      if (kind === 'with') {
+        fs.mkdirSync(path.join(projectRoot, '.glight'), { recursive: true });
+        fs.writeFileSync(path.join(projectRoot, '.glight', 'config.json'), '{}\n');
+      }
+      const r = handleGuide({ projectRoot }, 'repair');
+      expect(r.exitKind).toBe('ok');
+      expect(r.raw.startsWith('# Guide: repair')).toBe(true);
+      expect(r.raw).not.toContain('{{');
+    });
+
+    test.each(['repairs', 'Repair'])('unknown topic %j: the hint lists every topic', (topic) => {
+      const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-guide-'));
+      const r = handleGuide({ projectRoot }, topic);
+      expect(r.envelope.error.kind).toBe('invalid_input');
+      expect(r.envelope.hint).toBe('Topics: generate, execute, setup, repair.');
+    });
+
+    test('the guide command\'s description names every topic', () => {
+      const guide = buildProgram().commands.find((c) => c.name() === 'guide');
+      expect(guide.description()).toContain('(generate|execute|setup|repair)');
+    });
+
     // The topic is checked first, so a config.json that is not JSON is not
     // reported as an unknown topic.
     test('a config.json that is not JSON surfaces as itself, not as an unknown topic', () => {
@@ -3712,10 +3737,11 @@ describe('cli handlers', () => {
       const r = handleInit({ projectRoot }, 'claude');
       expect(r.exitKind).toBe('ok');
       const statuses = r.envelope.data.changes.map((c) => c.status);
-      // 3 outdated commands updated + 3 skills created; mcp already current.
+      // 3 outdated commands updated; 4 skills and the repair command, which
+      // pre-0.21 never wrote, created; mcp already current.
       expect(statuses.filter((s) => s === 'updated')).toHaveLength(3);
-      expect(statuses.filter((s) => s === 'created')).toHaveLength(3);
-      expect(r.envelope.hint).toBe('refreshed 6 stale file(s) for claude');
+      expect(statuses.filter((s) => s === 'created')).toHaveLength(5);
+      expect(r.envelope.hint).toBe('refreshed 8 stale file(s) for claude');
     });
 
     test('all on a pre-0.21 workspace: hint names only the already-installed host', () => {
@@ -3723,14 +3749,14 @@ describe('cli handlers', () => {
       seedPre021(projectRoot);
       const r = handleInit({ projectRoot }, 'all');
       expect(r.exitKind).toBe('ok');
-      expect(r.envelope.hint).toBe('refreshed 6 stale file(s) for claude');
+      expect(r.envelope.hint).toBe('refreshed 8 stale file(s) for claude');
     });
 
     test('the pre-run inspection is injectable', () => {
       const projectRoot = initTmpRoot();
       const inspect = () => [{ agent: 'gemini', installed: true }];
       const r = handleInit({ projectRoot, inspect }, 'gemini');
-      expect(r.envelope.hint).toBe('refreshed 3 stale file(s) for gemini');
+      expect(r.envelope.hint).toBe('refreshed 4 stale file(s) for gemini');
     });
 
     test('all: a failure hint is never overridden by the refresh hint', () => {

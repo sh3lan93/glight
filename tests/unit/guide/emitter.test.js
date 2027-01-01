@@ -9,7 +9,7 @@ const { SEMANTIC_ACTIONS } = require('../../../src/device/semantic-press');
 const { EXIT } = require('../../../src/output/envelope');
 const { guideSource } = require('../../helpers/guide-sources');
 
-const TOPICS = ['generate', 'execute', 'setup'];
+const TOPICS = ['generate', 'execute', 'setup', 'repair'];
 
 describe('guide/emitter', () => {
   describe('emitGuide', () => {
@@ -42,8 +42,10 @@ describe('guide/emitter', () => {
       }
     });
 
-    it('every guide source mentions every semantic action', () => {
-      for (const topic of TOPICS) {
+    // The topics whose agent writes or replays steps. `repair` proposes an edit
+    // to a scenario that already holds its actions, so it need not list them.
+    it('the guides that write or replay steps mention every semantic action', () => {
+      for (const topic of ['generate', 'execute', 'setup']) {
         const { name, emit } = guideSource(topic);
         expect(name).toBe(`${topic}.md`);
         const out = emit();

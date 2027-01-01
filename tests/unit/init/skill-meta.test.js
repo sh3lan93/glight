@@ -2,7 +2,7 @@
 
 const { SKILL_META } = require('../../../src/init/skill-meta');
 
-const TOPICS = ['generate', 'execute', 'setup'];
+const TOPICS = ['generate', 'execute', 'setup', 'repair'];
 const RESERVED = /\b(anthropic|claude)\b/i;
 const NAME_RE = /^[a-z0-9-]+$/;
 
@@ -30,4 +30,12 @@ describe('SKILL_META', () => {
       expect(description.toLowerCase()).toContain('use when');
     });
   }
+});
+
+// #621: the repair description says when to use it, and does not carry the
+// words a host matches to offer the execute skill.
+it('the repair skill is found by a failed run, not by execute\'s trigger', () => {
+  expect(SKILL_META.repair.name).toBe('glight-repair');
+  expect(SKILL_META.repair.description).toMatch(/failed glight run or result file/);
+  expect(SKILL_META.repair.description).not.toContain('run, replay, or verify');
 });

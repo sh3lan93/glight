@@ -29,9 +29,9 @@ describe('buildPromptHandlers', () => {
       });
       const prompts = listPrompts();
       expect(prompts.map((p) => p.name).sort()).toEqual(
-        ['execute', 'generate', 'setup'].sort()
+        ['execute', 'generate', 'repair', 'setup'].sort()
       );
-      expect(PROMPT_TOPICS.sort()).toEqual(['execute', 'generate', 'setup'].sort());
+      expect([...PROMPT_TOPICS].sort()).toEqual(['execute', 'generate', 'repair', 'setup'].sort());
     });
 
     test('each prompt has a non-empty description and empty arguments', () => {
@@ -113,5 +113,14 @@ describe('buildPromptHandlers', () => {
     // Real guide content mentions the glight CLI.
     expect(res.messages[0].content.text).toContain('glight');
     expect(res.messages[0].content.text).toBe(emitGuide('execute', { projectRoot }));
+  });
+
+  // #621
+  test('repair serves the same text as `glight guide repair`; a misspelling throws', () => {
+    const { emitGuide } = require('../../../src/guide/emitter');
+    const projectRoot = tmpRoot();
+    const { getPrompt } = buildPromptHandlers({ projectRoot });
+    expect(getPrompt('repair').messages[0].content.text).toBe(emitGuide('repair', { projectRoot }));
+    expect(() => getPrompt('repairs')).toThrow(/unknown prompt/);
   });
 });

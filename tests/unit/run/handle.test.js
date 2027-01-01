@@ -841,3 +841,51 @@ describe('the off-screen hint (#619)', () => {
     }
   });
 });
+
+// #621: a failed run's hint names the repair guide; no other outcome's does.
+describe('the repair hint (#621)', () => {
+  const { handleRun } = require('../../../src/run/handle');
+  const { REPAIR_HINT } = require('../../../src/result/repair-hint');
+  const { callTimeoutError } = require('../../../src/device/device-call');
+  const run = (sc, over = {}) => handleRun(
+    { ...deps((args) => new ResultStore(args)), ...over }, { ...prepared(sc), device: { platform: 'android' } },
+  );
+
+  test('the sentence', () => {
+    expect(REPAIR_HINT).toBe('To find why it failed, and repair the scenario if it is out of date, follow `glight guide repair`.');
+  });
+
+  test('test_failed: after the off-screen hint, before "See data.failures"; data, status and exit unchanged', async () => {
+    const below = el('More', { bounds: [0, 3000, 400, 3100], center: [200, 3050] });
+    const home = el('Home', { bounds: [0, 100, 400, 200], center: [200, 150] });
+    const r = await run(scenario, { bridge: makeFakeBridge({ elements: [[home, below]] }) });
+    expect(r.exitKind).toBe('test_failed');
+    const path_ = r.envelope.data.result_path;
+    expect(r.envelope.hint).toBe(
+      "A failed step's target is listed off screen: glight config set run.auto_reach true lets glight run scroll to it. "
+      + `${REPAIR_HINT} See data.failures; the result is saved to ${path_}.`,
+    );
+    expect(Object.keys(r.envelope.data)).toEqual([...RUN_DATA_KEYS]);
+    expect(r.envelope.data.status).toBe('failed');
+    expect(r.envelope.error.kind).toBe('test_failed');
+  });
+
+  test.each([
+    ['ok', scenario, {}],
+    ['incomplete', {
+      ...scenario,
+      assertions: [{ id: 'v', after_step: scenario.steps[0].id, type: 'visual_check', description: 'looks right' }],
+    }, {}],
+    ['timeout', scenario, {
+      bridge: () => makeFakeBridge({
+        elements: [[el('More')]],
+        methods: { tap: () => { throw callTimeoutError('mobile_click_on_screen_at_coordinates', 60000); } },
+      }),
+    }],
+  ])('%s: no repair hint', async (kind, sc, over) => {
+    const r = await run(sc, over.bridge ? { bridge: over.bridge() } : {});
+    expect(r.exitKind).toBe(kind);
+    expect(r.envelope.hint || '').not.toContain(REPAIR_HINT);
+  });
+});
+

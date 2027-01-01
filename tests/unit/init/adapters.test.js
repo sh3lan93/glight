@@ -31,7 +31,7 @@ describe('ADAPTERS.claude.apply', () => {
     const res = ADAPTERS.claude.apply({ projectRoot });
     expect(res.agent).toBe('claude');
 
-    const topics = ['generate', 'execute', 'setup'];
+    const topics = ['generate', 'execute', 'setup', 'repair'];
     for (const topic of topics) {
       const f = path.join(projectRoot, '.claude', 'commands', `glight-${topic}.md`);
       expect(fs.existsSync(f)).toBe(true);
@@ -57,7 +57,7 @@ describe('ADAPTERS.claude.apply', () => {
     const projectRoot = tmpRoot();
     ADAPTERS.claude.apply({ projectRoot });
 
-    for (const topic of ['generate', 'execute', 'setup']) {
+    for (const topic of ['generate', 'execute', 'setup', 'repair']) {
       const body = fs.readFileSync(
         path.join(projectRoot, '.claude', 'commands', `glight-${topic}.md`),
         'utf8'
@@ -186,7 +186,7 @@ describe('ADAPTERS.cursor.apply', () => {
 const { SKILL_DEST } = require('../../../src/init/adapters');
 
 const ALL_AGENTS = ['claude', 'cursor', 'gemini', 'copilot', 'agents'];
-const SKILL_TOPICS = ['generate', 'execute', 'setup'];
+const SKILL_TOPICS = ['generate', 'execute', 'setup', 'repair'];
 
 describe('skill installation across agents', () => {
   for (const agent of ALL_AGENTS) {

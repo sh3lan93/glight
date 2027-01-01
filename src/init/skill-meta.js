@@ -30,6 +30,13 @@ const SKILL_META = {
       'the user wants to set up, configure, or initialise mobile QA ' +
       'automation for this project.',
   },
+  repair: {
+    name: `${CLI_NAME}-repair`,
+    description:
+      'Find why a mobile QA run failed and propose a tested fix: a scenario ' +
+      'edit the user approves, a setup fix, or a bug report. Use when the user ' +
+      `wants to repair, fix or diagnose a failed ${CLI_NAME} run or result file.`,
+  },
 };
 
 module.exports = { SKILL_META };

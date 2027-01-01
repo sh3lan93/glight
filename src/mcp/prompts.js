@@ -8,18 +8,19 @@
 // selects e.g. the `generate` prompt receives the exact same guidance a human
 // would get from `glight guide generate`.
 //
-// Naming scheme: prompts are named by the BARE topic (`generate`, `execute`,
-// `setup`) — identical to the `glight guide <topic>` argument, so the
-// two surfaces stay one-to-one and self-documenting.
+// Naming scheme: prompts are named by the BARE topic (emitter.TOPICS) —
+// identical to the `glight guide <topic>` argument, so the two surfaces stay
+// one-to-one and self-documenting.
 
 const guideEmitter = require('../guide/emitter');
 
-const PROMPT_TOPICS = ['generate', 'execute', 'setup'];
+const PROMPT_TOPICS = Object.keys(guideEmitter.TOPICS);
 
 const DESCRIPTIONS = {
   generate: 'Author a mobile test scenario by exploring the app with glight verbs.',
   execute: 'Replay a scenario step-by-step and record the run results.',
   setup: 'Initialise the .glight/ workspace and config.',
+  repair: 'Find why a run failed and propose a tested fix.',
 };
 
 // Build the { listPrompts, getPrompt } pair. emitGuide is injectable so the
@@ -50,4 +51,4 @@ function buildPromptHandlers({ projectRoot, emitGuide } = {}) {
   return { listPrompts, getPrompt };
 }
 
-module.exports = { buildPromptHandlers, PROMPT_TOPICS };
+module.exports = { buildPromptHandlers, PROMPT_TOPICS, DESCRIPTIONS };
