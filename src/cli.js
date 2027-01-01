@@ -15,6 +15,7 @@ const { ScenarioValidator, createSubscenarioValidator } = require('./scenario/va
 const { loadValidatable } = require('./scenario/load');
 const { listSubscenarios } = require('./scenario/subscenario-list');
 const { listScenarios } = require('./scenario/scenario-list');
+const { compareDocs } = require('./scenario/compare');
 const { evaluate, MECHANICAL_TYPES, REFERENCE_SCREENSHOT_TYPES } = require('./assertion/evaluator');
 const { observe } = require('./assertion/observe');
 const { fromCliFlags } = require('./assertion/fields');
@@ -67,6 +68,7 @@ const { renderSuiteHuman } = require('./output/suite-human');
 const { selectScenarios } = require('./run/suite/select');
 const { handleSuite } = require('./run/suite/handle');
 const { renderElementsHuman } = require('./output/elements-human');
+const { renderCompareHuman } = require('./output/compare-human');
 const { neutraliseControls } = require('./output/neutralise');
 const { realClock } = require('./util/clock');
 const { handleAssertReference } = require('./run/assert-reference');
@@ -408,6 +410,65 @@ function handleScenarioList({ validators, projectRoot }, opts = {}) {
   const listed = listScenarios(validators, projectRoot, { match });
   if (listed.failure) return listed.failure;
   return { envelope: ok({ scenarios: listed.scenarios, total: listed.total }), exitKind: 'ok' };
+}
+
+// `glight scenario compare <before> <after>` (#620): what changed between two
+// files of the same kind, read-only and with no device. Each file is loaded
+// as `validate` loads it (loadValidatable, non-strict, `projectRoot` the
+// discovered root or null), so a file validate refuses is refused here with
+// the same kind, hint and data, its message prefixed with which file it is; a
+// file that calls a subscenario therefore needs its workspace, one that does
+// not needs none. Then the AUTHORED documents are compared
+// (src/scenario/compare.js), never the expanded ones: a call step is
+// compared as written, not the subscenario it calls. Refused invalid_input:
+// files of different kinds, and a file that uses a step or assertion id
+// twice. Exit 0 whether or not anything changed; the hint counts the entries,
+// null when there are none.
+function handleScenarioCompare({ validators, projectRoot }, beforeFile, afterFile) {
+  const loaded = {};
+  for (const [side, file] of [['before', beforeFile], ['after', afterFile]]) {
+    const one = loadValidatable(validators, file, { projectRoot });
+    if (one.failure) {
+      const { envelope, exitKind } = one.failure;
+      return {
+        envelope: { ...envelope, error: { ...envelope.error, message: `${side} file ${file}: ${envelope.error.message}` } },
+        exitKind,
+      };
+    }
+    loaded[side] = one;
+  }
+  const { before, after } = loaded;
+  if (before.kind !== after.kind) {
+    return {
+      envelope: fail(
+        'invalid_input',
+        `before file ${beforeFile} is a ${before.kind} and after file ${afterFile} is a ${after.kind}; compare two files of the same kind`,
+        'Pass two scenario files, or two subscenario files.'
+      ),
+      exitKind: 'invalid_input',
+    };
+  }
+  const compared = compareDocs(before.authored, after.authored);
+  if (compared.duplicate) {
+    const { side, kind, id } = compared.duplicate;
+    return {
+      envelope: fail(
+        'invalid_input',
+        `${side} file ${side === 'before' ? beforeFile : afterFile} uses the ${kind} id ${JSON.stringify(id)} more than once`,
+        'Give every step and every assertion a unique id (glight validate lists duplicate step ids), then compare again.'
+      ),
+      exitKind: 'invalid_input',
+    };
+  }
+  const { steps_changed: steps, checks_changed: checks, checks_added: added } = compared.changes;
+  const hint = steps.length + checks.length + added.length === 0
+    ? null
+    : `${steps.length} step change(s), ${checks.length} check change(s), ${added.length} check(s) added`;
+  return {
+    envelope: ok({ kind: before.kind, ...compared.changes }, hint),
+    exitKind: 'ok',
+    renderHuman: renderCompareHuman,
+  };
 }
 
 // The unsupported-host gate (#165), shared by every site that reaches the
@@ -2578,6 +2639,15 @@ function buildProgram(deps = {}) {
       emit(handleScenarioList({ validators, projectRoot }, { match: opts && opts.match }), humanFlag());
     })));
 
+  // Not behind requireWorkspace, as validate: the files are named by path, and
+  // only one that calls a subscenario needs the workspace (#620).
+  scenarioCommand
+    .command('compare <before> <after>')
+    .description('Compare two scenario (or two subscenario) files: the steps and checks that changed, as written')
+    .action(withEnvelope((before, after) => {
+      emit(handleScenarioCompare({ validators, projectRoot: foundRoot }, before, after), humanFlag());
+    }));
+
   // --- Action verbs (one-shot; CLI owns the mechanical work) ---------------
 
   const withBridge = (explicitDevice, fn) =>
@@ -3473,6 +3543,7 @@ module.exports = {
   handleElements,
   handleScreenshot,
   handleValidate,
+  handleScenarioCompare,
   handleTap,
   handleLongPress,
   handleDoubleTap,
