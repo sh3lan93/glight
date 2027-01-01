@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.5.0-rc.2]
+
+### ✨ Added
+
+- **A passing run says what it needed to pass** (#617, PRD #615). A result
+  gains an `adjustments` list: each thing the run needed that the scenario
+  did not say, such as a step that passed only on a retry, a failure that
+  `optional` or `on_failure: skip` let go, the first of several matching
+  elements, the app brought back to the front, a wait with no loading check
+  configured, a screenshot compared before the screen settled, or a new
+  baseline. Each entry names its step or assertion, its kind, a message and
+  who recorded it (`by`: `glight` or `agent`). The run still passes with the
+  same exit code. `glight run` counts them in `data.adjustments`, names them
+  in its hint and lists them with `--human`; `glight suite` counts them per
+  scenario and in `totals.passed_with_adjustments`; the HTML and JUnit
+  reports show them. An agent that drives the steps itself records them too:
+  `result add-step` derives `retried` and `failure_skipped` from `--attempts`
+  and `--status skipped --error-message`, a new repeatable
+  `--adjustment first_of_many:<message>` records what only the agent saw, and
+  `glight assert screenshot_match` puts its kinds in `data.adjustments` and in
+  the `Record it:` command for `result add-assertion --adjustment`. The
+  execute guide teaches both. A result written before this has no list and
+  reads as none.
+
 ## [3.5.0-rc.1]
 
 ### ✨ Added
@@ -52,28 +76,6 @@ missed.
   bounds. An element hidden behind another one drawn over it (a list card
   under a bottom navigation bar) is not handled here; that is
   [#623](https://github.com/sh3lan93/glight/issues/623).
-
-### Added
-
-- **A passing run says what it needed to pass** (#617, PRD #615). A result
-  gains an `adjustments` list: each thing the run needed that the scenario
-  did not say, such as a step that passed only on a retry, a failure that
-  `optional` or `on_failure: skip` let go, the first of several matching
-  elements, the app brought back to the front, a wait with no loading check
-  configured, a screenshot compared before the screen settled, or a new
-  baseline. Each entry names its step or assertion, its kind, a message and
-  who recorded it (`by`: `glight` or `agent`). The run still passes with the
-  same exit code. `glight run` counts them in `data.adjustments`, names them
-  in its hint and lists them with `--human`; `glight suite` counts them per
-  scenario and in `totals.passed_with_adjustments`; the HTML and JUnit
-  reports show them. An agent that drives the steps itself records them too:
-  `result add-step` derives `retried` and `failure_skipped` from `--attempts`
-  and `--status skipped --error-message`, a new repeatable
-  `--adjustment first_of_many:<message>` records what only the agent saw, and
-  `glight assert screenshot_match` puts its kinds in `data.adjustments` and in
-  the `Record it:` command for `result add-assertion --adjustment`. The
-  execute guide teaches both. A result written before this has no list and
-  reads as none.
 
 ### Changed
 
