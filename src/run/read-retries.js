@@ -5,8 +5,11 @@
 // records it. One scope per run, subscribed once to its bridge. A run is
 // sequential, so `within` nests as a stack.
 
+const { READ_RETRY_PAUSE_MS } = require('../device/bridge');
+
+// Built from the bridge's pause, so the pause is written once.
 const READ_RETRIED_MESSAGE =
-  'the screen read failed once (failed to run uiautomator dump: exit status 255) and was read again after 500 ms';
+  `the screen read failed once (failed to run uiautomator dump: exit status 255) and was read again after ${READ_RETRY_PAUSE_MS / 1000} s`;
 
 // For a ctx that has no scope (a direct caller of runOne or runAssertion).
 const NO_READ_RETRIES = Object.freeze({ within: (_collector, fn) => fn() });

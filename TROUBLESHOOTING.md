@@ -342,7 +342,7 @@ Exit status 255 comes from the host `adb` client, which could not open its
 stream to the device at that moment; it is not `uiautomator` itself failing,
 and it is not the held-UiAutomation case above (that one reads `exit status
 137` or `no XML content found`). Since 3.5.0 Greenlight reads the screen once
-more, 500 ms later, when a read fails with exactly this error
+more, 2 seconds later, when a read fails with exactly this error
 ([#637](https://github.com/sh3lan93/glight/issues/637)). A `glight run` that
 passed thanks to it records a `read_retried` adjustment, and every retry is
 logged as a `device.read_retried` event in `.glight/.logs/glight.ndjson`. If the second read

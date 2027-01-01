@@ -69,3 +69,12 @@ describe('readRetryScope (#637)', () => {
     await expect(NO_READ_RETRIES.within(() => {}, async () => 8)).resolves.toBe(8);
   });
 });
+
+describe('READ_RETRIED_MESSAGE (#637)', () => {
+  test('names the pause from the bridge constant, so the pause is written once', () => {
+    const { READ_RETRIED_MESSAGE } = require('../../../src/run/read-retries');
+    const { READ_RETRY_PAUSE_MS } = require('../../../src/device/bridge');
+    expect(READ_RETRIED_MESSAGE).toContain(`after ${READ_RETRY_PAUSE_MS / 1000} s`);
+    expect(READ_RETRIED_MESSAGE).toContain('failed to run uiautomator dump: exit status 255');
+  });
+});

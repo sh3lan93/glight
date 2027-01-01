@@ -34,7 +34,7 @@ const CRASH_DEVICE_NOT_FOUND = /\bdevice not found\b(?::\s*([^\s"'}]+))?/i;
 
 // The pause before an element read is tried again (#637). Fixed: it is not a
 // wait for a slow host, so GLIGHT_TIMEOUT_SCALE does not stretch it.
-const READ_RETRY_PAUSE_MS = 500;
+const READ_RETRY_PAUSE_MS = 2000;
 
 // adb could not open its stream for mobilecli's `uiautomator dump` (#637). The
 // exit status must be the whole number 255, and a timeout is never a match.

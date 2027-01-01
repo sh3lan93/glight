@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   default engine (mobilecli) sometimes failed one element read with that
   error: the host `adb` client could not open its stream to the device for a
   moment, and the step or assertion that read the screen failed with it. Such
-  a read is now tried again once, after a fixed 500 ms pause, on the default
+  a read is now tried again once, after a fixed 2-second pause, on the default
   engine only; a timeout, any other error and every action (tap, type,
   swipe, launch, screenshot) are never sent twice. If the second read fails
   too, the verb fails with the same error, envelope and hint as before. A

@@ -963,17 +963,17 @@ describe('element read retry (#637)', () => {
 
   const JSON_READ = [LIST_TOOL, { format: 'json' }];
 
-  test('the pause is 500 ms', () => {
-    expect(READ_RETRY_PAUSE_MS).toBe(500);
+  test('the pause is 2 seconds', () => {
+    expect(READ_RETRY_PAUSE_MS).toBe(2000);
   });
 
-  test('S1: a read that fails once is read again after one 500 ms pause', async () => {
+  test('S1: a read that fails once is read again after one 2 s pause', async () => {
     const { bridge, calls, pauses } = harness([adbBreak(), LIST]);
     await expect(bridge.listElements()).resolves.toEqual([
       { text: 'Login', accessibility_label: null, bounds: [0, 0, 100, 50], center: [50, 25], type: 'Button' },
     ]);
     expect(calls).toEqual([JSON_READ, JSON_READ]);
-    expect(pauses).toEqual([500]);
+    expect(pauses).toEqual([READ_RETRY_PAUSE_MS]);
   });
 
   test('the pause is not scaled by GLIGHT_TIMEOUT_SCALE', async () => {
@@ -982,7 +982,7 @@ describe('element read retry (#637)', () => {
     try {
       const { bridge, pauses } = harness([adbBreak(), LIST]);
       await bridge.listElements();
-      expect(pauses).toEqual([500]);
+      expect(pauses).toEqual([READ_RETRY_PAUSE_MS]);
     } finally {
       if (before === undefined) delete process.env.GLIGHT_TIMEOUT_SCALE;
       else process.env.GLIGHT_TIMEOUT_SCALE = before;
@@ -990,6 +990,9 @@ describe('element read retry (#637)', () => {
   });
 
   test('the default sleep really waits before the second read', async () => {
+    // On fake timers: the default sleep is a timer, so it is seen waiting
+    // without the test waiting it out.
+    jest.useFakeTimers({ now: 0 });
     const at = [];
     const queue = [adbBreak(), LIST];
     const bridge = new DeviceBridge({
@@ -1000,8 +1003,16 @@ describe('element read retry (#637)', () => {
         return next;
       },
     });
-    await bridge.listElements();
-    expect(at[1] - at[0]).toBeGreaterThanOrEqual(READ_RETRY_PAUSE_MS - 10);
+    try {
+      const pending = bridge.listElements();
+      await jest.advanceTimersByTimeAsync(READ_RETRY_PAUSE_MS - 1);
+      expect(at).toHaveLength(1);
+      await jest.advanceTimersByTimeAsync(1);
+      await pending;
+      expect(at).toEqual([0, READ_RETRY_PAUSE_MS]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   test('S3: when the second read fails too, its own error is thrown, with no third read', async () => {
@@ -1099,7 +1110,7 @@ describe('element read retry (#637)', () => {
     ])('%s skips the retry when the pause would reach the deadline', async (_name, read) => {
       const err = adbBreak();
       const { bridge, calls, pauses, events } = harness([err], { now: () => 1000 });
-      await expect(read(bridge, { deadline: 1500 })).rejects.toBe(err);
+      await expect(read(bridge, { deadline: 1000 + READ_RETRY_PAUSE_MS })).rejects.toBe(err);
       expect(calls).toHaveLength(1);
       expect(pauses).toEqual([]);
       expect(events).toEqual([]);
@@ -1107,7 +1118,7 @@ describe('element read retry (#637)', () => {
 
     test('retries when the pause ends before the deadline', async () => {
       const { bridge, calls } = harness([adbBreak(), LIST], { now: () => 1000 });
-      await bridge.listElements({ deadline: 1501 });
+      await bridge.listElements({ deadline: 1000 + READ_RETRY_PAUSE_MS + 1 });
       expect(calls).toHaveLength(2);
     });
 

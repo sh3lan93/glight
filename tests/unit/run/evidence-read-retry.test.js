@@ -4,7 +4,7 @@
 // S11), on a fake clock.
 
 const { readAfterStop } = require('../../../src/run/evidence');
-const { DeviceBridge } = require('../../../src/device/bridge');
+const { DeviceBridge, READ_RETRY_PAUSE_MS } = require('../../../src/device/bridge');
 
 const BROKEN = 'failed to run uiautomator dump: exit status 255';
 const LIMIT = 3000;
@@ -42,8 +42,29 @@ test('(a) the second read answers inside the limit: the elements are kept', asyn
   const { out, at } = await read(d.bridge);
   expect(out.elements).toHaveLength(1);
   expect(out.timedOut).toBe(false);
-  expect(d.sent).toEqual([0, 500]);
-  expect(at).toBe(500);
+  expect(d.sent).toEqual([0, READ_RETRY_PAUSE_MS]);
+  expect(at).toBe(READ_RETRY_PAUSE_MS);
+  expect(READ_RETRY_PAUSE_MS).toBeLessThan(LIMIT);
+});
+
+test('(d) a first failure too late for the pause to fit: no second read, and the entry says so at once', async () => {
+  const slow = () => new Promise((resolve, reject) => setTimeout(() => reject(new Error(BROKEN)), LIMIT - READ_RETRY_PAUSE_MS + 1));
+  const d = device([slow, list]);
+  const { out, at } = await read(d.bridge);
+  expect(d.sent).toEqual([0]);
+  expect(out.elements).toBeNull();
+  expect(out.timedOut).toBe(false);
+  expect(at).toBe(LIMIT - READ_RETRY_PAUSE_MS + 1);
+});
+
+test('(e) the latest first failure the pause still fits after is read again inside the limit', async () => {
+  const lastFit = LIMIT - READ_RETRY_PAUSE_MS - 1;
+  const slow = () => new Promise((resolve, reject) => setTimeout(() => reject(new Error(BROKEN)), lastFit));
+  const d = device([slow, list]);
+  const { out, at } = await read(d.bridge);
+  expect(d.sent).toEqual([0, lastFit + READ_RETRY_PAUSE_MS]);
+  expect(out.elements).toHaveLength(1);
+  expect(at).toBeLessThan(LIMIT);
 });
 
 test('(b) the second read hangs: timed out at the limit, not at the limit plus the pause', async () => {
