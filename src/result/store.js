@@ -179,6 +179,20 @@ const FAILURE_EVIDENCE_BY = ADJUSTMENT_BY;
 // The statuses whose finalized result carries `failure_evidence` (#618).
 const EVIDENCE_STATUSES = ['failed', 'error'];
 
+// The keys a finalized file may hold that are not result fields (#618): the
+// evidence and the start crash list waiting for a later finalize. Only this
+// store reads them back (_refreshFromDisk); what it hands a reader of a
+// finalized result, finalize's return and readFinalizedResult's, is
+// publicResult, so no report, export or envelope shows them.
+const PRIVATE_RESULT_KEYS = Object.freeze(['_crash_baseline', '_failure_evidence']);
+
+function publicResult(doc) {
+  if (!PRIVATE_RESULT_KEYS.some((key) => Object.hasOwn(doc, key))) return doc;
+  const copy = { ...doc };
+  for (const key of PRIVATE_RESULT_KEYS) delete copy[key];
+  return copy;
+}
+
 // One start crash report as the store keeps it (#618): only what a later
 // record compares against.
 function baselineReport(report) {
@@ -768,9 +782,9 @@ class ResultStore {
       }
       if (this._crashBaseline && resolvedStatus === 'incomplete') result._crash_baseline = this._crashBaseline;
 
-      // What was written, redacted when the store redacts: the reports and
-      // the run history are rendered from it.
-      return this._writeDocument(result);
+      // What was written, redacted when the store redacts, without the
+      // private keys: the reports and the run history are rendered from it.
+      return publicResult(this._writeDocument(result));
     });
   }
 }
@@ -838,7 +852,8 @@ class AlreadyDecidedError extends ResultStoreRefusal {
 // --scenario-id is written with scenario_id null, and pre-0.38.0 files carry
 // an upper-case status). Consumers tolerate shape beyond that object.
 //
-// Returns `{ result }` or `{ error: { kind, message, hint } }` where kind is
+// Returns `{ result }`, without the private keys (publicResult, #618), or
+// `{ error: { kind, message, hint } }` where kind is
 // `invalid_input` (bad id, no file, not JSON, in progress, not a finalized
 // result) or `environment` (the file exists but could not be read).
 function readFinalizedResult(projectRoot, runId) {
@@ -883,7 +898,7 @@ function readFinalizedResult(projectRoot, runId) {
     return invalid(`run ${runId} is not finalized`, `Run \`glight result finalize --run-id ${runId}\` first.`);
   }
   if (parsed.run_id !== runId) return notAResult(`its run_id is ${JSON.stringify(parsed.run_id)}`);
-  return { result: parsed };
+  return { result: publicResult(parsed) };
 }
 
 module.exports = {

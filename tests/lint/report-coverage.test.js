@@ -31,7 +31,19 @@ const NODES = {
   crash: { schema: (s) => s.properties.crashes.items, entries: (r) => r.crashes },
   executor: { schema: (s) => s.properties.executor, entries: (r) => [r.executor] },
   adjustment: { schema: (s) => s.properties.adjustments.items, entries: (r) => r.adjustments },
+  failure_evidence: { schema: (s) => s.properties.failure_evidence, entries: (r) => [r.failure_evidence] },
+  failure_evidence_entry: {
+    schema: (s) => s.properties.failure_evidence.properties.failures.items,
+    entries: (r) => r.failure_evidence.failures,
+  },
 };
+
+// The one reason both renderers give for the failure evidence's element list
+// (#618): the same facts, in the same one line, in either report.
+const EVIDENCE_NOT_RENDERED = Object.freeze({
+  elements: 'the screen text stays in the result file; a report shows the facts in one line (#618)',
+  elements_truncated: 'the element list is not shown, so neither is whether it was cut (#618)',
+});
 
 // Each renderer, as a function of one result to its output, and the fields
 // it deliberately leaves out, each with why. The one copy per renderer: the
@@ -48,7 +60,6 @@ const RENDERERS = {
         captured_variables: 'run data, not an outcome; values can be credentials or tokens a CI report must not publish',
         measurements: 'how the duration was measured; the measured duration itself is the suite time',
         summary: 'restates the counts; used only as the body of the synthetic run status failure, when nothing failing was recorded',
-        failure_evidence: 'rendered in task 5 (#618)',
       },
       metadata: {},
       step: {
@@ -73,6 +84,8 @@ const RENDERERS = {
       adjustment: {
         attempts: 'a retried entry\'s message already says the attempt it passed on, and the step\'s retry_count property counts them',
       },
+      failure_evidence: {},
+      failure_evidence_entry: EVIDENCE_NOT_RENDERED,
     },
   },
   html: {
@@ -85,7 +98,6 @@ const RENDERERS = {
         failed_assertions: 'implied by the assertion list the run section shows',
         captured_variables: 'run data, not an outcome; values can be credentials or tokens a CI report must not publish',
         measurements: 'how the duration was measured; the measured duration itself is in the run header',
-        failure_evidence: 'rendered in task 5 (#618)',
       },
       metadata: {},
       step: {
@@ -98,6 +110,8 @@ const RENDERERS = {
       adjustment: {
         attempts: 'a retried entry\'s message already says the attempt it passed on, and the step\'s retry count fact counts them',
       },
+      failure_evidence: {},
+      failure_evidence_entry: EVIDENCE_NOT_RENDERED,
     },
   },
 };

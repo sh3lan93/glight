@@ -558,3 +558,71 @@ describe('toHtml — subscenario calls (#454)', () => {
     expect(html).toContain(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`);
   });
 });
+
+// #618: a result's failure_evidence as one plain line right under the run's
+// name, above the run facts (S25, S43).
+describe('toHtml — failure evidence (#618)', () => {
+  const ELEMENT_TEXT = 'ELEMENT-TEXT-NEVER-SHOWN';
+  const evidenceEntry = (over = {}) => ({
+    step_id: 'tap_pay', assertion_id: null, by: 'glight', timed_out: false, target_state: 'not_listed',
+    elements: [{ text: ELEMENT_TEXT, label: `${ELEMENT_TEXT}-label`, type: 'Button', bounds: [0, 0, 10, 10] }],
+    elements_truncated: false, ...over,
+  });
+  const withEvidence = (failures = [evidenceEntry()], over = {}) => ({
+    ...clone(FAILED),
+    failure_evidence: {
+      screen: { width: 1080, height: 2400 }, app_in_front: 'com.example.app', app_expected: 'com.example.app', crash: 'none',
+      failures, ...over,
+    },
+  });
+  const LINE = 'failure evidence: screen 1080x2400; app in front com.example.app (expected com.example.app); crash none; tap_pay: not_listed';
+
+  test('S25: one plain paragraph right under the run\'s name, above the run facts', () => {
+    const [run] = runsOf(toHtml([withEvidence()]).html);
+    const lines = run.split('\n');
+    expect(lines[1]).toMatch(/^<h2>/);
+    expect(lines[2]).toBe(`<p>${LINE}</p>`);
+    expect(lines[3]).toMatch(/^<dl class="facts"><dt>run id<\/dt>/);
+    expect(run.match(/failure evidence:/g)).toHaveLength(1);
+  });
+
+  test('S25: a timeout, an assertion and an off-screen target are in the line; no element text anywhere in the page', () => {
+    const { html } = toHtml([withEvidence([
+      evidenceEntry({ step_id: 'open_cart', assertion_id: 'assert_total', target_state: 'off_screen' }),
+      evidenceEntry({ timed_out: true, target_state: null, elements: null }),
+    ], { crash: 'found' })]);
+    expect(html).toContain(
+      '<p>failure evidence: screen 1080x2400; app in front com.example.app (expected com.example.app); crash found; ' +
+      'assertion assert_total (step open_cart): off_screen; tap_pay: target not checked, timed out</p>'
+    );
+    expect(html).not.toContain(ELEMENT_TEXT);
+  });
+
+  test('S25: values are HTML-escaped and the page stays inert', () => {
+    const { html } = toHtml([withEvidence([evidenceEntry({ step_id: '<img src=x onerror=alert(1)>' })], {
+      app_in_front: '<script>alert("x")</script>',
+    })]);
+    expect(html).toContain('app in front &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;');
+    expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;: not_listed');
+    expect(html).not.toMatch(/<script/i);
+    expect(html).not.toMatch(/<img/i);
+    expect(html).toContain(`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`);
+  });
+
+  test('S25: a result without it, passing or failed, renders exactly as before', () => {
+    expect(toHtml([PASSED]).html).not.toContain('failure evidence');
+    expect(toHtml([FAILED]).html).not.toContain('failure evidence');
+    const failed = withEvidence();
+    delete failed.failure_evidence;
+    expect(toHtml([failed]).html).toBe(toHtml([FAILED]).html);
+    // Evidence a report cannot read renders no line either.
+    expect(toHtml([{ ...clone(FAILED), failure_evidence: 'x' }]).html).toBe(toHtml([FAILED]).html);
+  });
+
+  test('S43: an entry the agent recorded ends with "(recorded by the agent)", a glight one does not', () => {
+    const agent = toHtml([withEvidence([evidenceEntry({ by: 'agent' })])]).html;
+    expect(agent).toContain(`<p>${LINE} (recorded by the agent)</p>`);
+    expect(agent).not.toContain(ELEMENT_TEXT);
+    expect(toHtml([withEvidence()]).html).not.toContain('recorded by the agent');
+  });
+});

@@ -56,6 +56,29 @@
     { "step_id": "open_cart", "assertion_id": "assert_cart_looks", "kind": "screen_unsettled", "message": "compared while the screen was still changing", "by": "glight" },
     { "step_id": "checkout.type_card", "assertion_id": null, "kind": "retried", "message": "passed on attempt 2", "by": "glight", "attempts": 2 }
   ],
+  "failure_evidence": {
+    "screen": { "width": 1080, "height": 2400 },
+    "app_in_front": "com.example.launcher",
+    "app_expected": "com.example.shop",
+    "crash": "found",
+    "failures": [
+      {
+        "step_id": "open_cart", "assertion_id": "assert_cart_looks", "by": "agent", "timed_out": false, "target_state": null,
+        "elements": [
+          { "text": "Cart (2)", "label": "Cart title", "type": "android.widget.TextView", "bounds": [0, 120, 1080, 220] }
+        ],
+        "elements_truncated": true
+      },
+      {
+        "step_id": "tap_pay", "assertion_id": null, "by": "glight", "timed_out": false, "target_state": "not_listed",
+        "elements": [
+          { "text": "Something went wrong", "label": "Error dialog", "type": "android.widget.TextView", "bounds": [0, 900, 1080, 1100] },
+          { "text": "Retry payment", "label": null, "type": "android.widget.Button", "bounds": [340, 1200, 740, 1320] }
+        ],
+        "elements_truncated": false
+      }
+    ]
+  },
   "captured_variables": { "order_id": "A-1001" },
   "measurements": {
     "source": "trace",

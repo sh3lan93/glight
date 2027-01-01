@@ -56,6 +56,12 @@
 //                             assertion's, else its top-level step's), the
 //                             rest in the suite's. Never a <failure> or a
 //                             <skipped>: a run that needed them still passed.
+//   failure_evidence (#618) -> its one line (evidenceLine), last in the
+//                             <system-out> of the testcase of its last
+//                             failure when that case failed, else of the
+//                             first failing testcase (the run-status case
+//                             among them), else the suite's. Never the
+//                             element list.
 //
 // Every top-level step is a testcase (#436); an inline step's
 // `sub_steps_executed` are not, and a call's other inner steps are not. A
@@ -74,12 +80,13 @@
 // that is neither rendered here nor listed there as deliberately left out.
 
 const {
-  ASSERTION_IMAGE_FIELDS, METADATA_KEYS, STEP_IMAGE_FIELDS, classifyRun, imagesOf, present, printable, printablePairs,
+  ASSERTION_IMAGE_FIELDS, METADATA_KEYS, STEP_IMAGE_FIELDS, classifyRun, imagesOf, objectsOf, present, printable, printablePairs,
   seconds, stepTime, stripUnsafeChars, tagsOf,
 } = require('./report-context');
 const { isPlainObject } = require('../util/is-plain-object');
 const { CLI_NAME } = require('../brand');
 const { adjustmentLine } = require('./adjustment-kinds');
+const { evidenceLine } = require('./failure-evidence');
 
 // A character XML 1.0 forbids anywhere in a document (one is enough to make
 // the whole report unparseable) is dropped by stripUnsafeChars, before
@@ -239,6 +246,17 @@ const fallbackCase = (fallback) => ({
   ...outcomeChild(fallback, { type: 'run_status', body: fallback.detail }),
 });
 
+// The testcase the failure evidence line goes in (#618): the one named by
+// the evidence's last failure (the failure the run stopped at) when it
+// failed, else the first failing one; null when no testcase failed.
+function evidenceCase(cases, evidence) {
+  const failing = cases.filter((c) => c.failure);
+  const entries = objectsOf(evidence.failures);
+  const last = entries[entries.length - 1];
+  const name = last ? (last.assertion_id != null ? last.assertion_id : `step: ${last.step_id}`) : null;
+  return failing.find((c) => name !== null && c.name === name) || failing[0] || null;
+}
+
 // The elements shared by a testcase and a suite, in the XSD's order.
 function propertiesLines(props, indent) {
   if (!props.length) return [];
@@ -283,6 +301,13 @@ function suiteFor(result) {
     ...(run.fallback ? [fallbackCase(run.fallback)] : []),
   ];
 
+  // The failure evidence (#618), last in its testcase's output; first in the
+  // suite's when no testcase failed.
+  const evidence = evidenceLine(result.failure_evidence);
+  const evidenceIn = evidence ? evidenceCase(cases, result.failure_evidence) : null;
+  if (evidenceIn) evidenceIn.systemOut = [...(evidenceIn.systemOut || []), evidence];
+  const suiteEvidence = evidence && !evidenceIn ? [evidence] : [];
+
   // classifyRun counted the same outcomes these cases are built from.
   const { tests, failures, skipped } = run.counts;
 
@@ -299,7 +324,7 @@ function suiteFor(result) {
     ])}>`,
     ...propertiesLines(suiteProperties(result, metadata, run), '    '),
     ...cases.flatMap((c) => caseLines(c, { classname: scenario, file })),
-    ...systemOutLines([...run.rest.flatMap(noteLines), ...run.restAdjustments.map(adjustmentLine)], '    '),
+    ...systemOutLines([...suiteEvidence, ...run.rest.flatMap(noteLines), ...run.restAdjustments.map(adjustmentLine)], '    '),
     '  </testsuite>',
   ];
 

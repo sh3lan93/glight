@@ -133,16 +133,23 @@ function uniqueAdjustments(list) {
 // boolean reads "(unreadable)" instead of being stringified.
 const shown = (value) => (['string', 'number', 'boolean'].includes(typeof value) ? String(value) : '(unreadable)');
 
+// What an entry keyed by step_id and assertion_id is on, for an assertion:
+// "assertion <id> (step <id>)". The failure evidence line (#618,
+// src/result/failure-evidence.js) names an assertion the same way.
+const assertionOn = (entry) => `assertion ${shown(entry.assertion_id)} (step ${shown(entry.step_id)})`;
+
+// The words that end the one-line form of an entry the agent recorded; the
+// failure evidence line (#618) ends with the same ones.
+const AGENT_SUFFIX = ' (recorded by the agent)';
+
 function adjustmentParts(entry) {
-  const on = entry.assertion_id != null
-    ? `assertion ${shown(entry.assertion_id)} (step ${shown(entry.step_id)})`
-    : `step ${shown(entry.step_id)}`;
+  const on = entry.assertion_id != null ? assertionOn(entry) : `step ${shown(entry.step_id)}`;
   return { kind: shown(entry.kind), on, message: shown(entry.message), agent: entry.by === 'agent' };
 }
 
 function adjustmentLine(entry) {
   const { kind, on, message, agent } = adjustmentParts(entry);
-  return `${kind} on ${on}: ${message}${agent ? ' (recorded by the agent)' : ''}`;
+  return `${kind} on ${on}: ${message}${agent ? AGENT_SUFFIX : ''}`;
 }
 
 // The one rule deriving `retried` and `failure_skipped` from a step record
@@ -182,6 +189,9 @@ module.exports = {
   adjustmentCounts,
   adjustmentsSentence,
   adjustmentsLabel,
+  shown,
+  assertionOn,
+  AGENT_SUFFIX,
   adjustmentParts,
   adjustmentLine,
   stepAdjustments,
