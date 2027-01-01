@@ -210,6 +210,7 @@ An adjustment is something a run needed to pass that its scenario did not say. T
 | `reached` | With `run.auto_reach` on, a target that was not on screen was waited for or scrolled to | Not recorded: `glight tap`, `long-press` and `double-tap` take coordinates and never scroll |
 | `app_refocused` | Another app was in front at a launch and the app was brought back | Not recorded: `glight launch` never checks which app is in front |
 | `loading_unchecked` | A wait ran with no loading indicators configured to check | Not recorded: the agent judges the screen itself |
+| `read_retried` | A screen read failed once with `failed to run uiautomator dump: exit status 255` and `glight run` read it again; on the step, or on the assertion whose read it was | Not recorded: a one-shot verb logs a retried read only |
 | `screen_unsettled` | A `screenshot_match` compared a screen that never settled | `glight assert screenshot_match` decides it and prints it in its `Record it:` command, `result add-assertion --adjustment screen_unsettled:<message>` (`by: "glight"`) |
 | `baseline_recorded` | A `screenshot_match` recorded a new baseline | Same as `screen_unsettled` |
 

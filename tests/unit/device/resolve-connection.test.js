@@ -11,6 +11,7 @@ const {
 } = require('../../../src/device/resolve-connection');
 const paths = require('../../../src/device/session-paths');
 const { IGNORED, daemonLogHint } = require('../../../src/device/session-log');
+const { READ_RETRY_PAUSE_MS } = require('../../../src/device/bridge');
 
 function tmpRoot() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'glight-resolve-'));
@@ -280,6 +281,54 @@ describe('resolve-connection', () => {
       const r = await resolveDeviceConnection({ device: 'B', projectRoot: root, client, createCall, end, resolveEngine: legacy });
       expect(r.source).toBe('oneshot');
       expect(seen).toEqual({ device: 'B', engine: 'legacy', stderr: expect.any(Number) });
+    });
+  });
+
+  // #637: both kinds of bridge built here retry one broken element read.
+  describe('the element read retry (#637)', () => {
+    const DUMP_BREAK = 'failed to run uiautomator dump: exit status 255';
+    const breaksOnce = () => {
+      const reads = [];
+      const call = async (tool, args) => {
+        reads.push({ tool, args });
+        if (reads.length === 1) throw new Error(DUMP_BREAK);
+        return [];
+      };
+      return { reads, call };
+    };
+
+    // The pause before the second read is on fake timers, so the test does
+    // not wait it out.
+    const readPastThePause = async (bridge) => {
+      jest.useFakeTimers();
+      try {
+        const pending = bridge.listElements();
+        await jest.advanceTimersByTimeAsync(READ_RETRY_PAUSE_MS);
+        return await pending;
+      } finally {
+        jest.useRealTimers();
+      }
+    };
+
+    test('a one-shot bridge reads again', async () => {
+      const { reads, call } = breaksOnce();
+      const createCall = async () => ({ call, close: async () => {} });
+      const client = fakeClient({ alive: false });
+      const r = await resolveDeviceConnection({ projectRoot: tmpRoot(), autostart: false, client, createCall });
+      expect(r.source).toBe('oneshot');
+      await expect(readPastThePause(r.bridge)).resolves.toEqual([]);
+      expect(reads).toHaveLength(2);
+    });
+
+    test('a daemon-backed bridge reads again', async () => {
+      const root = tmpRoot();
+      writeHandle(root, null);
+      const { reads, call } = breaksOnce();
+      const client = fakeClient({ alive: true, conn: { ...fakeDaemonConn(), call } });
+      const r = await resolveDeviceConnection({ projectRoot: root, client });
+      expect(r.source).toBe('daemon');
+      await expect(readPastThePause(r.bridge)).resolves.toEqual([]);
+      expect(reads).toHaveLength(2);
     });
   });
 

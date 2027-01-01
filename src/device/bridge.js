@@ -7,6 +7,8 @@ const { resolveSingleDevice } = require('./device-resolver');
 const { centredSwipe } = require('./swipe-geometry');
 const { isAppNotRunning } = require('./app-not-running');
 const { recoverLabels, hasBareControl } = require('./raw-label-recovery');
+const { isTimeoutError } = require('./device-call');
+const { realClock } = require('../util/clock');
 
 // Thin wrapper over an injected mobile-mcp `call(toolName, args)` function.
 // Returns the agnostic element model and exposes only the primitives the CLI needs.
@@ -30,17 +32,48 @@ const DEFAULT_LONG_PRESS_MS = 1000;
 // is captured for the message.
 const CRASH_DEVICE_NOT_FOUND = /\bdevice not found\b(?::\s*([^\s"'}]+))?/i;
 
+// The pause before an element read is tried again (#637). Fixed: it is not a
+// wait for a slow host, so GLIGHT_TIMEOUT_SCALE does not stretch it.
+const READ_RETRY_PAUSE_MS = 2000;
+
+// adb could not open its stream for mobilecli's `uiautomator dump` (#637). The
+// exit status must be the whole number 255, and a timeout is never a match.
+const ADB_DUMP_BREAK = /failed to run uiautomator dump: exit status 255(?!\d)/;
+
+function isAdbDumpBreak(err) {
+  if (isTimeoutError(err)) return false;
+  return ADB_DUMP_BREAK.test((err && err.message) || '');
+}
+
 class DeviceBridge {
   // `engine` is the robot actually serving this bridge ('mobilecli' |
-  // 'legacy'), or null when the caller does not know it. Only _crashCall reads
-  // it (#423).
-  constructor({ call, device = null, engine = null }) {
+  // 'legacy'), or null when the caller does not know it. _crashCall (#423) and
+  // the element read retry (#637) read it. `sleep` and `now` are the retry's
+  // clock.
+  constructor({
+    call,
+    device = null,
+    engine = null,
+    sleep = realClock.sleep,
+    now = realClock.now,
+  }) {
     if (typeof call !== 'function') {
       throw new TypeError('DeviceBridge requires a `call` function (toolName, args) => Promise');
     }
     this._call = call;
     this._device = device;
     this._engine = engine;
+    this._sleep = sleep;
+    this._now = now;
+    this._readRetriedListeners = new Set();
+  }
+
+  // Calls `fn({ tool, recovered })` after each retried element read (#637),
+  // `recovered` saying whether the second read succeeded. Returns a function
+  // that unsubscribes.
+  onReadRetried(fn) {
+    this._readRetriedListeners.add(fn);
+    return () => { this._readRetriedListeners.delete(fn); };
   }
 
   get engine() {
@@ -66,14 +99,49 @@ class DeviceBridge {
   // whose raw tree is not XCUITest. The recovery never fails a verb: if the
   // platform lookup or the raw read throws (the legacy engine refuses raw),
   // the json list is returned as it came.
-  async _rawElements() {
-    const elements = parseElements(await this._call('mobile_list_elements_on_screen', { format: 'json' }));
+  async _rawElements({ deadline } = {}) {
+    const elements = parseElements(await this._readJson(deadline));
     if (!hasBareControl(elements)) return elements;
     try {
       if (!(await this._isIos())) return elements;
       return recoverLabels(elements, await this._call('mobile_list_elements_on_screen', { format: 'raw' }));
     } catch (_e) {
       return elements;
+    }
+  }
+
+  // The json element read, tried a second time when adb broke under it (#637):
+  // mobilecli's uiautomator fallback does not retry an adb connect failure
+  // (exit 255 is the host adb client failing to open a stream). This can go
+  // once the pinned engine retries that read itself. There is never a third
+  // read, and none at all if the pause would reach the caller's `deadline`
+  // (absolute, on the `now` clock). The legacy engine does not use mobilecli.
+  async _readJson(deadline) {
+    const read = () => this._call('mobile_list_elements_on_screen', { format: 'json' });
+    try {
+      return await read();
+    } catch (err) {
+      if (this._engine === 'legacy' || !isAdbDumpBreak(err)) throw err;
+      if (deadline != null && this._now() + READ_RETRY_PAUSE_MS >= deadline) throw err;
+      await this._sleep(READ_RETRY_PAUSE_MS);
+      let recovered = false;
+      try {
+        const result = await read();
+        recovered = true;
+        return result;
+      } finally {
+        this._tellReadRetried({ tool: 'mobile_list_elements_on_screen', recovered });
+      }
+    }
+  }
+
+  _tellReadRetried(event) {
+    for (const listener of this._readRetriedListeners) {
+      try {
+        listener(event);
+      } catch {
+        // a listener must never fail a read
+      }
     }
   }
 
@@ -84,16 +152,17 @@ class DeviceBridge {
     return this._ios;
   }
 
-  async listElements() {
-    return normalize(await this._rawElements());
+  // `deadline` (optional) is when the caller stops waiting: see _readJson.
+  async listElements({ deadline } = {}) {
+    return normalize(await this._rawElements({ deadline }));
   }
 
   // The focused text field as { value, bounds }, value '' when it is empty, or
   // null when the engine reports none (#378). More than one is refused rather
   // than guessed between: with no field focused in a web page, the iOS engine
   // reports every element in it as focused.
-  async getFocusedField() {
-    const fields = focusedFields(await this._rawElements());
+  async getFocusedField({ deadline } = {}) {
+    const fields = focusedFields(await this._rawElements({ deadline }));
     if (fields.length > 1) {
       const err = new Error(`${fields.length} text fields report focus, so the focused one is unknown.`);
       err.hint = 'Tap the field first, so that it alone has focus.';
@@ -408,4 +477,6 @@ class DeviceBridge {
   }
 }
 
-module.exports = { DeviceBridge, PLATFORM_UNKNOWN, DEFAULT_LONG_PRESS_MS };
+module.exports = {
+  DeviceBridge, PLATFORM_UNKNOWN, DEFAULT_LONG_PRESS_MS, READ_RETRY_PAUSE_MS, isAdbDumpBreak,
+};

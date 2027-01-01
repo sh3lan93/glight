@@ -263,6 +263,40 @@ describe('probeCrashes', () => {
     }
   });
 
+  // #637 (S12): a retried element read changes nothing about the probe.
+  it('after a retried-then-failed element read, asks only for the crash list', async () => {
+    const { DeviceBridge } = require('../../../src/device/bridge');
+    const probeAfterFailedRead = async (engine, crashList) => {
+      const calls = [];
+      const bridge = new DeviceBridge({
+        engine,
+        sleep: async () => {},
+        call: async (tool) => {
+          calls.push(tool);
+          if (tool === 'mobile_list_crashes') return crashList();
+          throw new Error('failed to run uiautomator dump: exit status 255');
+        },
+      });
+      await expect(bridge.listElements()).rejects.toThrow('exit status 255');
+      const reads = calls.splice(0);
+      const envelope = failEnv();
+      await probeCrashes(opts(bridge, { envelope, timeoutMs: 20 }));
+      return { reads, probe: calls, envelope };
+    };
+
+    const retried = await probeAfterFailedRead('mobilecli', async () => [recent]);
+    const single = await probeAfterFailedRead('legacy', async () => [recent]);
+    expect(retried.reads).toHaveLength(2);
+    expect(single.reads).toHaveLength(1);
+    expect(retried.probe).toEqual(['mobile_list_crashes']);
+    expect(retried.probe).toEqual(single.probe);
+    expect(retried.envelope.data.crashes).toEqual(single.envelope.data.crashes);
+
+    const hung = await probeAfterFailedRead('mobilecli', () => new Promise(() => {}));
+    expect(hung.probe).toEqual(['mobile_list_crashes']);
+    expect(hung.envelope).not.toHaveProperty('data.crashes');
+  });
+
   it('sets the hint on an empty-elements OK envelope without touching data', async () => {
     const envelope = okElements([]);
     await probeCrashes(opts({ listCrashes: async () => [recent] }, { envelope, verb: 'elements' }));

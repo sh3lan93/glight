@@ -2636,6 +2636,14 @@ function buildProgram(deps = {}) {
       emit(deviceFail(err), humanFlag());
       return;
     }
+    // A retried screen read (#637) is only logged here: nothing on stdout, and
+    // the envelope is untouched. A bridge a test fakes may have no listeners.
+    const stopListening = typeof bridge.onReadRetried === 'function'
+      ? bridge.onReadRetried(({ tool, recovered }) => record(
+        { level: 'info', src: 'cli', event: 'device.read_retried', verb: emitters.getVerb(), tool, recovered },
+        { projectRoot }
+      ))
+      : null;
     try {
       // AFTER the connect, deliberately: the handle is written when the daemon
       // starts listening, so before this point it may legitimately not exist
@@ -2680,6 +2688,7 @@ function buildProgram(deps = {}) {
       }
       emit(r, humanFlag());
     } finally {
+      if (stopListening) stopListening();
       if (typeof close === 'function') await close();
     }
   };

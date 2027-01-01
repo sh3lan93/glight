@@ -89,6 +89,21 @@ describe('suiteProblems', () => {
     expect(suiteProblems(fixture({ a: 'passed', b: 'passed' }))).toEqual([]);
   });
 
+  test('a green suite with a read_retried adjustment has no problems (#637)', () => {
+    const f = fixture({ a: 'passed', b: 'passed' });
+    const adjustments = [{
+      step_id: 's1', assertion_id: null, kind: 'read_retried', message: 'the screen read failed once', by: 'glight',
+    }];
+    f.data.scenarios = f.data.scenarios.map((s) => ({ ...s, adjustments: s.scenario_id === 'a' ? 1 : 0 }));
+    f.data = suiteData(f.data.scenarios, { durationSeconds: 2, junitPath: f.data.junit_path, htmlPath: f.data.html_path });
+    const results = f.data.scenarios.map((s) => ({ ...resultFor(s), adjustments: s.adjustments ? adjustments : [] }));
+    f.junitXml = toJUnit(results).xml;
+    f.html = toHtml(results, { images: new Map() }).html;
+    expect(f.junitXml).toContain('read_retried');
+    expect(f.data.totals.passed_with_adjustments).toBe(1);
+    expect(suiteProblems(f)).toEqual([]);
+  });
+
   test('an incomplete scenario is consistent with exit 7', () => {
     expect(suiteProblems(fixture({ a: 'passed', b: 'incomplete' }))).toEqual([]);
   });

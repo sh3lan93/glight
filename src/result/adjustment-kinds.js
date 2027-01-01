@@ -46,6 +46,10 @@ const ADJUSTMENT_KINDS = Object.freeze([
     'app_refocused cannot happen when the agent drives: glight launch never checks which app is in front and never launches twice'),
   row('loading_unchecked', 'none', null,
     'loading_unchecked cannot happen when the agent drives: there is no configured loading check when the agent judges the screen itself'),
+  // #637: a screen read failed because adb broke under it and was read again.
+  // A one-shot verb only logs it (device.read_retried).
+  row('read_retried', 'none', null,
+    'read_retried cannot happen when the agent drives: a one-shot verb records a retried screen read only in the log'),
   row('screen_unsettled', 'assertion', 'glight'),
   row('baseline_recorded', 'assertion', 'glight'),
 ]);
