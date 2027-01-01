@@ -54,6 +54,18 @@ describe('CLI surface is additive over v3', () => {
     expect(baseline[`${ROOT} run`].arguments).toEqual([{ name: 'scenario', required: true, variadic: false }]);
   });
 
+  // #620: the baseline was regenerated with the new verb, so its two
+  // positionals are frozen from the release that ships it.
+  it('records scenario compare with its two required positionals', () => {
+    expect(baseline[`${ROOT} scenario compare`]).toEqual({
+      arguments: [
+        { name: 'before', required: true, variadic: false },
+        { name: 'after', required: true, variadic: false },
+      ],
+      options: {},
+    });
+  });
+
   it('removes, renames or tightens nothing in the baseline', () => {
     expect(breakingChanges(baseline, current)).toEqual([]);
   });

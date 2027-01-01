@@ -146,3 +146,45 @@ describe('a null projectRoot is no checkout: every file is the user\'s own', () 
     expect(loaded.sha256).toBe(sha(path.join(outside, 'real.json')));
   });
 });
+
+// `authored` (#620): a success also carries the document as parsed from the
+// file, before any call is expanded; `glight scenario compare` diffs it.
+describe('a success carries the authored document', () => {
+  const { loadValidatable } = require('../../../src/scenario/load');
+  const LOGIN = {
+    $schema_version: '2.2',
+    subscenario_id: 'login',
+    steps: [{ id: 'tap_sign_in', action: 'tap', target: 'Sign in', description: 'Open' }],
+    assertions: [],
+  };
+  const caller = () => ({
+    ...SCENARIO,
+    $schema_version: '2.2',
+    steps: [{ id: 'sign_in', action: 'run_scenario', subscenario: 'login', description: 'Sign in' }],
+  });
+
+  test('with no call: the parsed file, the same object as the expanded one', () => {
+    const file = path.join(ws, 'scenarios', 'demo.json');
+    fs.writeFileSync(file, JSON.stringify(SCENARIO));
+    const loaded = loadValidatable(validators, file, { projectRoot: root });
+    expect(loaded.authored).toEqual(SCENARIO);
+    expect(loaded.authored).toBe(loaded.scenario);
+  });
+
+  test('with a call: the file as written, the call not expanded', () => {
+    fs.mkdirSync(path.join(ws, 'subscenarios'));
+    fs.writeFileSync(path.join(ws, 'subscenarios', 'login.json'), JSON.stringify(LOGIN));
+    const file = path.join(ws, 'scenarios', 'demo.json');
+    fs.writeFileSync(file, JSON.stringify(caller()));
+    const loaded = loadValidatable(validators, file, { projectRoot: root });
+    expect(loaded.authored).toEqual(caller());
+    expect(loaded.scenario.steps[0].sub_steps.map((s) => s.id)).toEqual(['sign_in.tap_sign_in']);
+  });
+
+  test('a subscenario file too', () => {
+    fs.mkdirSync(path.join(ws, 'subscenarios'));
+    const file = path.join(ws, 'subscenarios', 'login.json');
+    fs.writeFileSync(file, JSON.stringify(LOGIN));
+    expect(loadValidatable(validators, file, { projectRoot: root }).authored).toEqual(LOGIN);
+  });
+});

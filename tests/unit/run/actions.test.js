@@ -341,6 +341,33 @@ describe('double_tap', () => {
   });
 });
 
+// #616 (S11): tap, long_press and double_tap all send the centre of the
+// visible part of a target clipped at the bottom edge.
+describe('a target clipped by the screen edge', () => {
+  const clipped = () => makeFakeBridge({
+    elements: [[el('Item', { bounds: [100, 2200, 300, 2700], center: [200, 2450] })]],
+    screenSize: { width: 1080, height: 2400 },
+  });
+
+  test('tap sends the visible-part point', async () => {
+    const b = clipped();
+    await tap({ id: 't', action: 'tap', target: 'Item' }, ctxFor(b));
+    expect(b.of('tap')[0].args).toEqual([{ x: 200, y: 2300 }]);
+  });
+
+  test('long_press sends the visible-part point with its duration', async () => {
+    const b = clipped();
+    await longPress({ id: 'l', action: 'long_press', target: 'Item', value: 800 }, ctxFor(b));
+    expect(b.of('longPress')[0].args).toEqual([{ x: 200, y: 2300, duration: 800 }]);
+  });
+
+  test('double_tap sends the visible-part point', async () => {
+    const b = clipped();
+    await doubleTap({ id: 'd', action: 'double_tap', target: 'Item' }, ctxFor(b));
+    expect(b.of('doubleTap')[0].args).toEqual([{ x: 200, y: 2300 }]);
+  });
+});
+
 describe('swipe', () => {
   test.each(['up', 'down', 'left', 'right'])('swipes %s', async (direction) => {
     const b = makeFakeBridge();

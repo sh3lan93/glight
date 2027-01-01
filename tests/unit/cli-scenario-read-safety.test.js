@@ -11,6 +11,8 @@ const fs = require('fs');
 const path = require('path');
 
 const { CANARY, tmpDir, fixture, runIn } = require('../helpers/workspace-safety');
+// validate's data.sha256 (#620): any hex SHA-256; tests/unit/cli/validate-sha256.test.js pins its value.
+const SHA256 = expect.stringMatching(/^[0-9a-f]{64}$/);
 
 const scenario = (extra = {}) => ({
   $schema_version: '2.1',
@@ -94,7 +96,7 @@ describe("a scenario outside the project is the user's own", () => {
       const { calls } = await runIn(root, ['validate', path.join(elsewhere, 'mine.json')]);
       expect(calls).toHaveLength(1);
       expect(calls[0].exitKind).toBe('ok');
-      expect(calls[0].envelope.data).toEqual({ valid: true, env_missing: [] });
+      expect(calls[0].envelope.data).toEqual({ valid: true, env_missing: [], sha256: SHA256 });
     } finally {
       fs.rmSync(elsewhere, { recursive: true, force: true });
     }
@@ -113,7 +115,7 @@ describe('validate without a workspace reads the user\'s own file', () => {
       const { calls } = await runIn(elsewhere, ['validate', file], { cwd: '/' });
       expect(calls).toHaveLength(1);
       expect(calls[0].exitKind).toBe('ok');
-      expect(calls[0].envelope.data).toEqual({ valid: true, env_missing: [] });
+      expect(calls[0].envelope.data).toEqual({ valid: true, env_missing: [], sha256: SHA256 });
     } finally {
       fs.rmSync(elsewhere, { recursive: true, force: true });
     }
@@ -127,7 +129,7 @@ describe('validate without a workspace reads the user\'s own file', () => {
       const { calls } = await runIn(elsewhere, ['validate', path.join(elsewhere, 'mine.json')], { cwd: elsewhere });
       expect(calls).toHaveLength(1);
       expect(calls[0].exitKind).toBe('ok');
-      expect(calls[0].envelope.data).toEqual({ valid: true, env_missing: [] });
+      expect(calls[0].envelope.data).toEqual({ valid: true, env_missing: [], sha256: SHA256 });
     } finally {
       fs.rmSync(elsewhere, { recursive: true, force: true });
     }

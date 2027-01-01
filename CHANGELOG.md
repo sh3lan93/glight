@@ -7,7 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [3.5.0-rc.1]
+
+### ✨ Added
+
+- **`glight scenario compare <before> <after>`**
+  ([#620](https://github.com/sh3lan93/glight/issues/620), part of
+  [#615](https://github.com/sh3lan93/glight/issues/615)). Lists what changed
+  between two scenario files, or two subscenario files, as written:
+  `steps_changed` (steps added, removed, edited or moved, nested `sub_steps`
+  included), `checks_changed` (assertions removed or edited, and steps made
+  easier to skip by `optional`, `on_failure: skip`, a new or changed
+  `condition`, or a move under a parent that skips them) and `checks_added`.
+  Steps and assertions are matched by id; the ids and other root fields are
+  in no list. Read-only, no device, exit `0` with or without changes; a kind
+  mix, a file `validate` refuses and a duplicate step or assertion id are
+  `invalid_input`.
+- **`glight validate` returns `data.sha256`**
+  ([#620](https://github.com/sh3lan93/glight/issues/620)): the value a run of
+  the same file records as `executor.scenario_sha256`, covering every
+  subscenario the file reaches.
+
+## [3.4.3]
+
+`glight run` and the Allow/Deny permission taps now tap the part of an element
+that is on screen, so an element mostly past the screen edge is no longer
+missed.
+
+### 🐛 Fixed
+
+- **A partly visible element is tapped inside its visible part**
+  ([#616](https://github.com/sh3lan93/glight/issues/616), part of
+  [#615](https://github.com/sh3lan93/glight/issues/615)). A target counts as
+  on screen when its bounds overlap the screen by any amount, but `tap`,
+  `long_press` and `double_tap` were sent to the midpoint of the full bounds.
+  For an element more than half past a screen edge, that point is off screen,
+  and the engine drops the touch: on an API 36 emulator, a Sample Shop
+  carousel card 20 px on screen did not open when tapped at its midpoint, and
+  opened when tapped inside the 20 px. Such an element is now tapped at the
+  centre of its part inside the screen (`src/device/tap-point.js`), and so are
+  the Allow and Deny buttons that `grant_permission` and `deny_permission` tap.
+  An element fully on screen is tapped where it was before, and `glight
+  elements` still lists each element's `center` as the midpoint of its full
+  bounds. An element hidden behind another one drawn over it (a list card
+  under a bottom navigation bar) is not handled here; that is
+  [#623](https://github.com/sh3lan93/glight/issues/623).
 
 ### Added
 

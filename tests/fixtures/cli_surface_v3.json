@@ -57,6 +57,21 @@
         "--match": "<value>"
       }
     },
+    "glight scenario compare": {
+      "arguments": [
+        {
+          "name": "before",
+          "required": true,
+          "variadic": false
+        },
+        {
+          "name": "after",
+          "required": true,
+          "variadic": false
+        }
+      ],
+      "options": {}
+    },
     "glight run": {
       "arguments": [
         {
