@@ -96,7 +96,7 @@ Add `--junit <path>` when a CI job needs a JUnit XML report of the run, and `--h
 
 If pre-flight reported an `unsupported_action` warning, skip this section: `glight run` refuses such a scenario with `invalid_input` before any device work. Replay it by hand instead (section 4).
 
-`data` carries the same keys whatever the outcome: `run_id`, `scenario_id`, `status`, `result_path`, `duration_seconds`, `steps`, `assertions`, `failed_step`, `failures`, `pending`, `junit_path`, `html_path`, `executor`. When `data.status` is `failed` or `error`, read `error.kind` first: it alone tells a failed test from an engine timeout. Branch on the outcome:
+`data` carries the same keys whatever the outcome: `run_id`, `scenario_id`, `status`, `result_path`, `duration_seconds`, `steps`, `assertions`, `adjustments`, `failed_step`, `failures`, `pending`, `junit_path`, `html_path`, `executor`. When `data.status` is `failed` or `error`, read `error.kind` first: it alone tells a failed test from an engine timeout. Branch on the outcome:
 
 - **Passed** — `ok: true`, exit code `0`, `data.status` is `passed`. Every step ran and the CLI decided every assertion. The result file is already finalized at `data.result_path`, so there is nothing left to record or finalize: present it (section 6 describes what it holds).
 - **`test_failed`** — `ok: false` with `error.kind: "test_failed"` and exit code `6`; `data.status` is `failed` or `error`. That is the test result, not a tool error. Report the failure from `data`: `failed_step` is the first step that failed (`null` when only an assertion failed), and `failures` lists each failed step and assertion with its message. The runner stops at a failed step, so later steps did not run; the failed step's screenshot is recorded on its `steps_executed` entry in the result file at `data.result_path`. Do not re-judge a verdict the CLI decided, and do not retry the run or replay it by hand to get around the failure. Some of the failures may be engine timeouts; the run is still failed. The result is already finalized: present it.
@@ -173,6 +173,11 @@ For each step in the scenario:
 4. **Capture screenshot:** Run `glight screenshot .glight/screenshots/<scenario_id>/<run_id>/step_<step_id>.png`.
 5. **Evaluate assertions** attached to the step (see section 5).
 6. **Record** the step result with `glight result add-step --step-id <id> --status <s> --screenshot <path> [--attempts <n>] [--error-message <text>] [--observation <type>:<message>] [--capture <name>=<value>]`, then record each assertion verdict with `glight result add-assertion --step-id <id> --type <t> --pass <true|false> --message <text> [--expected <v> --actual <v>]`. `--message` carries the justification you already formed — for Tier-2 verdicts it IS the evidence, so never omit it; add `--expected`/`--actual` whenever the assertion compares a specific value.
+7. **Record what the step needed.** A passing run lists what it needed that the scenario did not say (its `adjustments`); on a manual replay these come from how you record each step:
+   - Pass `--attempts <n>` for every step that needed more than one attempt.
+   - Record a step that `optional: true` or `on_failure: "skip"` let go after it failed as `--status skipped` with its `--error-message`. Record a step skipped because its condition was false as `--status skipped` with no `--error-message`.
+   - When several on-screen elements matched the target and you used the first, add `--adjustment first_of_many:<message>`, naming the target and how many elements matched, for example `--adjustment "first_of_many:target \"Add\" matched 3 elements; used the first"`.
+   - For a `screenshot_match`, copy the `Record it:` command that `glight assert screenshot_match` prints whole, including its `--adjustment` options.
 
 **4.2 Handle step outcome**
 
@@ -332,6 +337,14 @@ Observations:
 State context:
   - Device: Phone A (OS 15) — scenario recorded on Phone B (OS 16)
   - Dark mode: OFF (matches reference)
+```
+
+When the run passed, list its adjustments below the summary, one per line, read from the result's `adjustments` (the finalized result file, or the `data` of `glight result finalize`), whether `glight run` or you drove the steps. Each line names the kind, the step or assertion it is on, and its message, and says when the agent recorded it (`by: "agent"`):
+
+```
+Adjustments:
+  - retried on step tap_login: passed on attempt 2
+  - first_of_many on step open_item: target "Product card" matched 3 elements; used the first (recorded by the agent)
 ```
 
 ## Multi-Scenario Execution

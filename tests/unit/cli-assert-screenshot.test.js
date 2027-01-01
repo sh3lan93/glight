@@ -290,3 +290,67 @@ test('a linked --reference fails environment', async () => {
   expect(r.envelope.error.message).toMatch(/^Refusing to use workspace path /);
   expect(JSON.stringify(r)).not.toContain(outside);
 });
+
+// #617 S29: the screenshot kinds `glight assert` decided reach the agent in
+// `data.adjustments` and in the `Record it:` command, one `--adjustment` per
+// entry, from the same decision `glight run` records (no second check).
+describe('adjustments the comparison needed (#617)', () => {
+  const never = () => makeFakeBridge({ screenshots: (n) => (n % 2 ? solidPng(20, 20, WHITE) : solidPng(20, 20, BLACK)) });
+
+  test('(a) a screen that never settles against an existing baseline: screen_unsettled in data and the command', async () => {
+    writePng(refFile(), solidPng(20, 20, WHITE));
+    const r = await assertShot(never(), { reference: 'ref/home.png' });
+    const { data, hint } = r.envelope;
+    expect(data.adjustments).toEqual([
+      { kind: 'screen_unsettled', message: expect.stringMatching(/^the screen did not settle within \d+ms; the last of \d+ frames was compared$/) },
+    ]);
+    expect(hint.startsWith('Record it: ')).toBe(true);
+    expect(hint.endsWith(` --adjustment ${JSON.stringify(`screen_unsettled:${data.adjustments[0].message}`)}`)).toBe(true);
+  });
+
+  test('(b) --update-references on a settled screen: baseline_recorded in data and the command', async () => {
+    const r = await assertShot(makeFakeBridge({ screenshots: [solidPng(20, 20, WHITE)] }), { reference: 'ref/home.png', updateReferences: true });
+    const { data, hint } = r.envelope;
+    expect(data.adjustments).toEqual([{ kind: 'baseline_recorded', message: `a new baseline was recorded at ${data.reference_screenshot}` }]);
+    expect(hint).toBe(
+      'Record it: glight result add-assertion --run-id <run_id> --step-id <step_id> --type screenshot_match --pass true ' +
+        `--message "<why>" --reference-screenshot "${data.reference_screenshot}" --actual-screenshot "${data.actual_screenshot}" ` +
+        `--similarity-score 1 --adjustment "baseline_recorded:a new baseline was recorded at ${data.reference_screenshot}"`
+    );
+  });
+
+  test('(c) a settled screen that matches and (d) --update-references on an unsettled one: none', async () => {
+    writePng(refFile(), solidPng(20, 20, WHITE));
+    const matched = await assertShot(makeFakeBridge({ screenshots: [solidPng(20, 20, WHITE)] }), { reference: 'ref/home.png' });
+    expect(matched.envelope.data.adjustments).toEqual([]);
+    expect(matched.envelope.hint).not.toContain('--adjustment');
+    fs.rmSync(refFile());
+    const unsettled = await assertShot(never(), { reference: 'ref/home.png', updateReferences: true });
+    expect(unsettled.envelope.data.adjustments).toEqual([]);
+    expect(unsettled.envelope.hint).not.toContain('--adjustment');
+  });
+
+  test('every earlier data key is unchanged, adjustments last', async () => {
+    writePng(refFile(), solidPng(20, 20, WHITE));
+    const r = await assertShot(makeFakeBridge({ screenshots: [solidPng(20, 20, WHITE)] }), { reference: 'ref/home.png' });
+    expect(Object.keys(r.envelope.data)).toEqual([
+      'type', 'mechanical', 'pass', 'needs_agent', 'message', 'reference_screenshot', 'actual_screenshot',
+      'similarity_score', 'diff_screenshot', 'adjustments',
+    ]);
+  });
+
+  test('copying the (b) command records the entry on the assertion', async () => {
+    const r = await assertShot(makeFakeBridge({ screenshots: [solidPng(20, 20, WHITE)] }), { reference: 'ref/home.png', updateReferences: true });
+    const { data } = r.envelope;
+    const recorded = handleResultAddAssertion(
+      { resultStoreFactory: (args) => new ResultStore(args), projectRoot: root },
+      {
+        runId: 'run_20270101_120000', stepId: 's1', assertionId: 'home', type: 'screenshot_match', pass: 'true', message: 'recorded',
+        adjustment: data.adjustments.map((a) => `${a.kind}:${a.message}`),
+      }
+    );
+    expect(recorded.envelope.data.adjustments).toEqual([
+      { step_id: 's1', assertion_id: 'home', kind: 'baseline_recorded', message: data.adjustments[0].message, by: 'glight' },
+    ]);
+  });
+});

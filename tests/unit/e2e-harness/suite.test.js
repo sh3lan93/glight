@@ -8,7 +8,7 @@ const { suiteProblems, readReport } = require('../../../sample-app/scripts/lib/s
 // The install's own rules, injected as run-e2e.mjs injects them from the
 // install under test: never a second copy of the status or exit rule.
 const { exitCodeFor } = require('../../../src/output/envelope');
-const { suiteExitKind, scenarioOutcome, NOT_RUN } = require('../../../src/run/suite/summary');
+const { suiteExitKind, scenarioOutcome, NOT_RUN, suiteData } = require('../../../src/run/suite/summary');
 const { toJUnit } = require('../../../src/result/junit');
 const { toHtml } = require('../../../src/result/html');
 
@@ -27,9 +27,15 @@ const entry = (id, outcome) => {
   }
 };
 
+// Totals shaped as the install writes them (src/run/suite/summary.js), with
+// passed_with_adjustments (#617): the passed scenarios whose adjustments
+// count is above 0, a part of `passed`, not an outcome of its own.
 const totalsFor = (scenarios) => {
-  const totals = { scenarios: scenarios.length, passed: 0, failed: 0, incomplete: 0, no_verdict: 0, not_run: 0 };
-  for (const s of scenarios) totals[scenarioOutcome(s)] += 1;
+  const totals = { scenarios: scenarios.length, passed: 0, passed_with_adjustments: 0, failed: 0, incomplete: 0, no_verdict: 0, not_run: 0 };
+  for (const s of scenarios) {
+    totals[scenarioOutcome(s)] += 1;
+    if (scenarioOutcome(s) === 'passed' && s.adjustments > 0) totals.passed_with_adjustments += 1;
+  }
   return totals;
 };
 
@@ -106,6 +112,44 @@ describe('suiteProblems', () => {
     const f = fixture({ a: 'passed', b: 'failed' });
     f.data.totals.passed = 2;
     expect(suiteProblems(f)).toEqual([expect.stringMatching(/totals\.passed is 2, but 1 scenario/)]);
+  });
+
+  describe('totals.passed_with_adjustments (#617)', () => {
+    // A fixture whose entries carry adjustment counts, totals counted from them.
+    function withAdjustments(outcomes, counts) {
+      const f = fixture(outcomes);
+      f.data.scenarios = f.data.scenarios.map((s) => ({ ...s, adjustments: s.status === 'not_run' ? null : counts[s.scenario_id] ?? 0 }));
+      f.data.totals = totalsFor(f.data.scenarios);
+      return f;
+    }
+
+    test('counts the passed scenarios with adjustments, not an outcome of that name', () => {
+      const f = withAdjustments({ a: 'passed', b: 'passed', c: 'failed', d: 'not_run' }, { a: 2, c: 1 });
+      expect(f.data.totals.passed_with_adjustments).toBe(1);
+      expect(suiteProblems(f)).toEqual([]);
+    });
+
+    test('a count that disagrees with the passed entries is a problem', () => {
+      const f = withAdjustments({ a: 'passed', b: 'passed' }, { a: 2 });
+      f.data.totals.passed_with_adjustments = 2;
+      expect(suiteProblems(f)).toEqual([expect.stringMatching(/totals\.passed_with_adjustments is 2, but 1 passed scenario\(s\) have adjustments/)]);
+    });
+
+    // The install's own data, not the fixture's totals: the check reads every
+    // totals key suiteData writes, so a key it misreads fails here (the
+    // Android E2E did on e04b3100).
+    test('the totals the install writes have no problems', () => {
+      const f = withAdjustments({ a: 'passed', b: 'passed', c: 'failed', d: 'not_run' }, { a: 2, c: 1 });
+      f.data = suiteData(f.data.scenarios, { durationSeconds: 2, junitPath: f.data.junit_path, htmlPath: f.data.html_path });
+      expect(f.data.totals.passed_with_adjustments).toBe(1);
+      expect(suiteProblems(f)).toEqual([]);
+    });
+
+    test('a failed scenario with adjustments is not counted', () => {
+      const f = withAdjustments({ a: 'failed' }, { a: 3 });
+      f.data.totals.passed_with_adjustments = 1;
+      expect(suiteProblems(f)).toEqual([expect.stringMatching(/passed_with_adjustments is 1, but 0 passed/)]);
+    });
   });
 
   test('a requested scenario missing from data.scenarios is a problem', () => {

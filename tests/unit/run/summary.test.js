@@ -14,7 +14,7 @@ const { STEP_KINDS, ASSERTION_KINDS } = require('../../../src/result/report-cont
 const ROOT = path.join(path.sep, 'tmp', 'proj');
 
 const KEYS = [
-  'run_id', 'scenario_id', 'status', 'result_path', 'duration_seconds', 'steps', 'assertions',
+  'run_id', 'scenario_id', 'status', 'result_path', 'duration_seconds', 'steps', 'assertions', 'adjustments',
   'failed_step', 'failures', 'pending', 'junit_path', 'html_path', 'executor',
 ];
 
@@ -54,6 +54,36 @@ const build = (r = result(), extra = {}) => runData(r, {
 test('the keys are exactly the frozen set, in order', () => {
   expect(RUN_DATA_KEYS).toEqual(KEYS);
   expect(Object.keys(build())).toEqual(KEYS);
+});
+
+// #617 S1, S17: the count of every kind, zeros included, in the closed
+// table's order, from the result's list (adjustmentCounts); a result with no
+// list (written before #617) reads as none.
+describe('adjustments (#617)', () => {
+  const { ADJUSTMENT_KINDS } = require('../../../src/result/adjustment-kinds');
+  const zeros = Object.fromEntries([['total', 0], ...ADJUSTMENT_KINDS.map((r) => [r.kind, 0])]);
+
+  test('a result with an empty list, and one with no list, count zero for every kind', () => {
+    expect(build(result({ adjustments: [] })).adjustments).toEqual(zeros);
+    expect(Object.keys(build(result()).adjustments)).toEqual(['total', ...ADJUSTMENT_KINDS.map((r) => r.kind)]);
+    expect(build(result()).adjustments).toEqual(zeros);
+  });
+
+  test('one retried and one first_of_many: total 2, each counted under its kind', () => {
+    const adjustments = [
+      { step_id: 's1', assertion_id: null, kind: 'retried', message: 'passed on attempt 2', by: 'glight', attempts: 2 },
+      { step_id: 's6', assertion_id: null, kind: 'first_of_many', message: 'matched 2', by: 'glight' },
+    ];
+    expect(build(result({ status: 'passed', adjustments })).adjustments).toEqual({
+      total: 2, retried: 1, failure_skipped: 0, first_of_many: 1, app_refocused: 0,
+      loading_unchecked: 0, screen_unsettled: 0, baseline_recorded: 0,
+    });
+  });
+
+  test('a failed run carries its counts too (S14)', () => {
+    const adjustments = [{ step_id: 's1', assertion_id: null, kind: 'retried', message: 'passed on attempt 2', by: 'glight' }];
+    expect(build(result({ status: 'failed', adjustments })).adjustments).toMatchObject({ total: 1, retried: 1 });
+  });
 });
 
 test('measurements is not part of the envelope data', () => {

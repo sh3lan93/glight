@@ -118,3 +118,49 @@ describe('secondsOf', () => {
     expect(secondsOf(value)).toBe(text);
   });
 });
+
+// #617 S17, S36: a run with adjustments says how many on its status line and
+// lists each one (adjustmentLine) under `adjustments:`; an agent-recorded
+// entry says so. A run with none reads as before (S1).
+describe('adjustments (#617)', () => {
+  const { adjustmentCounts, adjustmentLine } = require('../../../src/result/adjustment-kinds');
+  const entries = [
+    { step_id: 'tap_home', assertion_id: null, kind: 'retried', message: 'passed on attempt 2', by: 'glight', attempts: 2 },
+    { step_id: 'tap_add', assertion_id: null, kind: 'first_of_many', message: 'target "Add" matched 2 elements; used the first', by: 'agent' },
+  ];
+
+  test('S17: `passed, 2 adjustments` and one line per entry', () => {
+    const envelope = ok(data({ adjustments: adjustmentCounts(entries) }), 'hint text');
+    expect(renderRunHuman(envelope, { adjustments: entries })).toBe([
+      'run run_20261115_120000 (demo): passed, 2 adjustments in 12.4s',
+      'steps: 2 total, 2 passed, 0 failed, 0 error, 0 skipped, 0 needs agent',
+      'assertions: 1 total, 1 passed, 0 failed, 0 skipped, 0 needs agent',
+      'adjustments:',
+      '  - retried on step tap_home: passed on attempt 2',
+      '  - first_of_many on step tap_add: target "Add" matched 2 elements; used the first (recorded by the agent)',
+      'result: .glight/results/run_20261115_120000.json',
+      'hint: hint text',
+    ].join('\n'));
+    expect(renderRunHuman(envelope, { adjustments: entries })).toContain(`  - ${adjustmentLine(entries[1])}`);
+  });
+
+  test('one adjustment is singular; a failed run says it too', () => {
+    const one = [entries[0]];
+    const envelope = fail('test_failed', 'run x failed', 'h', data({ status: 'failed', adjustments: adjustmentCounts(one) }));
+    expect(renderRunHuman(envelope, { adjustments: one })).toContain('(demo): failed, 1 adjustment in 12.4s');
+  });
+
+  test('S1: all-zero counts (or none given) read exactly as before', () => {
+    const before = renderRunHuman(ok(data()));
+    expect(renderRunHuman(ok(data({ adjustments: adjustmentCounts([]) })), { adjustments: [] })).toBe(before);
+    expect(before).not.toContain('adjustment');
+  });
+
+  test('an entry\'s device text never drives the terminal (#349)', () => {
+    const bad = [{ ...entries[0], message: 'x\u001b[2Jy' }];
+    const out = renderRunHuman(ok(data({ adjustments: adjustmentCounts(bad) })), { adjustments: bad });
+    // eslint-disable-next-line no-control-regex -- matching control chars is the point
+    expect(out).not.toMatch(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/);
+    expect(out).toContain('retried on step tap_home: x');
+  });
+});

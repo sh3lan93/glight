@@ -35,6 +35,8 @@ The keys a verb documents in `data` on the [CLI Verbs](cli-verbs.md) page are ad
 
 `glight run <scenario>` is frozen and grew since 3.3.0 without a break: its argument may also be a scenario id, which reads `.glight/scenarios/<scenario_id>.json`, and the argument `.` makes it an alias of `glight suite` with no path. `glight run .` returns the suite's `data` (the keys of `glight suite`'s `data`, not `glight run`'s), with the suite's exit codes and reports. Every argument that ran a scenario before 3.3.0 still runs the same scenario.
 
+Adjustments (3.5) are additive on every surface they touch: the result schema's optional root `adjustments` array, with its closed `kind` and `by` enums; the `--adjustment` option of `glight result add-step` and `add-assertion`; the `adjustments` key of the `data` of `glight run`, `glight suite` (each scenario's count, and `totals.passed_with_adjustments`), `glight assert screenshot_match`, `result add-step` and `result add-assertion`; and their lines in the HTML and JUnit reports. A result written before 3.5 has no `adjustments` and reads as none. Adding a kind to the `kind` enum is an addition; removing or renaming one is a major. An adjustment never changes a run's status or exit code.
+
 ## What counts as a breaking change
 
 One rule covers every surface:

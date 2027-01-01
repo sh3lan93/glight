@@ -18,11 +18,12 @@ async function waitForElement(step, ctx) {
   if (!outcome.done) throw new Error(`timed out after ${timeoutMs}ms: ${outcome.error.message}`);
 }
 
-// wait_for_element_gone: look until the target no longer resolves.
+// wait_for_element_gone: look until the target no longer resolves. It acts
+// on no match, so several matches are neither noted nor an adjustment.
 async function waitForElementGone(step, ctx) {
   const { outcome, timeoutMs } = await ctx.pollUntil(step, async () => {
     try {
-      await resolveOnScreen(step.target, { ...ctx, observe: () => {} }, step.target_pattern);
+      await resolveOnScreen(step.target, { ...ctx, observe: () => {}, adjust: () => {} }, step.target_pattern);
       return { done: false };
     } catch (err) {
       if (err.name !== 'TargetNotFoundError') throw err;
@@ -38,11 +39,13 @@ async function waitForElementGone(step, ctx) {
 // matching a configured loading-indicator label (run.loading_indicator_labels):
 // a single quiet look can sit between two phases of a load. With nothing to look for,
 // the step cannot know what "loading" is; it passes after the two quiet looks
-// and says so on the step rather than passing silently.
+// and says so on the step rather than passing silently, as a note and a
+// `loading_unchecked` adjustment (#617).
 async function waitForLoadingComplete(step, ctx) {
   const labels = ctx.settings.loadingLabels;
   if (labels.length === 0) {
     ctx.observe('no loading_indicator_labels configured (run.loading_indicator_labels): passed after two stable looks without checking for an indicator');
+    ctx.adjust('loading_unchecked', 'no loading indicator labels are configured (run.loading_indicator_labels), so the wait passed after two stable looks without checking for one');
   }
 
   let stable = 0;

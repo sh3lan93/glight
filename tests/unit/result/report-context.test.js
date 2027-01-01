@@ -357,3 +357,43 @@ describe('value helpers', () => {
     expect(stripUnsafeChars('😀')).toBe('😀');
   });
 });
+
+// #617: the run's adjustments, handed to the renderers three ways: the whole
+// list (the run's own list, in the result's order), each step's and each
+// assertion's own (the first step recorded under an id gets them, as notes
+// go), and the ones neither claims. Entries never change a count.
+describe('classifyRun — adjustments (#617)', () => {
+  const adj = (over) => ({ step_id: 'a', assertion_id: null, kind: 'retried', message: 'm', by: 'glight', ...over });
+  const result = (adjustments) => ({
+    run_id: 'r', status: 'passed',
+    steps_executed: [{ step_id: 'a', status: 'passed' }, { step_id: 'b', status: 'passed' }, { step_id: 'a', status: 'passed' }],
+    assertion_results: [{ assertion_id: 'x', step_id: 'b', status: 'passed' }],
+    ...(adjustments === undefined ? {} : { adjustments }),
+  });
+
+  test('a step and an assertion get their own; the run list holds every entry, in order', () => {
+    const list = [
+      adj({ step_id: 'b', kind: 'first_of_many' }),
+      adj({}),
+      adj({ step_id: 'b', assertion_id: 'x', kind: 'baseline_recorded' }),
+      adj({ step_id: 'gone.inner' }),
+      adj({ step_id: 'b', assertion_id: 'gone', kind: 'screen_unsettled' }),
+    ];
+    const run = classifyRun(result(list));
+    expect(run.adjustments).toEqual(list);
+    expect(run.steps.map((s) => s.adjustments)).toEqual([[list[1]], [list[0]], []]);
+    expect(run.assertions[0].adjustments).toEqual([list[2]]);
+    expect(run.restAdjustments).toEqual([list[3], list[4]]);
+    expect(run.counts).toEqual(classifyRun(result([])).counts);
+  });
+
+  test('no list (a result written before #617), an empty one and non-object entries read as none', () => {
+    for (const value of [undefined, [], null, 'x', [null, 'y', 3]]) {
+      const run = classifyRun(result(value));
+      expect(run.adjustments).toEqual([]);
+      expect(run.restAdjustments).toEqual([]);
+      expect(run.steps.every((s) => s.adjustments.length === 0)).toBe(true);
+      expect(run.assertions[0].adjustments).toEqual([]);
+    }
+  });
+});

@@ -173,3 +173,31 @@ describe('crossCheck and precondition steps', () => {
     ]);
   });
 });
+
+// #617 S30: the agent's record replacing a pending step keeps the runner's
+// adjustments, adds its own derived one, and the replaced pending record (a
+// needs_agent skip, not a skipped failure) leaves none behind.
+describe('a resolved pending step and the adjustments (#617)', () => {
+  let root;
+  beforeEach(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-step-adjust-')); });
+  afterEach(() => { fs.rmSync(root, { recursive: true, force: true }); });
+
+  test('runner first_of_many on step 1 + agent retried on step 3, across store instances: two entries', () => {
+    const runId = 'run_20270101_140000';
+    const runner = new ResultStore({ runId, scenarioId: 's', projectRoot: root });
+    runner.addStep({ step_id: 'open', status: 'pass' });
+    runner.addAdjustment({ step_id: 'open', kind: 'first_of_many', message: 'matched 2; used the first' });
+    runner.addStep({ step_id: 'pick', status: 'pass' });
+    runner.addStep({ step_id: 'buy', status: 'skipped', needs_agent: true, error_message: 'tap it by hand' });
+    expect(runner.finalize().status).toBe('incomplete');
+
+    const agent = new ResultStore({ runId, projectRoot: root });
+    expect(agent.recordStep({ step_id: 'buy', status: 'pass', attempts: 2 }).adjustments.map((e) => e.kind)).toEqual(['retried']);
+    const result = new ResultStore({ runId, projectRoot: root }).finalize();
+    expect(result.status).toBe('passed');
+    expect(result.adjustments.map((e) => [e.step_id, e.kind, e.by])).toEqual([
+      ['open', 'first_of_many', 'glight'],
+      ['buy', 'retried', 'glight'],
+    ]);
+  });
+});

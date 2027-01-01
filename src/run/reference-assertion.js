@@ -96,7 +96,11 @@ async function pixelMasks(masks, { bridge, projectRoot, actualPath, findFirst })
 //   { status: 'passed' | 'failed' | 'needs_agent', message, mechanical, judge,
 //     reference_screenshot, actual_screenshot, diff_screenshot, similarity_score }
 // with paths relative to `projectRoot` (similarity_score null when nothing was
-// compared, diff_screenshot null when no diff image was written). The verdict
+// compared, diff_screenshot null when no diff image was written), and
+// `adjustments`, what the assertion needed (#617), as `[{ kind, message }]`:
+// `screen_unsettled` when a comparison ran on a capture that never settled,
+// passed or failed; `baseline_recorded` when a reference was written. A
+// caller strips it from the record (it is not an assertion field). The verdict
 // is the one place the diff path travels (#458): `glight run` stores it as is,
 // `glight assert` prints it and hints it. Throws only on a device or file error
 // (and on a bad tolerance or mask, before the device is touched).
@@ -113,7 +117,7 @@ async function decideReferenceScreenshot({
   const unsettled = capture.stable ? '' : ` (the screen did not settle within ${timeoutMs}ms; the last of ${capture.frames} frames was used)`;
   const referenceRel = rel(paths.reference);
   const record = (status, message, {
-    mechanical = true, judge = { by: 'reference_screenshot' }, similarity = null, diff = null,
+    mechanical = true, judge = { by: 'reference_screenshot' }, similarity = null, diff = null, adjustments = [],
   } = {}) => ({
     status,
     message,
@@ -123,6 +127,7 @@ async function decideReferenceScreenshot({
     actual_screenshot: rel(paths.actual),
     diff_screenshot: diff,
     similarity_score: similarity,
+    adjustments,
   });
 
   if (updateReferences) {
@@ -136,7 +141,10 @@ async function decideReferenceScreenshot({
       );
     }
     writeReference(projectRoot, paths.actual, paths.reference);
-    return record('passed', `reference updated (--update-references): ${referenceRel}`, { similarity: 1 });
+    return record('passed', `reference updated (--update-references): ${referenceRel}`, {
+      similarity: 1,
+      adjustments: [{ kind: 'baseline_recorded', message: `a new baseline was recorded at ${referenceRel}` }],
+    });
   }
   if (!fs.existsSync(paths.reference)) {
     return record(
@@ -168,7 +176,13 @@ async function decideReferenceScreenshot({
     : `screenshot differs from reference ${referenceRel}: similarity ${fmt(r.similarity)} < tolerance ${fmt(tol)} ` +
       `(${r.diffPixels} of ${r.comparedPixels} pixels differ)` +
       `${diff ? `; diff image: ${diff}` : ''}${unsettled}`;
-  return record(r.pass ? 'passed' : 'failed', message, { similarity: r.similarity, diff });
+  // Only here was anything compared, so only here is an unsettled capture an
+  // adjustment (#617 decision 2).
+  const adjustments = capture.stable ? [] : [{
+    kind: 'screen_unsettled',
+    message: `the screen did not settle within ${timeoutMs}ms; the last of ${capture.frames} frames was compared`,
+  }];
+  return record(r.pass ? 'passed' : 'failed', message, { similarity: r.similarity, diff, adjustments });
 }
 
 module.exports = { decideReferenceScreenshot, toleranceOf, masksOf, parseMaskSpec };

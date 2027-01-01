@@ -43,3 +43,22 @@ describe('ResultStore redact', () => {
     expect(readFile(store)).toContain('hunter2');
   });
 });
+
+describe('ResultStore redact — adjustments (#617, S22)', () => {
+  test('addAdjustment is masked in progress and finalized, and a repeat of a masked entry is still one entry', () => {
+    const secrets = new Set(['hunter2']);
+    const { redactDeep } = makeRedactor(secrets);
+    const projectRoot = tmpRoot();
+    const store = new ResultStore({ runId: RUN_ID, scenarioId: 'login', projectRoot, redact: redactDeep });
+    store.addAdjustment({ step_id: 'tap', kind: 'first_of_many', message: 'target "hunter2" matched 2 elements; used the first' });
+    expect(readFile(store)).not.toContain('hunter2');
+    // The next process reads the masked entry back; the same entry again is not a second one.
+    const next = new ResultStore({ runId: RUN_ID, scenarioId: 'login', projectRoot, redact: redactDeep });
+    next.addAdjustment({ step_id: 'tap', kind: 'first_of_many', message: 'target "hunter2" matched 2 elements; used the first' });
+    next.addStep({ step_id: 'opt', status: 'skipped', error_message: 'no element matches "hunter2"' });
+    const result = next.finalize({});
+    expect(JSON.stringify(result)).not.toContain('hunter2');
+    expect(result.adjustments).toHaveLength(2);
+    expect(result.adjustments[0].message).toBe('target "***" matched 2 elements; used the first');
+  });
+});

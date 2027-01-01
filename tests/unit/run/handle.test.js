@@ -394,7 +394,7 @@ describe('result metadata (#389)', () => {
 
 describe('the frozen data shape (#282)', () => {
   const KEYS = [
-    'run_id', 'scenario_id', 'status', 'result_path', 'duration_seconds', 'steps', 'assertions',
+    'run_id', 'scenario_id', 'status', 'result_path', 'duration_seconds', 'steps', 'assertions', 'adjustments',
     'failed_step', 'failures', 'pending', 'junit_path', 'html_path', 'executor',
   ];
 
@@ -673,9 +673,9 @@ describe('the finalized result (#438)', () => {
     expect(Object.keys(r.envelope.data)).toEqual([...RUN_DATA_KEYS]);
   });
 
-  test('handleRun returns only the envelope, the exit kind and runOutcome', async () => {
+  test('handleRun returns only the envelope, the exit kind, runOutcome and the result\'s adjustments (#617, for --human)', async () => {
     const r = await handleRun(deps((args) => new ResultStore(args)), { ...prepared(failing), device: null });
-    expect(Object.keys(r).sort()).toEqual(['envelope', 'exitKind', 'runOutcome']);
+    expect(Object.keys(r).sort()).toEqual(['adjustments', 'envelope', 'exitKind', 'runOutcome']);
   });
 });
 
@@ -725,5 +725,48 @@ describe('the engine-timeout hint (#438)', () => {
       const r = await replayAndFinalize(deps((args) => new ResultStore(args)), { ...prepared(sc), device: null });
       expect(r.timeoutHint).toBeNull();
     }
+  });
+});
+
+// #617: what a run needed, in its data (counts), its hint (a passing run's)
+// and handed to --human (the entries).
+describe('adjustments (#617)', () => {
+  const { adjustmentsSentence } = require('../../../src/result/adjustment-kinds');
+  const tap = (id, target, extra = {}) => ({ id, action: 'tap', description: 'd', target, ...extra });
+  const retry = { retry_policy: { max_attempts: 3, backoff_ms: 0 } };
+  const withBridge = (elements) => ({ ...deps((args) => new ResultStore(args)), bridge: makeFakeBridge({ elements }) });
+
+  test('S17: a passing run with one retried and one first_of_many: counts, the hint sentence, the entries', async () => {
+    const sc = { ...scenario, steps: [tap('tap_home', 'Home', retry), tap('tap_add', 'Add')], assertions: [] };
+    const r = await replay(
+      withBridge([[el('Other')], [el('Home')], [el('Add'), el('Add')]]),
+      prepared(sc)
+    );
+    expect(r.exitKind).toBe('ok');
+    expect(r.envelope.data.adjustments).toEqual({
+      total: 2, retried: 1, failure_skipped: 0, first_of_many: 1, app_refocused: 0,
+      loading_unchecked: 0, screen_unsettled: 0, baseline_recorded: 0,
+    });
+    const file = resultFile();
+    expect(r.envelope.hint).toContain(adjustmentsSentence(file.adjustments));
+    expect(r.envelope.hint).toContain('2 adjustments were recorded (1 retried, 1 first_of_many)');
+    expect(r.adjustments).toEqual(file.adjustments);
+  });
+
+  test('S1: a clean passing run: all-zero counts and the hint it had before', async () => {
+    const r = await replay(deps((args) => new ResultStore(args)), prepared(scenario));
+    expect(r.envelope.data.adjustments.total).toBe(0);
+    expect(r.envelope.hint ?? null).toBeNull();
+    expect(r.adjustments).toEqual([]);
+  });
+
+  test('S14: a failed run keeps its retried entry and its counts, exit test_failed, and no adjustments hint', async () => {
+    const sc = { ...scenario, steps: [tap('tap_home', 'Home', retry), tap('tap_x', 'Nope')], assertions: [] };
+    const r = await replay(withBridge([[el('Other')], [el('Home')]]), prepared(sc));
+    expect(r.exitKind).toBe('test_failed');
+    expect(r.envelope.data.status).toBe('failed');
+    expect(r.envelope.data.adjustments).toMatchObject({ total: 1, retried: 1 });
+    expect(resultFile().adjustments.map((a) => a.kind)).toEqual(['retried']);
+    expect(r.envelope.hint).not.toContain('adjustment');
   });
 });

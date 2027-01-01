@@ -146,3 +146,54 @@ test.each([['unset', {}], ['empty', { APP_PASS: '' }]])('an %s variable fails th
   expect(signIn.error_message).toContain('"APP_PASS"');
   expect(r.envelope.data.failed_step).toBe('sign_in');
 });
+
+// #617 S22: an adjustment message glight run writes is masked like every
+// other output: a tap on `${env.USER_EMAIL}` matching 2 elements records a
+// first_of_many whose message names the target.
+test('S22: a first_of_many on a secret target: the secret is in no output, the masked form is', async () => {
+  const EMAIL = 'qa.user@example.test';
+  const file = path.join(root, 'email.json');
+  fs.writeFileSync(file, JSON.stringify({
+    $schema_version: '2.1', scenario_id: 'email_tap', name: 'n', description: 'd', platform: 'android',
+    app_package: 'com.example.app', metadata: { app_version: 'debug', environment: 'ci' },
+    steps: [step('tap_email', 'tap', { target: '${env.USER_EMAIL}' })],
+    assertions: [],
+  }));
+  const loaded = loadScenario(validators, file, { projectRoot: root });
+  const runId = 'run_20261213_120001';
+  const r = await replay(
+    {
+      bridge: makeFakeBridge({ elements: [[el(EMAIL), el(EMAIL)]] }),
+      env: { USER_EMAIL: EMAIL },
+      resultStoreFactory: (args) => new ResultStore(args),
+      memoryStoreFactory: (args) => new MemoryStore(args),
+      projectRoot: root,
+      finalizeRun,
+      clock: makeFakeClock(),
+    },
+    {
+      scenario: loaded.scenario, runId, file, sha256: loaded.sha256, deviceId: null,
+      junitPath: path.join(root, 'junit.xml'), htmlPath: path.join(root, 'report.html'),
+    }
+  );
+  expect(r.exitKind).toBe('ok');
+  const result = JSON.parse(read('.glight', 'results', `${runId}.json`));
+  expect(result.adjustments).toEqual([expect.objectContaining({
+    step_id: 'tap_email', kind: 'first_of_many', message: 'target "***" matched 2 elements; used the first',
+  })]);
+  const outputs = {
+    result: read('.glight', 'results', `${runId}.json`),
+    envelope: render(r.envelope),
+    hint: r.envelope.hint,
+    human: renderRunHuman(r.envelope, { adjustments: r.adjustments }),
+    junit: read('junit.xml'),
+    html: read('report.html'),
+  };
+  expect(outputs.hint).toContain('1 adjustment was recorded (1 first_of_many)');
+  for (const [name, text] of Object.entries(outputs)) {
+    expect([name, text.includes(EMAIL)]).toEqual([name, false]);
+  }
+  expect(outputs.human).toContain('first_of_many on step tap_email: target "***" matched 2 elements; used the first');
+  expect(outputs.junit).toContain('first_of_many on step tap_email: target "***" matched 2 elements; used the first');
+  expect(outputs.html).toContain('adjustment (first_of_many)</span>: target &quot;***&quot; matched 2 elements; used the first');
+});

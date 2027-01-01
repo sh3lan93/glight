@@ -27,6 +27,7 @@ const {
   substitute, setVariable, UndefinedVariableError, UndefinedEnvError,
 } = require('./variables');
 const { bindInputs, bindOutputs } = require('../scenario/inputs');
+const { stepAdjustments } = require('../result/adjustment-kinds');
 const { ownValue } = require('../util/own-key');
 
 const hasSubSteps = (step) => Array.isArray(step.sub_steps) && step.sub_steps.length > 0;
@@ -113,9 +114,15 @@ async function skipAll(steps, ctx, afterStep) {
 }
 
 // Write what a step noted on the way (each as a state_context observation)
-// and stamp the run trace: ok for everything but a failure.
-function settle(step, { outcome, notes }, ctx) {
+// and the adjustments its action made (#617, credited to glight), and stamp
+// the run trace: ok for everything but a failure. A sub-step never reaches
+// addStep, so for one (`derive`) its retried / failure_skipped are derived
+// here by the store's own rule (stepAdjustments); a top-level step's were
+// derived by addStep.
+function settle(step, { outcome, notes, adjustments = [], record }, ctx, { derive = false } = {}) {
   for (const message of notes) ctx.store.addObservation({ type: 'state_context', step_id: step.id, message });
+  for (const entry of adjustments) ctx.store.addAdjustment({ ...entry, step_id: step.id, assertion_id: null });
+  if (derive) for (const entry of stepAdjustments(record)) ctx.store.addAdjustment(entry);
   ctx.trace.step(outcome.kind !== 'failed');
 }
 
@@ -128,7 +135,7 @@ async function runChildren(steps, ctx, afterStep) {
   const entries = [];
   for (const child of steps) {
     const done = await runNode(child, handlerFor(child.action), ctx, afterStep);
-    settle(child, done, ctx);
+    settle(child, done, ctx, { derive: true });
     // A sub-step the engine timed out on left a screen nobody established, so
     // its assertions would only blame the app for it (#387).
     if (!isTimedOutOutcome(done.outcome)) await afterStep(child.id, ctx);
@@ -156,7 +163,7 @@ function stoppedMessage(parent, stopped) {
 // a trace stamp not listed here (outside its allowlist of top-level writes),
 // and when the runner's ctx carries a function that is neither listed here
 // nor a reviewed read.
-const HELD_STORE_WRITES = Object.freeze(['addAssertion', 'addObservation', 'captureVariable']);
+const HELD_STORE_WRITES = Object.freeze(['addAdjustment', 'addAssertion', 'addObservation', 'captureVariable']);
 const HELD_TRACE_WRITES = Object.freeze(['step']);
 const HELD_CTX_WRITES = Object.freeze(['recordFailure']);
 

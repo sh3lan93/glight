@@ -25,6 +25,7 @@ function makeRunCtx(bridge, extra = {}) {
     catalog,
     clock: makeFakeClock(),
     observe: () => {},
+    adjust: () => {},
     ...extra,
   };
   return { ...ctx, pollUntil: extra.pollUntil || makePollUntil(ctx.settings, ctx.clock) };

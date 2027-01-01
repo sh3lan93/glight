@@ -6,6 +6,7 @@
 // RUN_DATA_KEYS, in that order. A CI job parses it, so a key is never added,
 // dropped or renamed without a deliberate change here and in its test
 // (html_path, #437, was one: added right after junit_path).
+// (adjustments, #617, too: added right after assertions.)
 // `measurements` deliberately stays out: it lives in the result file.
 
 const path = require('path');
@@ -15,9 +16,10 @@ const { pendingAssertions } = require('../result/pending-hint');
 const { asArray } = require('../util/as-array');
 const { isPlainObject } = require('../util/is-plain-object');
 const { REPORTS } = require('../result/reports');
+const { adjustmentCounts } = require('../result/adjustment-kinds');
 
 const RUN_DATA_KEYS = Object.freeze([
-  'run_id', 'scenario_id', 'status', 'result_path', 'duration_seconds', 'steps', 'assertions',
+  'run_id', 'scenario_id', 'status', 'result_path', 'duration_seconds', 'steps', 'assertions', 'adjustments',
   'failed_step', 'failures', 'pending', 'junit_path', 'html_path', 'executor',
 ]);
 
@@ -91,6 +93,10 @@ function runData(result, facts) {
     duration_seconds: Number(result.duration_seconds) || 0,
     steps: stepCounts(asArray(result.steps_executed)),
     assertions: assertionCounts(asArray(result.assertion_results)),
+    // What the run needed to pass that the scenario did not say (#617): the
+    // count of every kind, zeros included; a result without the list (3.4)
+    // reads as none.
+    adjustments: adjustmentCounts(result.adjustments),
     failed_step: failedStep == null ? null : failedStep,
     failures: asArray(failures),
     // What an agent still has to judge; empty unless the run is incomplete

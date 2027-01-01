@@ -30,6 +30,7 @@ const NODES = {
   observation: { schema: (s) => s.properties.observations.items, entries: (r) => r.observations },
   crash: { schema: (s) => s.properties.crashes.items, entries: (r) => r.crashes },
   executor: { schema: (s) => s.properties.executor, entries: (r) => [r.executor] },
+  adjustment: { schema: (s) => s.properties.adjustments.items, entries: (r) => r.adjustments },
 };
 
 // Each renderer, as a function of one result to its output, and the fields
@@ -68,6 +69,9 @@ const RENDERERS = {
         scenario_sha256: 'provenance; scenario_path is rendered as the file attribute',
         subscenarios: 'provenance; scenario_path is rendered as the file attribute',
       },
+      adjustment: {
+        attempts: 'a retried entry\'s message already says the attempt it passed on, and the step\'s retry_count property counts them',
+      },
     },
   },
   html: {
@@ -89,6 +93,9 @@ const RENDERERS = {
       observation: {},
       crash: {},
       executor: {},
+      adjustment: {
+        attempts: 'a retried entry\'s message already says the attempt it passed on, and the step\'s retry count fact counts them',
+      },
     },
   },
 };

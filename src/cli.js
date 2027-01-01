@@ -22,9 +22,10 @@ const { fromCliFlags } = require('./assertion/fields');
 const { ResultStore, readFinalizedResult } = require('./result/store');
 const {
   OBSERVATION_TYPES, parseObservation, parseCapture, parseAssertionVerdict, parseSimilarityScore, RUN_STATUSES,
-  parseRunStatus, parseStepStatus,
+  parseRunStatus, parseStepStatus, parseAdjustment,
 } = require('./result/flags');
 const { finalizeAgainstScenario } = require('./result/finalize-against-scenario');
+const { acceptedKinds, uniqueAdjustments } = require('./result/adjustment-kinds');
 const { REPORT_FORMATS, reportFor } = require('./result/reports');
 const { atomicOutputWrite } = require('./util/atomic');
 const { MemoryStore } = require('./memory/store');
@@ -806,6 +807,22 @@ async function handleAssert(deps, type, flags = {}) {
 // Collect a repeatable flag's values into an array (commander's collector).
 const collect = (value, previous) => previous.concat([value]);
 
+// Parse every `--adjustment <kind>:<message>` of one `result <verb>` call
+// (#617), all or nothing, before the store is touched: `{ value: [...] }`, or
+// `{ failure }` with the parser's own message and hint (the kinds the verb
+// accepts, and where a refused kind comes from instead).
+function parseAdjustments(specs, verb, { assertionType } = {}) {
+  const value = [];
+  for (const spec of specs || []) {
+    const parsed = parseAdjustment(spec, verb, { assertionType });
+    if (parsed.error) {
+      return { failure: { envelope: fail('invalid_input', parsed.error, parsed.hint), exitKind: 'invalid_input' } };
+    }
+    value.push(parsed.value);
+  }
+  return { value };
+}
+
 function handleResultAddStep({ resultStoreFactory, projectRoot }, opts) {
   const { runId, scenarioId, stepId, status, attempts, screenshot, errorMessage } = opts;
   if (!runId || !stepId || !status) {
@@ -855,8 +872,13 @@ function handleResultAddStep({ resultStoreFactory, projectRoot }, opts) {
     captures.push(parsed.value);
   }
 
+  const given = parseAdjustments(opts.adjustment, 'add-step');
+  if (given.failure) return given.failure;
+
   const store = resultStoreFactory({ runId, scenarioId, projectRoot });
-  const step = store.addStep({
+  // recordStep also returns what the store derived from the record (retried,
+  // failure_skipped; the one rule glight run uses too, #617).
+  const { step, adjustments: derived } = store.recordStep({
     step_id: stepId,
     // The VALIDATED status: validated AND normalized at the boundary, so the
     // store only ever records schema values.
@@ -870,6 +892,12 @@ function handleResultAddStep({ resultStoreFactory, projectRoot }, opts) {
   // reflect that rather than silently lying about what actually landed.
   const recordedObservations = observations.map((obs) => store.addObservation(obs));
   for (const cap of captures) store.captureVariable(cap.name, cap.value);
+  // What only the agent saw (first_of_many), credited as the kinds table says.
+  // A repeated one is the same entry the store returned, echoed once.
+  const recordedAdjustments = uniqueAdjustments([
+    ...derived,
+    ...given.value.map((a) => store.addAdjustment({ step_id: stepId, assertion_id: null, ...a })),
+  ]);
 
   return {
     envelope: ok(
@@ -878,6 +906,9 @@ function handleResultAddStep({ resultStoreFactory, projectRoot }, opts) {
         step,
         observations: recordedObservations,
         captured_variables: Object.fromEntries(captures.map((c) => [c.name, c.value])),
+        // The adjustments this call recorded (#617), derived and given, as the
+        // store holds them.
+        adjustments: recordedAdjustments,
       },
       storeHint(store)
     ),
@@ -917,6 +948,10 @@ function handleResultAddAssertion({ resultStoreFactory, projectRoot }, opts) {
   if (similarity.error) {
     return { envelope: fail('invalid_input', similarity.error, null), exitKind: 'invalid_input' };
   }
+  // The screenshot kinds `glight assert screenshot_match` decided and put in
+  // its `Record it:` command (#617).
+  const given = parseAdjustments(opts.adjustment, 'add-assertion', { assertionType: type });
+  if (given.failure) return given.failure;
 
   const store = resultStoreFactory({ runId, scenarioId, projectRoot });
   const entry = store.addAssertion({
@@ -935,7 +970,11 @@ function handleResultAddAssertion({ resultStoreFactory, projectRoot }, opts) {
     diff_screenshot: opts.diffScreenshot,
     similarity_score: similarity.value,
   });
-  return { envelope: ok({ run_id: runId, assertion: entry }, storeHint(store)), exitKind: 'ok' };
+  // On the id the store assigned, so an entry is never left on a null
+  // assertion when --assertion-id was omitted.
+  const adjustments = uniqueAdjustments(given.value.map((a) =>
+    store.addAdjustment({ step_id: stepId, assertion_id: entry.assertion_id, ...a })));
+  return { envelope: ok({ run_id: runId, assertion: entry, adjustments }, storeHint(store)), exitKind: 'ok' };
 }
 
 // Record an observed app crash.
@@ -2747,14 +2786,15 @@ function buildProgram(deps = {}) {
       // Every envelope handleRun returns carries the run's frozen data, so
       // each one renders as the run summary under --human. A refusal above, a
       // connect or device-lookup failure or a thrown error take the generic
-      // render.
-      return withReplayDevice(opts, async (replayDeps, shared) => ({
-        ...(await handleRun(
+      // render. The summary lists the result's adjustments (#617), which the
+      // frozen data only counts.
+      return withReplayDevice(opts, async (replayDeps, shared) => {
+        const outcome = await handleRun(
           { ...replayDeps, trace: makeRunTrace({ projectRoot, runId: prepared.runId }) },
           { ...prepared, ...shared }
-        )),
-        renderHuman: renderRunHuman,
-      }));
+        );
+        return { ...outcome, renderHuman: (envelope) => renderRunHuman(envelope, { adjustments: outcome.adjustments }) };
+      });
     })));
 
   // `glight suite [path...]` (#438): several scenarios, one invocation, one
@@ -2913,6 +2953,12 @@ function buildProgram(deps = {}) {
       []
     )
     .option('--capture <name=value>', 'captured variable; repeatable', collect, [])
+    .option(
+      '--adjustment <kind:message>',
+      `what the step needed that the scenario did not say (${acceptedKinds('add-step').join(' | ')}); repeatable`,
+      collect,
+      []
+    )
     .action(withEnvelope(requireWorkspace((opts) => {
       const r = handleResultAddStep(
         { resultStoreFactory, projectRoot },
@@ -2926,6 +2972,7 @@ function buildProgram(deps = {}) {
           errorMessage: opts.errorMessage,
           observation: opts.observation,
           capture: opts.capture,
+          adjustment: opts.adjustment,
         }
       );
       emit(r, humanFlag());
@@ -2948,6 +2995,12 @@ function buildProgram(deps = {}) {
     .option('--actual-screenshot <path>', 'screenshot_match: the screenshot captured for it')
     .option('--diff-screenshot <path>', 'screenshot_match: the diff image the comparison wrote')
     .option('--similarity-score <n>', 'screenshot_match: the similarity measured (0..1)')
+    .option(
+      '--adjustment <kind:message>',
+      `screenshot_match: what glight assert decided the comparison needed (${acceptedKinds('add-assertion').join(' | ')}); repeatable`,
+      collect,
+      []
+    )
     .action(withEnvelope(requireWorkspace((opts) => {
       const r = handleResultAddAssertion(
         { resultStoreFactory, projectRoot },
@@ -2966,6 +3019,7 @@ function buildProgram(deps = {}) {
           actualScreenshot: opts.actualScreenshot,
           diffScreenshot: opts.diffScreenshot,
           similarityScore: opts.similarityScore,
+          adjustment: opts.adjustment,
         }
       );
       emit(r, humanFlag());

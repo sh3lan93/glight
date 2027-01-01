@@ -19,6 +19,8 @@ const { isTypedRefusal } = require('../output/typed-refusal');
 const { isTimeoutError } = require('../device/device-call');
 const { isFailingStep, isFailingAssertion } = require('../result/outcome');
 const { makeRedactor } = require('./secrets');
+const { adjustmentsSentence } = require('../result/adjustment-kinds');
+const { asArray } = require('../util/as-array');
 const configManager = require('../config/manager');
 
 // Write every report asked for, in REPORTS order (src/result/reports.js):
@@ -230,7 +232,12 @@ function exitKindOf(status, noVerdict) {
 // `data` names them.
 function runEnvelope({ result, data, exitKind, hints, timeoutHint }, { projectRoot }) {
   const runId = result.run_id;
-  if (exitKind === 'ok') return ok(data, hints.length ? hints.join(' ') : null);
+  if (exitKind === 'ok') {
+    // A passing run says what it needed (#617); the sentence is counts only,
+    // read from the finalized result, which the run's store already masked.
+    const all = [...hints, adjustmentsSentence(result.adjustments)].filter(Boolean);
+    return ok(data, all.length ? all.join(' ') : null);
+  }
   // The hint is the exact commands that complete the run, as finalize's is.
   if (exitKind === 'incomplete') return incompleteEnvelope(result, { hints, projectRoot, data });
   const saved = `See data.failures; the result is saved to ${data.result_path}.`;
@@ -253,15 +260,18 @@ function runEnvelope({ result, data, exitKind, hints, timeoutHint }, { projectRo
 //
 // The replay (replayAndFinalize), then the reports (--junit, --html, under
 // each report's `option` in `input`), written once the run is finalized: a
-// write that fails overrides the outcome. Then the envelope.
+// write that fails overrides the outcome. Then the envelope. `adjustments`
+// is the finalized result's list (#617), masked like the file, for --human's
+// one line per entry: the frozen data carries only their counts.
 async function handleRun(deps, input) {
   const { projectRoot, writeFile = atomicOutputWrite } = deps;
   const outcome = await replayAndFinalize(deps, input);
   const { result, data, exitKind, hints } = outcome;
+  const adjustments = asArray(result.adjustments);
   const reports = writeRunReports({ projectRoot, writeFile, result, data, hints }, input);
-  if (reports.failure) return { ...reports.failure, runOutcome: true };
+  if (reports.failure) return { ...reports.failure, runOutcome: true, adjustments };
   const envelope = runEnvelope({ ...outcome, data: withReportPaths(data, reports.paths) }, { projectRoot });
-  return { envelope, exitKind, runOutcome: true };
+  return { envelope, exitKind, runOutcome: true, adjustments };
 }
 
-module.exports = { handleRun, replayAndFinalize, writeReports, reportWriteFailure };
+module.exports = { handleRun, replayAndFinalize, runEnvelope, writeReports, reportWriteFailure };

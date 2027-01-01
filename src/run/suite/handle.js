@@ -30,6 +30,7 @@ const { nextFreeRunId } = require('../run-id');
 const { NO_TRACE } = require('../trace');
 const { replayAndFinalize, writeReports, reportWriteFailure } = require('../handle');
 const { NOT_RUN, suiteData, suiteExitKind, totalsSentence } = require('./summary');
+const { adjustmentCounts } = require('../../result/adjustment-kinds');
 
 const roundMs = (seconds) => Math.round(seconds * 1000) / 1000;
 
@@ -61,7 +62,7 @@ async function handleSuite(deps, input) {
   for (const { scenario, file, sha256 } of selected) {
     const entry = { scenario_id: scenario.scenario_id, file: path.relative(projectRoot, file) };
     if (stopped) {
-      scenarios.push({ ...entry, run_id: null, status: NOT_RUN, result_path: null, error_kind: null });
+      scenarios.push({ ...entry, run_id: null, status: NOT_RUN, result_path: null, error_kind: null, adjustments: null });
       continue;
     }
     const runId = nextFreeRunId(now(), isTaken);
@@ -74,6 +75,8 @@ async function handleSuite(deps, input) {
     scenarios.push({
       ...entry, run_id: data.run_id, status: data.status, result_path: data.result_path,
       error_kind: exitKind === 'ok' ? null : exitKind,
+      // What the run needed (#617): its result's total, as `glight run` counts it.
+      adjustments: adjustmentCounts(result.adjustments).total,
     });
     duration += Number(data.duration_seconds) || 0;
     // The hints about the run as a whole (#438), each once; a run with no

@@ -102,8 +102,14 @@ async function runAssertion(assertion, ctx) {
     body = { expected: expectedOf(resolved), status: 'failed', message: `assertion errored: ${err.message}` };
   }
 
-  const record = { step_id: assertion.after_step, assertion_id: assertion.id, type: assertion.type, ...body };
+  // What the assertion needed (#617) is not an assertion field: it is
+  // recorded beside the verdict, on the assertion's step and id.
+  const { adjustments = [], ...verdict } = body;
+  const record = { step_id: assertion.after_step, assertion_id: assertion.id, type: assertion.type, ...verdict };
   store.addAssertion(record);
+  for (const { kind, message } of adjustments) {
+    store.addAdjustment({ step_id: record.step_id, assertion_id: record.assertion_id, kind, message });
+  }
   if (record.status === 'failed') ctx.recordFailure(`assertion ${assertion.id} (${assertion.type}): ${record.message}`, error);
   return record.status === 'passed';
 }

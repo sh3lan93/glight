@@ -586,3 +586,173 @@ describe('runScenario', () => {
 
 // executor: describe('makeRunId') — the id format now lives in src/run/run-id.js
 // and is covered by tests/unit/run/run-id.test.js.
+
+// #617: what a passing run needed, recorded in the result's `adjustments`.
+describe('adjustments (#617)', () => {
+  const tapStep = (id, target, extra = {}) => ({ id, action: 'tap', description: 'd', target, ...extra });
+  const kinds = (r) => r.finalized.adjustments.map((a) => [a.step_id, a.kind]);
+  const retry = (n) => ({ retry_policy: { max_attempts: n, backoff_ms: 0 } });
+
+  test('S1: a clean run writes adjustments: [] and passes', async () => {
+    const r = await exec(scenario([tapStep('tap_home', 'Home')]), makeFakeBridge({ elements: [[el('Home')]] }));
+    expect(r.finalized.status).toBe('passed');
+    expect(r.finalized.adjustments).toEqual([]);
+  });
+
+  test('S2: a step that passes on attempt 2 records one retried, beside the flakiness observation', async () => {
+    const b = makeFakeBridge({ elements: [[el('Other')], [el('Home')]] });
+    const r = await exec(scenario([tapStep('tap_home', 'Home', retry(3))]), b);
+    expect(r.finalized.status).toBe('passed');
+    expect(r.finalized.adjustments).toEqual([
+      { step_id: 'tap_home', assertion_id: null, kind: 'retried', message: 'passed on attempt 2', by: 'glight', attempts: 2 },
+    ]);
+    expect(r.finalized.steps_executed[0]).toMatchObject({ status: 'passed', retry_count: 1 });
+    expect(r.finalized.observations.map((o) => o.type)).toEqual(['flakiness']);
+  });
+
+  test.each([
+    ['passes on attempt 1', [[el('Home')]], { ...retry(3) }, 'passed'],
+    ['fails every attempt', [[el('Other')]], { on_failure: 'retry', ...retry(2) }, 'failed'],
+    ['fails fatally (not retried)', [[el('Home')]], { target_pattern: '(', target: undefined, ...retry(3) }, 'failed'],
+  ])('S3: a step that %s records no retried', async (_name, elements, extra, status) => {
+    const r = await exec(scenario([tapStep('tap_home', 'Home', extra)]), makeFakeBridge({ elements }));
+    expect(r.finalized.status).toBe(status);
+    expect(r.finalized.adjustments).toEqual([]);
+  });
+
+  test('S4: an optional and an on_failure: skip step that fail each record one failure_skipped; observations unchanged', async () => {
+    const b = makeFakeBridge({ elements: [[el('Other')]] });
+    const r = await exec(scenario([
+      tapStep('promo', 'Promo', { optional: true }),
+      tapStep('banner', 'Banner', { on_failure: 'skip' }),
+    ]), b);
+    expect(r.finalized.status).toBe('passed');
+    expect(r.finalized.adjustments).toEqual([
+      { step_id: 'promo', assertion_id: null, kind: 'failure_skipped', message: `failed and was skipped: ${r.finalized.steps_executed[0].error_message}`, by: 'glight' },
+      { step_id: 'banner', assertion_id: null, kind: 'failure_skipped', message: `failed and was skipped: ${r.finalized.steps_executed[1].error_message}`, by: 'glight' },
+    ]);
+    expect(r.finalized.observations.map((o) => o.message)).toEqual([
+      `optional step failed and was skipped: ${r.finalized.steps_executed[0].error_message}`,
+      `step (on_failure: skip) failed and was skipped: ${r.finalized.steps_executed[1].error_message}`,
+    ]);
+  });
+
+  test('S5: a condition skip and a fatal optional failure record no failure_skipped', async () => {
+    const b = makeFakeBridge({ elements: [[el('Home')]] });
+    const r = await exec(scenario([
+      tapStep('close_promo', 'Promo', { condition: { type: 'element_visible', element_description: 'Promo' } }),
+      { id: 'typed', action: 'type', description: 'd', value: '${nope}', optional: true },
+    ]), b);
+    expect(r.finalized.steps_executed.map((s) => s.status)).toEqual(['skipped', 'failed']);
+    expect(r.finalized.adjustments).toEqual([]);
+  });
+
+  test.each([
+    ['tap', {}],
+    ['long_press', {}],
+    ['double_tap', {}],
+    ['capture_value', { capture_to: 'v' }],
+  ])('S6: a %s whose target matches 3 on-screen elements records one first_of_many', async (action, extra) => {
+    const b = makeFakeBridge({ elements: [[el('Add'), el('Add'), el('Add')]] });
+    const sc = { ...scenario([{ id: 'a', action, description: 'd', target: 'Add', ...extra }]), variables: { v: { type: 'string' } } };
+    const r = await exec(sc, b, { declaredVariables: { v: 'string' } });
+    expect(r.finalized.status).toBe('passed');
+    expect(r.finalized.adjustments).toEqual([
+      { step_id: 'a', assertion_id: null, kind: 'first_of_many', message: 'target "Add" matched 3 elements; used the first', by: 'glight' },
+    ]);
+    expect(r.finalized.observations.map((o) => o.message)).toEqual(['target "Add" matched 3 elements; used the first']);
+  });
+
+  test('S7: one on-screen match and two off-screen ones is no first_of_many', async () => {
+    const off = (x) => el('Notes', { bounds: [1328 + x, 561, 2513, 621], center: [1920, 591] });
+    const b = makeFakeBridge({ elements: [[off(0), el('Notes', { bounds: [40, 561, 1240, 621], center: [640, 591] }), off(1)]] });
+    const r = await exec(scenario([tapStep('t', 'Notes')]), b);
+    expect(r.finalized.status).toBe('passed');
+    expect(r.finalized.adjustments).toEqual([]);
+  });
+
+  test('S8: another app in front after launch records app_refocused, and no new observation', async () => {
+    const b = makeFakeBridge({ elements: [[el('Home')]], methods: { getForegroundApp: () => 'com.apple.springboard' } });
+    const r = await exec(scenario([{ id: 'launch', action: 'launch_app', description: 'd' }]), b);
+    expect(r.finalized.status).toBe('passed');
+    expect(r.finalized.adjustments).toEqual([{
+      step_id: 'launch', assertion_id: null, kind: 'app_refocused',
+      message: '"com.apple.springboard" was in front after the launch; "com.example.app" was launched again to bring it back',
+      by: 'glight',
+    }]);
+    expect(r.finalized.observations).toEqual([]);
+  });
+
+  test.each([
+    ['unset', null],
+    ['blank', { run: { loading_indicator_labels: ['  '] } }],
+  ])('S10: a loading wait with labels %s records loading_unchecked', async (_name, config) => {
+    const b = makeFakeBridge({ elements: [[el('Ready')]] });
+    const r = await exec(
+      scenario([{ id: 'w', action: 'wait_for_loading_complete', description: 'd', wait_config: { type: 'loading_complete', timeout_ms: 5000 } }]),
+      b, { settings: runSettings(config) }
+    );
+    expect(r.finalized.status).toBe('passed');
+    expect(kinds(r)).toEqual([['w', 'loading_unchecked']]);
+    expect(r.finalized.observations).toHaveLength(1);
+  });
+
+  test('S11: configured labels record no loading_unchecked', async () => {
+    const b = makeFakeBridge({ elements: [[el('Ready')]] });
+    const r = await exec(
+      scenario([{ id: 'w', action: 'wait_for_loading_complete', description: 'd', wait_config: { type: 'loading_complete', timeout_ms: 5000 } }]),
+      b, { settings: runSettings({ run: { loading_indicator_labels: ['Loading'] } }) }
+    );
+    expect(r.finalized.adjustments).toEqual([]);
+  });
+
+  test('S14: a failed run keeps the retried of the step before', async () => {
+    const b = makeFakeBridge({ elements: [[el('Other')], [el('Home')]] });
+    const r = await exec(scenario([tapStep('tap_home', 'Home', retry(2)), tapStep('tap_gone', 'Gone')]), b);
+    expect(r.finalized.status).toBe('failed');
+    expect(kinds(r)).toEqual([['tap_home', 'retried']]);
+  });
+
+  test('S16a: a step matching the same 2 elements on both attempts has one first_of_many and one retried', async () => {
+    const tapFails = { tap: (_args, n) => { if (n === 1) throw new Error('flaky tap'); } };
+    const b = makeFakeBridge({ elements: [[el('Add'), el('Add')]], methods: tapFails });
+    const r = await exec(scenario([tapStep('t', 'Add', retry(2))]), b);
+    expect(r.finalized.status).toBe('passed');
+    expect(kinds(r).sort()).toEqual([['t', 'first_of_many'], ['t', 'retried']]);
+  });
+
+  test('decision 3: inline sub-steps record their own retried and failure_skipped, once', async () => {
+    const tapFails = { tap: (_args, n) => { if (n === 1) throw new Error('flaky tap'); } };
+    const b = makeFakeBridge({ elements: [[el('Home')]], methods: tapFails });
+    const r = await exec(scenario([{
+      id: 'parent', action: 'press_back', description: 'd',
+      sub_steps: [tapStep('child_retry', 'Home', retry(2)), tapStep('child_opt', 'Promo', { optional: true })],
+    }]), b);
+    expect(r.finalized.status).toBe('passed');
+    expect(kinds(r)).toEqual([['child_retry', 'retried'], ['child_opt', 'failure_skipped']]);
+  });
+
+  test('S23: the observations are the ones written before #617', async () => {
+    const b = makeFakeBridge({
+      elements: [[el('Add'), el('Add')]],
+      methods: { getForegroundApp: () => 'com.apple.springboard', tap: (_args, n) => { if (n === 1) throw new Error('flaky tap'); } },
+    });
+    const r = await exec(scenario([
+      { id: 'launch', action: 'launch_app', description: 'd' },
+      tapStep('t', 'Add', retry(2)),
+      tapStep('promo', 'Promo', { optional: true }),
+      { id: 'w', action: 'wait_for_loading_complete', description: 'd', wait_config: { type: 'loading_complete', timeout_ms: 5000 } },
+    ]), b);
+    expect(r.finalized.status).toBe('passed');
+    expect(r.finalized.adjustments.map((a) => a.kind)).toEqual([
+      'app_refocused', 'retried', 'first_of_many', 'failure_skipped', 'loading_unchecked',
+    ]);
+    // Captured from the 3.4 build for the same run.
+    expect(r.finalized.observations).toEqual([
+      { type: 'flakiness', step_id: 't', message: "Step 't' passed only after 2 attempts; possible flakiness." },
+      { type: 'state_context', step_id: 't', message: 'target "Add" matched 2 elements; used the first' },
+      { type: 'state_context', step_id: 'promo', message: 'optional step failed and was skipped: no element matches target "Promo"; on screen: "Add"' },
+      { type: 'state_context', step_id: 'w', message: 'no loading_indicator_labels configured (run.loading_indicator_labels): passed after two stable looks without checking for an indicator' },
+    ]);
+  });
+});

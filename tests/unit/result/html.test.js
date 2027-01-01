@@ -368,6 +368,75 @@ describe('toHtml — escaping (hostile-strings fixture)', () => {
   });
 });
 
+// #617 S19, S36: a badge beside the run's status, the run's list of every
+// entry under its name (above the run facts), and a note last in each step or
+// assertion an entry is on. An entry the agent recorded carries an `agent`
+// tag. A run with none has no badge, no list and no note (S1).
+describe('toHtml — adjustments (#617)', () => {
+  const ENTRIES = [
+    { step_id: 'tap_login', assertion_id: null, kind: 'retried', message: 'passed on attempt 2', by: 'glight', attempts: 2 },
+    { step_id: 'launch', assertion_id: null, kind: 'first_of_many', message: 'target "Card" matched 3 elements; used the first', by: 'agent' },
+    { step_id: 'tap_login', assertion_id: 'assert_greeting', kind: 'baseline_recorded', message: 'a new baseline was recorded', by: 'glight' },
+  ];
+  const adjusted = (entries = ENTRIES) => ({ ...clone(PASSED), adjustments: entries });
+  const AGENT_TAG = '<span class="badge agent">agent</span>';
+
+  test('a badge beside the status: "3 adjustments", singular for one, none for none', () => {
+    const [run] = runsOf(toHtml([adjusted()]).html);
+    expect(badgeOf(run)).toEqual(['st-passed', 'passed']);
+    expect(run).toContain('<h2><span class="badge st-passed">passed</span> <span class="badge adjusted">3 adjustments</span> login_flow</h2>');
+    expect(runsOf(toHtml([adjusted([ENTRIES[0]])]).html)[0]).toContain('<span class="badge adjusted">1 adjustment</span>');
+    for (const r of [PASSED, adjusted([])]) expect(toHtml([r]).html).not.toContain('adjustment');
+  });
+
+  test('the run list: "Adjustments (3)" under the name, above the run facts, one line each', () => {
+    const [run] = runsOf(toHtml([adjusted()]).html);
+    const list = '<h3>Adjustments (3)</h3><ul class="adjustments">' +
+      '<li><strong>retried</strong> on step tap_login: passed on attempt 2</li>' +
+      `<li><strong>first_of_many</strong> on step launch: target &quot;Card&quot; matched 3 elements; used the first ${AGENT_TAG}</li>` +
+      '<li><strong>baseline_recorded</strong> on assertion assert_greeting (step tap_login): a new baseline was recorded</li>' +
+      '</ul>';
+    expect(run).toContain(list);
+    expect(run.indexOf('</h2>')).toBeLessThan(run.indexOf(list));
+    expect(run.indexOf(list)).toBeLessThan(run.indexOf('<dl class="facts">'));
+  });
+
+  test('a note placed last in each step and assertion an entry is on', () => {
+    const [run] = runsOf(toHtml([adjusted()]).html);
+    expect(caseNamed(run, 'tap_login').body.endsWith('<p class="note"><span class="note-label">adjustment (retried)</span>: passed on attempt 2</p>')).toBe(true);
+    expect(caseNamed(run, 'launch').body.endsWith(
+      `<p class="note"><span class="note-label">adjustment (first_of_many)</span>: target &quot;Card&quot; matched 3 elements; used the first ${AGENT_TAG}</p>`
+    )).toBe(true);
+    expect(caseNamed(run, 'assert_greeting').body.endsWith(
+      '<p class="note"><span class="note-label">adjustment (baseline_recorded)</span>: a new baseline was recorded</p>'
+    )).toBe(true);
+    expect(caseNamed(run, 'assert_home_visible').body).not.toContain('adjustment');
+  });
+
+  test('an entry on a step or assertion not rendered is still in the run list', () => {
+    const inner = { step_id: 'login.type_password', assertion_id: null, kind: 'retried', message: 'passed on attempt 3', by: 'glight' };
+    const [run] = runsOf(toHtml([adjusted([inner])]).html);
+    expect(run).toContain('<li><strong>retried</strong> on step login.type_password: passed on attempt 3</li>');
+    expect(run).not.toContain('note-label">adjustment');
+  });
+
+  test('the run stays passed: no case changes colour and the counts are the same', () => {
+    const before = toHtml([PASSED]);
+    const after = toHtml([adjusted()]);
+    expect(casesOf(runsOf(after.html)[0]).map((c) => c.cls)).toEqual(casesOf(runsOf(before.html)[0]).map((c) => c.cls));
+    expect({ ...after, html: null }).toEqual({ ...before, html: null });
+  });
+
+  test('messages, kinds and ids are escaped like every other text', () => {
+    const evil = { step_id: '<b>s</b>', assertion_id: null, kind: '<i>k</i>', message: '<script>x</script>"\'&', by: 'agent' };
+    const { html } = toHtml([adjusted([evil])]);
+    expect(html).not.toContain('<script>');
+    expect(html).not.toContain('<b>s</b>');
+    expect(html).not.toContain('<i>k</i>');
+    expect(html).toContain('&lt;script&gt;x&lt;/script&gt;&quot;&#39;&amp;');
+  });
+});
+
 // A subscenario call (#454): its step row holds the call's inner steps as a
 // <details> group, open when the call failed or is pending.
 describe('toHtml — subscenario calls (#454)', () => {

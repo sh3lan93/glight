@@ -181,3 +181,55 @@ describe('finalize --scenario decides the status under the lock (#335)', () => {
     expect(JSON.parse(fs.readFileSync(file, 'utf8')).status).toBe('failed');
   });
 });
+
+// #617 S30: the handover keeps what `glight run` recorded and adds what the
+// agent's steps needed, each once, read back across separate verb calls.
+describe('the handover keeps the run\'s adjustments and adds the agent\'s (#617)', () => {
+  const HANDOVER = {
+    ...SCENARIO,
+    scenario_id: 'handover',
+    steps: [
+      { id: 'open', action: 'tap', description: 'Open the list', target: 'List' },
+      { id: 'pick', action: 'tap', description: 'Pick one', target: 'Item' },
+      { id: 'buy', action: 'tap', description: 'Tap buy', target: 'Buy' },
+    ],
+    assertions: [],
+  };
+
+  test('first_of_many from the runner on step 1, retried from the agent on step 3: two entries, nothing twice', () => {
+    const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'glight-handover-'));
+    const scenarioPath = path.join(projectRoot, 'handover.json');
+    fs.writeFileSync(scenarioPath, JSON.stringify(HANDOVER, null, 2));
+    const sha = crypto.createHash('sha256').update(fs.readFileSync(scenarioPath)).digest('hex');
+    const runId = 'run_20270101_130000';
+
+    // What `glight run` leaves: step 1 passed on the first of two matches,
+    // step 2 passed, step 3 left to the agent; finalized incomplete.
+    const runner = new ResultStore({ runId, scenarioId: 'handover', projectRoot });
+    runner.addStep({ step_id: 'open', status: 'passed' });
+    runner.addAdjustment({
+      step_id: 'open', kind: 'first_of_many', message: 'target "List" matched 2 elements; used the first', by: 'glight',
+    });
+    runner.addStep({ step_id: 'pick', status: 'passed' });
+    runner.addStep({ step_id: 'buy', status: 'skipped', needs_agent: true, error_message: 'tap it by hand' });
+    expect(runner.finalize({
+      executor: { kind: 'runner', mauto_version: '0.0.1', engine: 'mobilecli', platform: 'android', device_id: 'emu',
+        scenario_path: 'handover.json', scenario_sha256: sha },
+    }).status).toBe('incomplete');
+
+    // The agent, in separate verb calls (each builds its own store).
+    const deps = { resultStoreFactory: (o) => new ResultStore(o), projectRoot, validators: createValidators() };
+    const step = invoke(() => handleResultAddStep(deps, { runId, stepId: 'buy', status: 'pass', attempts: '2' }));
+    expect(step.envelope.data.adjustments.map((e) => e.kind)).toEqual(['retried']);
+    const f = invoke(() => handleResultFinalize(deps, { runId, scenario: scenarioPath }));
+    expect(f.exitKind).toBe('ok');
+    expect(f.envelope.data.status).toBe('passed');
+
+    const saved = JSON.parse(fs.readFileSync(path.join(projectRoot, '.glight', 'results', `${runId}.json`), 'utf8'));
+    expect(saved.adjustments).toEqual([
+      { step_id: 'open', assertion_id: null, kind: 'first_of_many', message: 'target "List" matched 2 elements; used the first', by: 'glight' },
+      { step_id: 'buy', assertion_id: null, kind: 'retried', message: 'passed on attempt 2', by: 'glight', attempts: 2 },
+    ]);
+    expect(f.envelope.hint).toContain('2 adjustments were recorded (1 retried, 1 first_of_many)');
+  });
+});

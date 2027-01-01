@@ -276,6 +276,53 @@ describe('handleResultExport --format html (#437)', () => {
   });
 });
 
+// #617 S19, S20, S36: a result an agent wrote through the store (a retried
+// step the store derived, a first_of_many only the agent saw) exports with
+// its adjustments in both formats, the agent's marked, and stays passed.
+describe('handleResultExport — adjustments (#617)', () => {
+  const runId = 'run_20270101_093000';
+  function agentRun() {
+    const { ResultStore } = require('../../../src/result/store');
+    const root = tmpRoot();
+    const store = new ResultStore({ runId, scenarioId: 'login_flow', projectRoot: root });
+    store.addStep({ step_id: 'tap_login', status: 'pass', attempts: 2 });
+    store.addStep({ step_id: 'open_item', status: 'pass' });
+    store.addAdjustment({
+      step_id: 'open_item', assertion_id: null, kind: 'first_of_many',
+      message: 'target "Product <card>" matched 3 elements; used the first', by: 'agent',
+    });
+    store.finalize({ executor: { kind: 'agent', mauto_version: '0.0.0', scenario_path: null, scenario_sha256: null } });
+    return root;
+  }
+
+  test('junit: the count property, a line on each step, no failure or skipped', () => {
+    const r = exportWith(agentRun(), { runIds: [runId], format: 'junit' });
+    expect(r.envelope.data).toMatchObject({ tests: 2, failures: 0, skipped: 0 });
+    const [suite] = findAll(parseXml(r.envelope.data.xml), 'testsuite');
+    expect(findAll(suite.children[0], 'property').find((p) => p.attrs.name === 'glight.adjustments').attrs.value).toBe('2');
+    const cases = Object.fromEntries(suite.children.filter((c) => c.name === 'testcase').map((c) => [c.attrs.name, c]));
+    const out = (name) => cases[name].children.find((c) => c.name === 'system-out').text;
+    expect(out('step: tap_login').split('\n').at(-1)).toBe('retried on step tap_login: passed on attempt 2');
+    expect(out('step: open_item')).toBe(
+      'first_of_many on step open_item: target "Product <card>" matched 3 elements; used the first (recorded by the agent)'
+    );
+    for (const c of Object.values(cases)) expect(c.children.map((x) => x.name)).not.toEqual(expect.arrayContaining(['failure']));
+    for (const c of Object.values(cases)) expect(c.children.map((x) => x.name)).not.toEqual(expect.arrayContaining(['skipped']));
+  });
+
+  test('html: the badge, the list and the notes, the agent entry tagged, its message escaped', () => {
+    const { html } = exportWith(agentRun(), { runIds: [runId], format: 'html' }).envelope.data;
+    expect(html).toContain('<span class="badge adjusted">2 adjustments</span>');
+    expect(html).toContain('<h3>Adjustments (2)</h3>');
+    expect(html).toContain('<p class="note"><span class="note-label">adjustment (retried)</span>: passed on attempt 2</p>');
+    expect(html).toContain(
+      '<span class="note-label">adjustment (first_of_many)</span>: target &quot;Product &lt;card&gt;&quot; matched 3 elements; ' +
+      'used the first <span class="badge agent">agent</span></p>'
+    );
+    expect(html).not.toContain('<card>');
+  });
+});
+
 describe('`result export` registration', () => {
   const exportCmd = buildProgram()
     .commands.find((c) => c.name() === 'result')
