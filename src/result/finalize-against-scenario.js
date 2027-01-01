@@ -122,4 +122,4 @@ function finalizeAgainstScenario(
   return { envelope: ok(result, all.length ? all.join(' ') : null), exitKind: 'ok' };
 }
 
-module.exports = { finalizeAgainstScenario };
+module.exports = { finalizeAgainstScenario, loadScenarioContext };

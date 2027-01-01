@@ -207,6 +207,12 @@ async function isAppReport(report, { appId, platform, readText } = {}) {
 // read in list order and reading stops at the first that names the app, or
 // at the first timeout. `matched` holds every report counted as the app's,
 // id-less ones included: the caller adds only those with an id to `crashes`.
+//
+// `platform` is the device's platform, or a function that reads it in
+// boundedRead's shape (the agent's path, which has not looked the device up):
+// it is called at most once, and only when a new report with an id the
+// engine may be given is not the app's by its process, the one case whose
+// answer depends on the platform.
 async function crashVerdict({ start, end, appId, platform, readText } = {}) {
   const unknown = (timedOut = false) => ({ crash: 'unknown', matched: [], timedOut });
   if (!Array.isArray(start) || !Array.isArray(end)) return unknown();
@@ -217,8 +223,19 @@ async function crashVerdict({ start, end, appId, platform, readText } = {}) {
   const matched = [];
   let reading = true;
   let timedOut = false;
+  let readPlatform = typeof platform === 'function' ? platform : null;
+  let known = readPlatform ? null : platform;
   for (const r of fresh) {
-    const verdict = await isAppReport(r, { appId, platform, readText: reading ? readText : null });
+    if (readPlatform && reading && r.process !== appId && crashIdRefusal(r.id) === null) {
+      const got = await readPlatform();
+      readPlatform = null;
+      if (got && got.timedOut) {
+        timedOut = true;
+        break;
+      }
+      known = got && typeof got.value === 'string' ? got.value : null;
+    }
+    const verdict = await isAppReport(r, { appId, platform: known, readText: reading ? readText : null });
     if (verdict.timedOut) {
       timedOut = true;
       break;
@@ -246,7 +263,13 @@ function screenOf(value) {
 // comparison needs. A missing method is an unread fact. Nothing is read after
 // the first timeout, and the end crash list is not read at all when the start
 // one was not (the verdict would be `unknown` either way). Never throws.
-async function readAfterStop({ bridge, platform, appId, start = null, needElements = false, limitMs = evidenceLimitMs() } = {}) {
+//
+// With `readPlatform` (the agent's path), a platform that is not given is read
+// through the bridge, bounded, and only when the crash comparison needs it
+// (crashVerdict).
+async function readAfterStop({
+  bridge, platform, appId, start = null, needElements = false, limitMs = evidenceLimitMs(), readPlatform = false,
+} = {}) {
   const out = { screen: null, app_in_front: null, elements: null, crash: 'unknown', matched: [], timedOut: false };
   const read = async (method, ...args) => {
     if (out.timedOut) return { unread: true };
@@ -275,7 +298,7 @@ async function readAfterStop({ bridge, platform, appId, start = null, needElemen
           start,
           end,
           appId,
-          platform,
+          platform: readPlatform && platform == null ? () => read('getPlatform') : platform,
           readText: (id) => read('getCrash', id),
         });
         out.crash = verdict.crash;
@@ -287,6 +310,36 @@ async function readAfterStop({ bridge, platform, appId, start = null, needElemen
     // Total by construction: evidence must never turn a failure into another.
   }
   return out;
+}
+
+// --- Storing the facts --------------------------------------------------------
+
+// The root facts of a failure: what readAfterStop read, or nothing read
+// (`read` null: no read was made, after an engine timeout), with the app the
+// scenario expects.
+function rootFacts(read, appExpected) {
+  return {
+    screen: read ? read.screen : null,
+    app_in_front: read ? read.app_in_front : null,
+    app_expected: appExpected ?? null,
+    crash: read ? read.crash : 'unknown',
+  };
+}
+
+// Store the facts of a failure: one recordFailureEvidence per entry, each with
+// the same root facts, then each matched crash report that has an id added to
+// `crashes` (an id-less one made `crash` read `found` but has nothing to name
+// it by). The one write sequence of both paths. Returns the evidence as the
+// store holds it after the last entry, or null when there was no entry.
+function storeEvidence({ store, root, entries, matched = [] }) {
+  let held = null;
+  for (const entry of entries) held = store.recordFailureEvidence({ root, entry });
+  for (const r of matched) {
+    if (typeof r.id === 'string' && r.id !== '') {
+      store.addCrash({ crash_id: r.id, process: r.process, timestamp: r.timestamp, step_id: null });
+    }
+  }
+  return held;
 }
 
 // The crash list at the start of a run, or null when it could not be read.
@@ -310,4 +363,6 @@ module.exports = {
   crashVerdict,
   readAfterStop,
   readCrashBaseline,
+  rootFacts,
+  storeEvidence,
 };

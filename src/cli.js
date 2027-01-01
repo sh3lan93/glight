@@ -25,6 +25,7 @@ const {
   parseRunStatus, parseStepStatus, parseAdjustment,
 } = require('./result/flags');
 const { finalizeAgainstScenario } = require('./result/finalize-against-scenario');
+const { prepareAgentEvidence, collectAgentEvidence, factOptionSentence, EVIDENCE_VERBS } = require('./result/agent-evidence');
 const { acceptedKinds, uniqueAdjustments } = require('./result/adjustment-kinds');
 const { REPORT_FORMATS, reportFor } = require('./result/reports');
 const { atomicOutputWrite } = require('./util/atomic');
@@ -217,6 +218,19 @@ function removedOptionHint(cmd) {
   if (!removed) return null;
   for (const token of flagLeftovers(cmd)) {
     const sentence = ownValue(removed, token.split(/[=\s]/)[0]);
+    if (sentence) return sentence;
+  }
+  return null;
+}
+
+// The sentence for the first leftover of `result add-step` or `result
+// add-assertion` that would name a fact of a failure, or give `--evidence` a
+// value in one token (`--evidence=crash:none`), or null (#618, S37). Commander
+// reports such a flag as unknown; this says that glight reads the facts.
+function factOptionHint(cmd) {
+  if (!EVIDENCE_VERBS.includes(commandPath(cmd).slice(1).join(' '))) return null;
+  for (const token of flagLeftovers(cmd)) {
+    const sentence = factOptionSentence(token.split(/[=\s]/)[0]);
     if (sentence) return sentence;
   }
   return null;
@@ -823,7 +837,32 @@ function parseAdjustments(specs, verb, { assertionType } = {}) {
   return { value };
 }
 
-function handleResultAddStep({ resultStoreFactory, projectRoot }, opts) {
+// `--evidence` on a result verb (#618): every refusal before the store is
+// touched (prepareAgentEvidence), `{ failure }`, `{ ready }`, or `{}` without
+// the flag.
+function prepareEvidence(deps, opts, extra) {
+  if (!opts.evidence) return {};
+  return prepareAgentEvidence(deps, {
+    runId: opts.runId, scenarioId: opts.scenarioId, scenario: opts.scenario, stepId: opts.stepId,
+    assertionId: opts.assertionId, operands: opts.operands, ...extra,
+  });
+}
+
+// The evidence half of `--evidence`, after the verb recorded (#618): reads the
+// device, stores the entry and puts it in the verb's data as
+// `failure_evidence` (null when nothing could be stored). Never changes the
+// verb's ok or exit code. `r` is what the handler returned; a record made
+// without --evidence, or refused, passes through untouched.
+async function addAgentEvidence({ openBridge, projectRoot, env = process.env }, r) {
+  if (!r || !r.evidence) return r;
+  const { ready, ids } = r.evidence;
+  delete r.evidence;
+  const entry = await collectAgentEvidence({ openBridge, projectRoot, env }, ready, ids);
+  r.envelope.data.failure_evidence = entry;
+  return r;
+}
+
+function handleResultAddStep({ resultStoreFactory, projectRoot, validators, cwd = process.cwd(), env = process.env }, opts) {
   const { runId, scenarioId, stepId, status, attempts, screenshot, errorMessage } = opts;
   if (!runId || !stepId || !status) {
     return {
@@ -875,7 +914,12 @@ function handleResultAddStep({ resultStoreFactory, projectRoot }, opts) {
   const given = parseAdjustments(opts.adjustment, 'add-step');
   if (given.failure) return given.failure;
 
-  const store = resultStoreFactory({ runId, scenarioId, projectRoot });
+  const evidence = prepareEvidence(
+    { validators, resultStoreFactory, projectRoot, cwd, env }, opts, { verb: 'add-step', stepStatus: parsedStatus.value }
+  );
+  if (evidence.failure) return evidence.failure;
+
+  const store = evidence.ready ? evidence.ready.store : resultStoreFactory({ runId, scenarioId, projectRoot });
   // recordStep also returns what the store derived from the record (retried,
   // failure_skipped; the one rule glight run uses too, #617).
   const { step, adjustments: derived } = store.recordStep({
@@ -913,6 +957,7 @@ function handleResultAddStep({ resultStoreFactory, projectRoot }, opts) {
       storeHint(store)
     ),
     exitKind: 'ok',
+    ...(evidence.ready ? { evidence: { ready: evidence.ready, ids: { step_id: stepId, assertion_id: null } } } : {}),
   };
 }
 
@@ -921,7 +966,7 @@ function handleResultAddStep({ resultStoreFactory, projectRoot }, opts) {
 // (`needs_agent`, `pass: null`), so `assert` has no verdict to record at
 // return time, and a side effect would re-record on every retry — inflating
 // total_assertions past the scenario's actual assertion count (#140 D1).
-function handleResultAddAssertion({ resultStoreFactory, projectRoot }, opts) {
+function handleResultAddAssertion({ resultStoreFactory, projectRoot, validators, cwd = process.cwd(), env = process.env }, opts) {
   const { runId, scenarioId, stepId, type, pass, assertionId, message, expected, actual } = opts;
   if (!runId || !stepId || !type || pass === undefined) {
     return {
@@ -953,7 +998,13 @@ function handleResultAddAssertion({ resultStoreFactory, projectRoot }, opts) {
   const given = parseAdjustments(opts.adjustment, 'add-assertion', { assertionType: type });
   if (given.failure) return given.failure;
 
-  const store = resultStoreFactory({ runId, scenarioId, projectRoot });
+  const evidence = prepareEvidence(
+    { validators, resultStoreFactory, projectRoot, cwd, env }, opts,
+    { verb: 'add-assertion', verdict: verdict.value, judge: opts.judge }
+  );
+  if (evidence.failure) return evidence.failure;
+
+  const store = evidence.ready ? evidence.ready.store : resultStoreFactory({ runId, scenarioId, projectRoot });
   const entry = store.addAssertion({
     step_id: stepId,
     assertion_id: assertionId,
@@ -974,7 +1025,11 @@ function handleResultAddAssertion({ resultStoreFactory, projectRoot }, opts) {
   // assertion when --assertion-id was omitted.
   const adjustments = uniqueAdjustments(given.value.map((a) =>
     store.addAdjustment({ step_id: stepId, assertion_id: entry.assertion_id, ...a })));
-  return { envelope: ok({ run_id: runId, assertion: entry, adjustments }, storeHint(store)), exitKind: 'ok' };
+  return {
+    envelope: ok({ run_id: runId, assertion: entry, adjustments }, storeHint(store)),
+    exitKind: 'ok',
+    ...(evidence.ready ? { evidence: { ready: evidence.ready, ids: { step_id: stepId, assertion_id: entry.assertion_id } } } : {}),
+  };
 }
 
 // Record an observed app crash.
@@ -2461,7 +2516,8 @@ function buildProgram(deps = {}) {
     if (this && typeof this.usage === 'function') {
       const joined = JOINED_FLAG_CODES.has(err.code) ? joinedFlagHint(this) : null;
       const removed = err.code === 'commander.unknownOption' ? removedOptionHint(this) : null;
-      err.hint = [removed, joined, usageLine(this)].filter(Boolean).join(' ');
+      const fact = err.code === 'commander.unknownOption' ? factOptionHint(this) : null;
+      err.hint = [removed, fact, joined, usageLine(this)].filter(Boolean).join(' ');
     }
     throw err;
   });
@@ -2934,6 +2990,35 @@ function buildProgram(deps = {}) {
 
   // --- Result persistence verbs --------------------------------------------
 
+  // The device connection `--evidence` reads through (#618): the factory every
+  // device verb connects with (connectBridge's), the device the selection
+  // resolves to, and the connection always released. Unlike connectBridge it
+  // emits nothing: an unsupported host or a session that cannot be reached
+  // answers null, so the facts read null and the verb's outcome is its own.
+  const openEvidenceBridge = async (fn) => {
+    if (hostGate(platform)) return null;
+    let opened;
+    try {
+      opened = await deviceBridgeFactory({
+        device: resolveVerbDevice(undefined),
+        projectRoot,
+        autostart: Boolean(foundRoot),
+      });
+    } catch {
+      return null;
+    }
+    try {
+      return await fn(opened.bridge);
+    } finally {
+      try {
+        if (typeof opened.close === 'function') await opened.close();
+      } catch {
+        // Releasing the opened must not change the verb's outcome.
+      }
+    }
+  };
+  const evidenceDeps = { openBridge: openEvidenceBridge, projectRoot, env: process.env };
+
   const result = program.command('result').description('Incremental result file operations');
 
   result
@@ -2959,12 +3044,16 @@ function buildProgram(deps = {}) {
       collect,
       []
     )
-    // #618: declared here; what it records comes with the agent path.
-    .option('--evidence', 'have glight read and record the failure evidence for this failed step')
-    .action(withEnvelope(requireWorkspace((opts) => {
+    // #618: glight reads the facts itself; the agent names only the scenario.
+    .option('--evidence', 'have glight read and record the failure evidence for this failed step (needs --scenario)')
+    .option('--scenario <path>', 'scenario file --evidence takes the step and its target from')
+    .action(withEnvelope(requireWorkspace(async (opts, command) => {
       const r = handleResultAddStep(
-        { resultStoreFactory, projectRoot },
+        { resultStoreFactory, projectRoot, validators, cwd },
         {
+          evidence: opts.evidence === true,
+          scenario: opts.scenario,
+          operands: command.args,
           runId: opts.runId,
           scenarioId: opts.scenarioId,
           stepId: opts.stepId,
@@ -2977,7 +3066,7 @@ function buildProgram(deps = {}) {
           adjustment: opts.adjustment,
         }
       );
-      emit(r, humanFlag());
+      emit(await addAgentEvidence(evidenceDeps, r), humanFlag());
     })));
 
   result
@@ -3003,12 +3092,16 @@ function buildProgram(deps = {}) {
       collect,
       []
     )
-    // #618: declared here; what it records comes with the agent path.
-    .option('--evidence', 'have glight read and record the failure evidence for this failed assertion')
-    .action(withEnvelope(requireWorkspace((opts) => {
+    // #618: glight reads the facts itself; the agent names only the scenario.
+    .option('--evidence', 'have glight read and record the failure evidence for this failed assertion (needs --scenario)')
+    .option('--scenario <path>', 'scenario file --evidence takes the assertion and its target from')
+    .action(withEnvelope(requireWorkspace(async (opts, command) => {
       const r = handleResultAddAssertion(
-        { resultStoreFactory, projectRoot },
+        { resultStoreFactory, projectRoot, validators, cwd },
         {
+          evidence: opts.evidence === true,
+          scenario: opts.scenario,
+          operands: command.args,
           runId: opts.runId,
           scenarioId: opts.scenarioId,
           stepId: opts.stepId,
@@ -3026,7 +3119,7 @@ function buildProgram(deps = {}) {
           adjustment: opts.adjustment,
         }
       );
-      emit(r, humanFlag());
+      emit(await addAgentEvidence(evidenceDeps, r), humanFlag());
     })));
 
   result
@@ -3617,6 +3710,7 @@ module.exports = {
   handleAssert,
   handleResultAddStep,
   handleResultAddAssertion,
+  addAgentEvidence,
   handleResultAddCrash,
   handleResultFinalize,
   finalizeRun,

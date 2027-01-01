@@ -21,7 +21,7 @@ const { makePollUntil } = require('./poll');
 const { blockTypes } = require('../scenario/variables');
 const { isTimeoutError } = require('../device/device-call');
 const {
-  stepEvidenceOf, failureEntry, evidenceLimitMs, readAfterStop, readCrashBaseline,
+  stepEvidenceOf, failureEntry, evidenceLimitMs, readAfterStop, readCrashBaseline, rootFacts, storeEvidence,
 } = require('./evidence');
 
 // Best-effort: a store that cannot take this write must not replace the
@@ -81,28 +81,19 @@ async function recordEvidence({ failures, bridge, store, evaluator, scenario, pl
     const last = failures[failures.length - 1];
     const stopping = last.evidence;
     const appId = scenario.app_package || null;
-    const root = { screen: null, app_in_front: null, app_expected: scenario.app_package ?? null, crash: 'unknown' };
     // Only a step that stopped the run with no list read has one read for it:
     // an assertion's type decides what it reads (a screenshot_match reads no
     // elements, and none is read for it).
     const needElements = !!stopping && stopping.assertion_id === null && !Array.isArray(stopping.elements);
-    let read = null;
-    if (!isTimeoutError(last.error)) {
-      read = await readAfterStop({ bridge, platform, appId, start: baseline, needElements, limitMs });
-      root.screen = read.screen;
-      root.app_in_front = read.app_in_front;
-      root.crash = read.crash;
-    }
-    for (const input of inputs) {
+    const read = isTimeoutError(last.error)
+      ? null
+      : await readAfterStop({ bridge, platform, appId, start: baseline, needElements, limitMs });
+    const root = rootFacts(read, scenario.app_package);
+    const entries = inputs.map((input) => {
       const elements = input === stopping && needElements && read ? read.elements : input.elements;
-      const entry = failureEntry({ ...input, elements, screenSize: input.screenSize || root.screen }, evaluator);
-      store.recordFailureEvidence({ root, entry });
-    }
-    for (const r of read ? read.matched : []) {
-      if (typeof r.id === 'string' && r.id !== '') {
-        store.addCrash({ crash_id: r.id, process: r.process, timestamp: r.timestamp, step_id: null });
-      }
-    }
+      return failureEntry({ ...input, elements, screenSize: input.screenSize || root.screen }, evaluator);
+    });
+    storeEvidence({ store, root, entries, matched: read ? read.matched : [] });
   } catch {
     // Evidence must never turn a failure into another.
   }
