@@ -21,6 +21,16 @@ describe('flattenSteps', () => {
     ]);
   });
 
+  test('names each step\'s parent, null at the top level', () => {
+    const g = { id: 'g' };
+    const k = { id: 'k', sub_steps: [g] };
+    const a = { id: 'a', sub_steps: [k] };
+    const b = { id: 'b' };
+    expect(flattenSteps({ steps: [a, b] }).map((e) => [e.step, e.parent])).toEqual([
+      [a, null], [k, a], [g, k], [b, null],
+    ]);
+  });
+
   test('only the first top-level step is isFirstTopLevel', () => {
     const entries = flattenSteps({
       steps: [{ id: 'a', action: 'launch_app', sub_steps: [{ id: 'k', action: 'launch_app' }] }, { id: 'b' }],
