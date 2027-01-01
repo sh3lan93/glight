@@ -6,7 +6,7 @@ Developer guide for maintaining the `glight` CLI. User-facing docs live in `READ
 
 Greenlight is a **host-agnostic `glight` CLI** for AI-driven mobile QA automation. Any AI agent drives a device through `glight` verbs (which wrap mobile-mcp); reasoning is pulled on demand via `glight guide`.
 
-**Status: published.** The package is `glight-cli` on npm from 2.0. It was first published as `mobile-automator` — first release **v0.23.8** (2026-08-30) — and every 0.x and 1.x release stays under that name; the current version is `package.json`'s `version` (`npm view glight-cli dist-tags` for what the registry serves — not restated here, because a hand-written "latest" goes stale on the next merge). `npm i -g glight-cli` and `npx glight-cli <verb>` both work for every graduated release from 2.0 (rc versions are tagged, never published). Publishing is automatic: merge a version bump to `main` and the pipeline tags, releases, and publishes (see [Releasing & version handling](#releasing--version-handling)). From 1.0, releases follow semver over the surfaces in `docs/reference/stability.md`. User-facing docs (`README.md`, `docs/`) teach `npm i -g glight-cli`; source install (`git clone` + `npm link`) is kept only as the path for unreleased changes and contributors.
+**Package.** `glight-cli` on npm; every 0.x and 1.x release was published as `mobile-automator` and stays under that name. The current version is `package.json`'s `version`; `npm view glight-cli dist-tags` says what the registry serves. `npm i -g glight-cli` and `npx glight-cli <verb>` both work for every graduated release from 2.0 (rc versions are tagged, never published). Publishing is automatic: merge a version bump to `main` and the pipeline tags, releases, and publishes (see [Releasing & version handling](#releasing--version-handling)). From 1.0, releases follow semver over the surfaces in `docs/reference/stability.md`. User-facing docs (`README.md`, `docs/`) teach `npm i -g glight-cli`; source install (`git clone` + `npm link`) is kept only as the path for unreleased changes and contributors.
 
 ## One behaviour
 
@@ -41,18 +41,14 @@ There is also a **three-layer model** worth keeping straight: (1) the CLI contra
 
 ## Milestone workflow
 
-| Milestone | PRD / gate | Branch prefix | State |
-|---|---|---|---|
-| `scenario-repair` | PRD [#615](https://github.com/sh3lan93/glight/issues/615), slices #616–#622 | `scenario-repair/<issue-number>-<short-slug>` | **open** |
+Status lives on GitHub, not in this file: each milestone's description names its PRD, pick order and branch prefix, and each slice issue links its parent PRD. `gh api repos/sh3lan93/glight/milestones` lists the open ones.
 
-Closed milestones are on GitHub (`gh api 'repos/sh3lan93/glight/milestones?state=closed'`), with their plans in `docs/plans/`. Two things outlive them: `sample-app/` stays as the E2E fixture, and the Notesnook case-study workflow stays pinned to 2.x.
-
-**Picking the next issue in a milestone.** Milestones with a pick order (today: `scenario-repair`) track it in [Project #4](https://github.com/users/sh3lan93/projects/4). Take the milestone issue with Status `Ready`, no open "blocked by" issue (GitHub's native issue dependencies), and the lowest `Order`, and set it to `In progress` before step 1 below. When it merges, move to `Ready` every issue whose blockers are now all closed. Priority (`P0`/`P1`/`P2`) follows `Order`; never pick an `In progress` or `In review` item. The rule is also in the milestone's description.
+**Picking the next issue in a milestone.** Milestones with a pick order track it in [Project #4](https://github.com/users/sh3lan93/projects/4). Take the milestone issue with Status `Ready`, no open "blocked by" issue (GitHub's native issue dependencies), and the lowest `Order`, and set it to `In progress` before step 1 below. When it merges, move to `Ready` every issue whose blockers are now all closed. Priority (`P0`/`P1`/`P2`) follows `Order`; never pick an `In progress` or `In review` item. The rule is also in the milestone's description.
 
 When you pick up a milestone issue, follow these steps in order:
 
-1. **Load full context first.** Fetch the issue **and** the PRD/gate issue its milestone's row names in the table above, together (`gh issue view <issue>` + `gh issue view <prd-or-gate>`), before doing anything. Issue bodies are deliberately thin; the PRD holds the locked decisions, the slice ladder, and cross-issue constraints. Never act on a slice issue alone.
-2. **Isolate the workspace.** Before any edit, create a dedicated worktree on a new branch using the prefix above. Do not work directly in an existing checkout or on a shared branch. (Dispatched subagents start at the repo root, not the worktree — force `cd` into the worktree and verify before any commit.)
+1. **Load full context first.** Fetch the issue **and** its parent PRD (the issue's parent, also named in its milestone's description), together (`gh issue view <issue>` + `gh issue view <prd>`), before doing anything. Issue bodies are deliberately thin; the PRD holds the locked decisions, the slice ladder, and cross-issue constraints. Never act on a slice issue alone.
+2. **Isolate the workspace.** Before any edit, create a dedicated worktree on a new branch using the branch prefix in the milestone's description (outside a milestone: `fix/`, `feat/`, `docs/` or `chore/`, then `<issue>-<slug>`). Do not work directly in an existing checkout or on a shared branch. (Dispatched subagents start at the repo root, not the worktree — force `cd` into the worktree and verify before any commit.)
 3. **Plan before code.** Produce a written implementation plan (file structure, deps, module interfaces, CI changes, test list) and surface it for explicit user approval. No implementation before the user confirms the plan.
 4. **Implement via subagents (TDD for non-trivial work).** Dispatch implementation through subagents so the main agent's context stays lean. The main agent orchestrates and reviews; it does not hand-write the bulk of the work.
 5. **Honor the locked invariants** above.
@@ -88,7 +84,7 @@ Note: `jest.config` `testPathIgnorePatterns` must stay `<rootDir>`-anchored — 
 
 ## Known rough edges
 
-The upstream-dependent ones got exit plans under the 1.0 readiness gate ([#267](https://github.com/sh3lan93/glight/issues/267), closed); worth knowing before you debug something. `.github/upstream-watch.json` is the source of truth for which upstream issues a workaround here depends on, and a weekly workflow opens an issue when one closes (#405).
+Worth knowing before you debug something. `.github/upstream-watch.json` is the source of truth for which upstream issues a workaround here depends on, and a weekly workflow opens an issue when one closes (#405).
 
 - Windows is unsupported by declaration — two deliberate enforcement layers (#165): `package.json` `os` (`darwin`, `linux`) refuses the install (npm's `EBADPLATFORM` carries no WSL2 hint — accepted, it is the only gate npm actually enforces), and `src/device/host-support.js` fails device/session verbs with a rich `environment` envelope for what slips past (`--force`, `npm link`). Device-free verbs already installed on a forced Windows machine keep working; real support would need named pipes plus replacements for `ps`, process-group kill and signals.
 - Device-engine problems (the iOS on-device agent, missing Flutter labels, `DeviceServer` holding UiAutomation, empty iOS crash lists) are in `.claude/rules/device-engine.md`. Read it before debugging a device failure.
@@ -98,4 +94,5 @@ The upstream-dependent ones got exit plans under the 1.0 readiness gate ([#267](
 
 - The technical name is `glight` (command, `.glight/` workspace, `GLIGHT_*` variables, `glight-<topic>` host files); the npm package alone is `glight-cli`; the product is Greenlight in prose. Every one of these is built from `src/brand.js`, except the workspace folder's name, which `src/workspace/layout.js` holds.
 - Workspace paths (`.glight/scenarios/`, etc.) are relative to the user's project root, not this repo. That root is discovered once, in `run()`, by `src/workspace/discover.js` (walk up to the nearest `.glight/config.json`, stop at `.git`); verbs that need a workspace are wrapped in `requireWorkspace` and fail `environment` when none is found (#188).
-- CLAUDE.md is for humans maintaining the CLI.
+- `sample-app/` is the E2E fixture, and the Notesnook case-study workflow stays pinned to 2.x.
+- CLAUDE.md is for humans maintaining the CLI. Project status does not belong in it.
