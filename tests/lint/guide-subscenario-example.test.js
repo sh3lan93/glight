@@ -15,6 +15,8 @@ const { spawnSync } = require('child_process');
 
 const { emitGuide } = require('../../src/guide/emitter');
 const { SCHEMA_VERSION } = require('../../src/output/envelope');
+// validate's data.sha256 (#620): any hex SHA-256; tests/unit/cli/validate-sha256.test.js pins its value.
+const SHA256 = expect.stringMatching(/^[0-9a-f]{64}$/);
 const { fencedBlocks } = require('./markdown');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -108,11 +110,11 @@ describe('generate guide (tests/fixtures/config.json): the subscenario examples 
     fs.writeFileSync(scenarioFile, JSON.stringify(scenario, null, 2));
 
     const subRun = runCli(['validate', subFile], dir);
-    expect(JSON.parse(subRun.stdout)).toEqual({ ok: true, data: { valid: true, kind: 'subscenario', env_missing: [] }, schema_version: SCHEMA_VERSION });
+    expect(JSON.parse(subRun.stdout)).toEqual({ ok: true, data: { valid: true, kind: 'subscenario', env_missing: [], sha256: SHA256 }, schema_version: SCHEMA_VERSION });
     expect(subRun.status).toBe(0);
 
     const scenarioRun = runCli(['validate', scenarioFile, '--strict'], dir);
-    expect(JSON.parse(scenarioRun.stdout)).toEqual({ ok: true, data: { valid: true, env_missing: ['LOGIN_PASSWORD'] }, schema_version: SCHEMA_VERSION });
+    expect(JSON.parse(scenarioRun.stdout)).toEqual({ ok: true, data: { valid: true, env_missing: ['LOGIN_PASSWORD'], sha256: SHA256 }, schema_version: SCHEMA_VERSION });
     expect(scenarioRun.status).toBe(0);
   });
 });

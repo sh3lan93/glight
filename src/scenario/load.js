@@ -127,9 +127,11 @@ const KINDS = {
 // is the subscenario ids enclosing a called subscenario (#450); the chain
 // expandCalls checks adds the document's own id when it is a subscenario, so
 // one validated on its own starts a chain. Returns `{ kind, [kind],
-// sha256, warnings, hint }` or `{ failure }`: `[kind]` is the EXPANDED
-// document (the same object as `doc` when it has no call), the one every
-// finding's ids and paths refer to; `sha256` is combinedSha256's: the
+// authored, sha256, warnings, hint }` or `{ failure }`: `[kind]` is the
+// EXPANDED document (the same object as `doc` when it has no call), the one
+// every finding's ids and paths refer to; `authored` is `doc` itself, as
+// parsed from the file (expandCalls copies, never edits it), what `glight
+// scenario compare` diffs (#620); `sha256` is combinedSha256's: the
 // authored file's hash when the document reaches no subscenario, else one
 // that also covers every subscenario it reaches; hint is null when there are
 // no warnings.
@@ -165,7 +167,7 @@ function checkDoc(spec, validator, doc, sha256, file, opts, read) {
 
   const warnings = spec.findWarnings(expanded);
   const loaded = {
-    kind: spec.kind, [spec.kind]: expanded, sha256: combinedSha256(sha256, expanded), warnings, hint: null,
+    kind: spec.kind, [spec.kind]: expanded, authored: doc, sha256: combinedSha256(sha256, expanded), warnings, hint: null,
   };
   if (warnings.length === 0) return loaded;
   const { blocking, hint } = spec.summarize(warnings);
