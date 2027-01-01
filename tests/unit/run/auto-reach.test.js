@@ -389,6 +389,37 @@ describe('S15, S16: stopping, and what a miss says', () => {
       + '(run.auto_reach: after 1 swipe up, no wait; stopped: the screen stopped changing)');
   });
 
+  test('S15(a), review round 1: a stale list right after a swipe is looked at again before the loop stops', async () => {
+    // A real engine can answer the first look after a swipe with the tree from
+    // before it. The fake answers that look with the old list and the next one
+    // with the new: the loop looks once more, run.poll_ms later, and goes on.
+    let afterSwipe = 0;
+    let seenSwipes = 0;
+    const screens = ({ swipes }) => {
+      if (swipes !== seenSwipes) { seenSwipes = swipes; afterSwipe = 0; }
+      if (swipes === 0) return [HOME, checkout(BELOW)];
+      afterSwipe += 1;
+      return afterSwipe === 1 ? [HOME, checkout(BELOW)] : [HOME, checkout(ON)];
+    };
+    const { bridge, status, reached, clock } = await exec([tap()], { screens });
+    expect(status).toBe('passed');
+    // look, swipe, stale look, the look again, the stopped-moving look, tap.
+    expect(log(bridge)).toEqual([...LOOK, 'swipe up', ...LOOK, ...LOOK, ...LOOK, 'tap']);
+    expect(bridge.of('tap')[0].args).toEqual([{ x: 540, y: 1550 }]);
+    // The look again counts in neither swipes nor waited_ms.
+    expect(reached[0]).toMatchObject({ swipes: 1, waited_ms: 0 });
+    // poll_ms (500) before the look again, and before the stopped-moving look.
+    expect(clock.now()).toBe(1000);
+  });
+
+  test('S15(a), review round 1: a list still unchanged at the look again stops the loop', async () => {
+    const { bridge, error } = await exec([tap()], { screens: [[HOME, checkout(BELOW)]] });
+    expect(bridge.of('swipe')).toHaveLength(1);
+    // The first look, the look after the swipe, and the look again.
+    expect(bridge.of('listElements')).toHaveLength(3);
+    expect(error).toContain('stopped: the screen stopped changing');
+  });
+
   test('S15(b): run.scroll_max_swipes: 3 runs out after exactly 3 swipes', async () => {
     const screens = ({ swipes }) => [HOME, checkout([40, 2400 - swipes, 1040, 2500 - swipes])];
     const { bridge, error } = await exec([tap()], { screens, run: { scroll_max_swipes: 3 } });

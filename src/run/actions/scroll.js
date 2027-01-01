@@ -21,7 +21,16 @@ const { resolveStep, directionOf } = require('./gestures');
 // elements the one before it did (the page has stopped scrolling). A fail
 // wins over an unchanged list, so its reason is never lost. A device error
 // in a look or a swipe propagates at once.
-async function swipeUntil(ctx, { max, look, stopWhenUnchanged = false }) {
+//
+// Before it stops on an unchanged list, it looks once more, `recheckMs`
+// later (#619 review round 1): a real engine can answer the first look
+// after a swipe with the tree from before it (Android refreshes the
+// accessibility tree from throttled scroll events), and stopping on that
+// stale list would fail the very case the reach exists for. Only a list
+// that is still the same at that look stops the loop; otherwise that look
+// is the loop's next. The look again is not a swipe. scroll_to_element
+// never sets stopWhenUnchanged, so its calls are unchanged.
+async function swipeUntil(ctx, { max, look, stopWhenUnchanged = false, recheckMs = 0 }) {
   const directions = [];
   let last = await look({ swipes: 0, directions: [] });
   for (;;) {
@@ -30,10 +39,13 @@ async function swipeUntil(ctx, { max, look, stopWhenUnchanged = false }) {
     if (swipes >= max) return { ...last, swipes, directions, stopped: 'max' };
     await ctx.bridge.swipe({ direction: last.direction });
     directions.push(last.direction);
-    const next = await look({ swipes: directions.length, directions: directions.slice() });
-    if (stopWhenUnchanged && !next.done && !next.fail &&
-        JSON.stringify(last.elements) === JSON.stringify(next.elements)) {
-      return { ...next, swipes: directions.length, directions, stopped: 'unchanged' };
+    const unchanged = (a) => stopWhenUnchanged && !a.done && !a.fail &&
+      JSON.stringify(last.elements) === JSON.stringify(a.elements);
+    let next = await look({ swipes: directions.length, directions: directions.slice() });
+    if (unchanged(next)) {
+      if (recheckMs > 0) await ctx.clock.sleep(recheckMs);
+      next = await look({ swipes: directions.length, directions: directions.slice() });
+      if (unchanged(next)) return { ...next, swipes: directions.length, directions, stopped: 'unchanged' };
     }
     last = next;
   }

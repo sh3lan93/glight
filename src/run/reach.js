@@ -285,7 +285,11 @@ async function reachFrom(step, ctx, firstRead, { startedAt = ctx.clock.now(), wa
     const last = directions.length ? directions[directions.length - 1] : 'up';
     return { done: false, direction: verdict.direction || last, verdict, elements };
   };
-  const r = await swipeUntil(ctx, { max: settings.scrollMaxSwipes, look, stopWhenUnchanged: true });
+  // A list unchanged after a swipe is looked at again, run.poll_ms later,
+  // before the loop stops on it (swipeUntil's recheckMs).
+  const r = await swipeUntil(ctx, {
+    max: settings.scrollMaxSwipes, look, stopWhenUnchanged: true, recheckMs: settings.pollMs,
+  });
 
   if (r.done) {
     const { verdict, read } = r.value;

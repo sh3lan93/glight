@@ -89,6 +89,24 @@ describe('swipeUntil', () => {
     ]);
     const r = await swipeUntil(makeRunCtx(b), { max: 10, look, stopWhenUnchanged: true });
     expect(r).toMatchObject({ done: false, swipes: 2, directions: ['up', 'up'], stopped: 'unchanged', elements: same });
+    // The unchanged list is looked at once more before the loop stops (#619
+    // review round 1), so 4 looks: that look is not a swipe.
+    expect(look).toHaveBeenCalledTimes(4);
+  });
+
+  test('with stopWhenUnchanged, a stale list after a swipe is looked at again, recheckMs later', async () => {
+    const b = makeFakeBridge();
+    const old = [el('Before the swipe')];
+    const look = scripted([
+      { done: false, direction: 'up', elements: old },
+      { done: false, direction: 'up', elements: old },
+      { done: true, value: 'hit' },
+    ]);
+    const ctx = makeRunCtx(b);
+    const sleep = jest.spyOn(ctx.clock, 'sleep');
+    const r = await swipeUntil(ctx, { max: 10, look, stopWhenUnchanged: true, recheckMs: 700 });
+    expect(r).toMatchObject({ done: true, value: 'hit', swipes: 1, stopped: null });
+    expect(sleep).toHaveBeenCalledWith(700);
     expect(look).toHaveBeenCalledTimes(3);
   });
 
