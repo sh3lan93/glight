@@ -110,11 +110,12 @@ function largerThanScreen(e, size, evaluator) {
 // Returns one of
 //   { kind: 'accept', element, outer }
 //   { kind: 'fail', refused, why }      no swipe or wait can help
-//   { kind: 'miss', direction, refused, beside }
+//   { kind: 'miss', direction, refused, beside, clipped? }
 // where `direction` is the swipe that brings a listed match closer (null
 // when nothing is listed above or below the screen), `refused` the matches
-// named in a miss, and `beside` whether a whole match is listed only beside
-// the screen.
+// named in a miss, `beside` whether a whole match is listed only beside
+// the screen, and `clipped` the one exact match that is on screen but only
+// partly (clipped at any edge), when there is one.
 function classify({ elements, screenSize }, step, evaluator) {
   const { target } = targetOf(step);
   const { shown, offScreen } = evaluator.onScreenMatches(elements, screenSize, targetOf(step));
@@ -154,7 +155,7 @@ function classify({ elements, screenSize }, step, evaluator) {
     let direction = null;
     if (b && b[3] > height) direction = 'up';
     else if (b && b[1] < 0) direction = 'down';
-    return { kind: 'miss', direction, refused: [...refused, `${at(one.outer, evaluator)}: not fully on screen`], beside: false };
+    return { kind: 'miss', direction, refused, beside: false, clipped: one.outer };
   }
 
   const wholeOff = offScreen.filter(isWhole);
@@ -193,13 +194,15 @@ function reachedMessage(step, swipes, waited) {
 const stoppedBy = (stopped) => (stopped === 'max' ? 'run.scroll_max_swipes' : 'the screen stopped changing');
 
 // A miss. When the strict rule refused exact matches (several, one larger
-// than the screen, one still moving), the message opens with that reason
-// (the user's decision, #619 review round 1): "no element matches" would
+// than the screen, one still moving, or one only partly on screen when the
+// scrolling ended), the message opens with that reason
+// (the user's decisions, #619 review rounds 1 and 2): "no element matches" would
 // contradict its own on-screen list, and a repairing agent reads the head
-// first. Otherwise (the target really missing, or only partly matched) it
+// first. Otherwise (the target really missing, only partly matched by its
+// text, listed beside the screen, or still listed out of sight) it
 // opens with today's "no element matches target ...; on screen: ...". Both
 // then name the matches the strict rule refused and end with what the
-// reach tried, and why it stopped when no reason opened the message.
+// reach tried, and why the scrolling stopped unless a fail ended it.
 function missMessage(step, read, verdict, { directions, waited, stopped }, evaluator) {
   const described = describeTarget(step.target, step.target_pattern);
   const { offScreen } = evaluator.onScreenMatches(read.elements, read.screenSize, targetOf(step));
@@ -210,8 +213,13 @@ function missMessage(step, read, verdict, { directions, waited, stopped }, evalu
     directions.length ? `after ${swipesText(directions)}` : 'no swipe',
     waited > 0 ? `waited ${waited} ms` : 'no wait',
   ].join(', ');
-  if (verdict.kind === 'fail') {
-    return `target ${described} cannot be acted on: ${verdict.why}; on screen: ${seenText(seen)}${refused}${beside} (run.auto_reach: ${tried})`;
+  const head = (why) => `target ${described} cannot be acted on: ${why}; on screen: ${seenText(seen)}${refused}${beside}`;
+  if (verdict.kind === 'fail') return `${head(verdict.why)} (run.auto_reach: ${tried})`;
+  // An exact match only partly on screen when the scrolling ended opens with
+  // that too (the user's decision, #619 review round 2), with why the
+  // scrolling stopped.
+  if (verdict.clipped) {
+    return `${head(`${at(verdict.clipped, evaluator)} is only partly on screen`)} (run.auto_reach: ${tried}; stopped: ${stoppedBy(stopped)})`;
   }
   const base = new TargetNotFoundError(described, seen, evaluator.offScreenNote(offScreen.length)).message;
   return `${base}${refused}${beside} (run.auto_reach: ${tried}; stopped: ${stoppedBy(stopped)})`;

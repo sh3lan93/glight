@@ -350,7 +350,7 @@ describe('near misses: the element after a scroll is the same element', () => {
     const screens = ({ swipes }) => [HOME, checkout(swipes >= 1 ? [40, 1950, 1040, 2050] : BELOW)];
     const { bridge, error } = await exec([tap()], { screens, run: { scroll_max_swipes: 1 } });
     expect(bridge.of('tap')).toEqual([]);
-    expect(error).toContain('refused "Checkout" at [40,1950,1040,2050]: not fully on screen');
+    expect(error).toMatch(/^target "Checkout" cannot be acted on: "Checkout" at \[40,1950,1040,2050\] is only partly on screen; on screen: /);
   });
 
   test.each([
@@ -836,6 +836,26 @@ describe('review round 1: a miss that refused exact matches opens with the reaso
     const { error } = await exec([tap()], { screens });
     expect(error).toMatch(/^target "Checkout" cannot be acted on: "Checkout" at \[[-0-9,]+\] was still moving after 5 more looks/);
     expect(error).toContain('(run.auto_reach: after 1 swipe up, no wait)');
+  });
+
+  test.each([
+    ['bottom', [40, 1950, 1040, 2050], 'after 1 swipe up, no wait; stopped: run.scroll_max_swipes'],
+    ['top', [40, -50, 1040, 50], 'after 1 swipe up, no wait; stopped: run.scroll_max_swipes'],
+    ['side', [1000, 900, 1200, 1000], 'after 1 swipe up, no wait; stopped: run.scroll_max_swipes'],
+  ])('review round 2: clipped at the %s edge when the scrolling ends: opens with only partly on screen', async (_edge, bounds, tried) => {
+    const screens = ({ swipes }) => [HOME, checkout(swipes >= 1 ? bounds : BELOW)];
+    const { bridge, error } = await exec([tap()], { screens, run: { scroll_max_swipes: 1, reach_wait_ms: 0 } });
+    expect(bridge.of('tap')).toEqual([]);
+    expect(error).toBe(`target "Checkout" cannot be acted on: "Checkout" at [${bounds.join(',')}] is only partly on screen; `
+      + `on screen: "Home", "Checkout" (run.auto_reach: ${tried})`);
+  });
+
+  test.each([
+    ['listed beside the screen', [[HOME, checkout([1200, 800, 2200, 900])]]],
+    ['still listed out of sight', [({ swipes }) => [HOME, checkout([40, 2400 - swipes, 1040, 2500 - swipes])]]],
+  ])('review round 2: %s keeps today\'s opening', async (_name, [screens]) => {
+    const { error } = await exec([tap()], { screens, run: { reach_wait_ms: 0, scroll_max_swipes: 1 } });
+    expect(error).toMatch(/^no element matches target "Checkout"/);
   });
 
   test.each([
