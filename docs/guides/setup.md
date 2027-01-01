@@ -134,6 +134,38 @@ The `glight run` replayer reads an optional `run` block from `config.json`. Ever
 
 `glight run --timeout-ms <ms>` caps how long any one step waits, whatever the config or the step says.
 
+#### Reaching an element that is off screen
+
+By default `glight run` acts only on what is on screen: a step whose target sits below the fold fails. To let the run wait for such a target and scroll to it, turn the setting on:
+
+```bash
+glight config set run.auto_reach true
+```
+
+**Where it applies.** Only to `tap`, `long_press`, `double_tap`, `capture_value` and `wait_for_element` steps, subscenario steps included. It never applies to assertions, conditions, `wait_for_element_gone` or any other action, nor to a step marked `optional: true` or `on_failure: "skip"`, nor to any step inside a subscenario call marked that way. A step with a `retry_policy` uses it only on its last attempt.
+
+**What it does.** A target already on screen at the step's first look is handled exactly as with the setting off. Otherwise:
+
+- When the target is listed above or below the screen, the run scrolls towards it at once.
+- When it is not listed at all, the run waits for it to appear, then scrolls down the page.
+- It scrolls only up or down, never sideways, and it never closes the keyboard or a popup to get there.
+- It stops when the target is reached, when a swipe no longer changes the screen, or after `run.scroll_max_swipes` swipes. Then the step fails, and its message says what was tried and why it stopped.
+
+**How long it waits.** The step's own `wait_config.timeout_ms` when it has one, else `run.reach_wait_ms`, else 5000 ms. `0` scrolls at once, and `glight run --timeout-ms` caps the wait. A `wait_for_element` step first waits its own time (its `wait_config.timeout_ms`, else `run.default_timeout_ms`) and then scrolls without waiting again. `run.reach_wait_ms` does nothing while `run.auto_reach` is off.
+
+**Which element counts as reached.** The run may change how it gets to an element, never which element it acts on, so the rules after a wait or a scroll are strict:
+
+- The element's whole text or label equals the target, ignoring case and spaces at either end. `Save` does not reach `Saved addresses`.
+- It is the only such element. A match that lies inside another match counts as the same element (a button and the text in it, for example).
+- It is fully on screen, not just partly.
+- It has stopped moving: two looks in a row list it at the same place.
+
+A target that is larger than the screen, or whose name is listed more than once, fails the step at once, without scrolling.
+
+A step with both `target` and `target_pattern` must meet both: the whole text equals the target and the pattern matches it. So a pattern that adds text to the target, such as `target: "Total"` with `target_pattern: "\\$\\d+"`, is never reached. Use a pattern alone, or an explicit `scroll_to_element` step before it. A target that is only part of a longer label needs a `scroll_to_element` step too.
+
+**What the result says.** Each time the run reaches an element it records a `reached` [adjustment](../reference/result-schema.md#adjustments-array-items) on the step, with `swipes` (how many swipes it made) and `waited_ms` (how long it waited). The run still passes with the same exit code. When a run fails because a step's target was listed off screen and the setting is off, its hint names the `glight config set run.auto_reach true` command.
+
 ### Results retention (optional)
 
 Every run leaves a result file in `.glight/results/` and its screenshots under `.glight/screenshots/`, and by default Greenlight keeps all of them. To keep only the newest runs of each scenario, set `retention.runs_per_scenario`:
