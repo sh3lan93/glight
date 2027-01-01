@@ -354,6 +354,11 @@ async function handleScreenshot({ deviceBridge, projectRoot, cwd = process.cwd()
 // agent reads the ids `glight run` and finalize use. Without it the envelope
 // is unchanged.
 //
+// `data.sha256` (#620) is the loader's hash (combinedSha256 in
+// src/scenario/load.js): the file's own bytes when it reaches no subscenario,
+// else one that covers every subscenario it reaches — the same value a run of
+// the file records as `executor.scenario_sha256`. Failures carry none.
+//
 // `data.env_missing` (#535) lists, sorted, each `${env.NAME}` the loaded
 // document reads (a reached subscenario's too) that is unset or empty in
 // `env`: never a failure, since validate runs where the secrets are not
@@ -363,6 +368,7 @@ function handleValidate({ validators, projectRoot, env = process.env }, file, op
   if (loaded.failure) return loaded.failure;
   const data = loaded.kind === 'subscenario' ? { valid: true, kind: 'subscenario' } : { valid: true };
   data.env_missing = envNamesRead(loaded[loaded.kind]).filter((name) => readEnv(env, name) === undefined);
+  data.sha256 = loaded.sha256;
   if (loaded.warnings.length > 0) data.warnings = loaded.warnings;
   if (opts.expanded) data[loaded.kind] = loaded[loaded.kind];
   return { envelope: ok(data, loaded.hint), exitKind: 'ok' };

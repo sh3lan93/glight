@@ -45,6 +45,8 @@ const {
   buildProgram,
 } = require('../../src/cli');
 const selectionStore = require('../../src/device/selection');
+// validate's data.sha256 (#620): any hex SHA-256; tests/unit/cli/validate-sha256.test.js pins its value.
+const SHA256 = expect.stringMatching(/^[0-9a-f]{64}$/);
 // handleInit requires the discovery result (buildProgram passes the one it
 // resolved); these handler tests discover from the project root they set up.
 const { findWorkspaceRoot: discoverFor } = require('../../src/workspace/discover');
@@ -234,7 +236,7 @@ describe('cli handlers', () => {
       const { envelope, exitKind } = handleValidate({ validators: { scenario: validator }, projectRoot: path.dirname(file) }, file);
       expect(exitKind).toBe('ok');
       expect(envelope.ok).toBe(true);
-      expect(envelope.data).toEqual({ valid: true, env_missing: [] });
+      expect(envelope.data).toEqual({ valid: true, env_missing: [], sha256: SHA256 });
     });
 
     describe('unsupported actions (#166)', () => {
@@ -251,7 +253,7 @@ describe('cli handlers', () => {
 
       test('clean scenario -> no warnings key, no hint', () => {
         const { envelope } = run(validScenario());
-        expect(envelope.data).toEqual({ valid: true, env_missing: [] });
+        expect(envelope.data).toEqual({ valid: true, env_missing: [], sha256: SHA256 });
         expect(envelope).not.toHaveProperty('hint');
       });
 
@@ -303,7 +305,7 @@ describe('cli handlers', () => {
       test('--strict + clean scenario -> ok', () => {
         const { envelope, exitKind } = run(validScenario(), { strict: true });
         expect(exitKind).toBe('ok');
-        expect(envelope.data).toEqual({ valid: true, env_missing: [] });
+        expect(envelope.data).toEqual({ valid: true, env_missing: [], sha256: SHA256 });
       });
     });
 
@@ -409,6 +411,7 @@ describe('cli handlers', () => {
         expect(envelope.data).toEqual({
           valid: true,
           env_missing: [],
+          sha256: SHA256,
           scenario: loadValidatable(validators, file, { projectRoot: root }).scenario,
         });
         const call = envelope.data.scenario.steps.find((st) => st.id === 'sign_in');
@@ -421,7 +424,7 @@ describe('cli handlers', () => {
         const root = workspace();
         const file = path.join(root, '.glight', 'subscenarios', 'login.json');
         const { envelope } = handleValidate({ validators: createValidators(), projectRoot: root }, file, { expanded: true });
-        expect(envelope.data).toEqual({ valid: true, kind: 'subscenario', env_missing: [], subscenario: SUB });
+        expect(envelope.data).toEqual({ valid: true, kind: 'subscenario', env_missing: [], sha256: SHA256, subscenario: SUB });
         fs.rmSync(root, { recursive: true, force: true });
       });
 
@@ -431,7 +434,7 @@ describe('cli handlers', () => {
         fs.writeFileSync(file, JSON.stringify(caller()));
         const { envelope } = handleValidate({ validators: createValidators(), projectRoot: root }, file, {});
         expect(envelope).toEqual(handleValidate({ validators: createValidators(), projectRoot: root }, file).envelope);
-        expect(envelope.data).toEqual({ valid: true, env_missing: [] });
+        expect(envelope.data).toEqual({ valid: true, env_missing: [], sha256: SHA256 });
         fs.rmSync(root, { recursive: true, force: true });
       });
 
