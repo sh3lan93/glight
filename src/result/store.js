@@ -6,6 +6,7 @@ const path = require('path');
 const { atomicWorkspaceWrite } = require('../util/atomic');
 const { withLock } = require('../util/lock');
 const { OBSERVATION_TYPES, stepStatus } = require('./flags');
+const { ADJUSTMENT_BY, kindRow, stepAdjustments } = require('./adjustment-kinds');
 const {
   isErroredStep,
   isFailedStep,
@@ -150,6 +151,30 @@ function mergeTags(existing, incoming) {
   return tags.length > 0 ? tags : null;
 }
 
+// The key an adjustment is recorded once per (#617, S16): `by` is not in it.
+const adjustmentKey = (e) => JSON.stringify([e.step_id, e.assertion_id, e.kind, e.message]);
+
+// One adjustment entry as the file holds it, or a throw for a caller bug: a
+// kind not in the kinds table (src/result/adjustment-kinds.js), an empty
+// message, a `by` not in its enum, or no step.
+function adjustmentEntry({ step_id, assertion_id = null, kind, message, by = 'glight', attempts } = {}) {
+  if (!kindRow(kind)) throw new Error(`unknown adjustment kind "${kind}"`);
+  if (message == null || String(message).trim() === '') {
+    throw new Error('adjustment message is required and cannot be empty or whitespace-only');
+  }
+  if (!ADJUSTMENT_BY.includes(by)) throw new Error(`unknown adjustment by "${by}" (expected ${ADJUSTMENT_BY.join(' | ')})`);
+  if (step_id == null || String(step_id) === '') throw new Error('an adjustment needs a step_id');
+  const entry = {
+    step_id: String(step_id),
+    assertion_id: assertion_id == null ? null : String(assertion_id),
+    kind,
+    message: String(message),
+    by,
+  };
+  if (attempts !== undefined) entry.attempts = attempts;
+  return entry;
+}
+
 class ResultStore {
   // `redact` (#535), when given, is applied to the whole document at the one
   // write (_writeDocument), in progress and finalized, so the file never holds
@@ -204,6 +229,7 @@ class ResultStore {
     this._steps = loaded.steps_executed || [];
     this._assertions = loaded.assertion_results || [];
     this._observations = loaded.observations || [];
+    this._adjustments = Array.isArray(loaded.adjustments) ? loaded.adjustments : [];
     this._capturedVariables = loaded.captured_variables || {};
     this._crashes = loaded.crashes || [];
     this._executor = loaded.executor || null;
@@ -301,6 +327,7 @@ class ResultStore {
       steps_executed: this._steps,
       assertion_results: this._assertions,
       observations: this._observations,
+      adjustments: this._adjustments,
       captured_variables: this._capturedVariables,
       crashes: this._crashes,
       _in_progress: true,
@@ -325,7 +352,15 @@ class ResultStore {
     });
   }
 
-  addStep({ step_id, status, attempts = 1, screenshot = null, error_message = null, observations = null, needs_agent = false,
+  // Record one step; returns the step record. recordStep is the same write,
+  // returning `{ step, adjustments }`: also the adjustments the store derived
+  // from the record (stepAdjustments: `retried`, `failure_skipped`, #617), so
+  // a verb can echo them. addStep keeps the return every earlier caller reads.
+  addStep(input) {
+    return this.recordStep(input).step;
+  }
+
+  recordStep({ step_id, status, attempts = 1, screenshot = null, error_message = null, observations = null, needs_agent = false,
     condition_evaluated, step_duration_ms, sub_steps_executed } = {}) {
     return this._withLock(() => {
       this._refreshFromDisk();
@@ -366,9 +401,40 @@ class ResultStore {
         });
       }
 
+      // The one rule for retried and failure_skipped (#617), the same for
+      // glight run and an agent's result add-step.
+      const adjustments = stepAdjustments({ step_id, status: normalized, attempts, error_message, needs_agent })
+        .map((entry) => this._pushAdjustment(adjustmentEntry(entry)));
+
       this._persistInProgress();
-      return step;
+      return { step, adjustments };
     });
+  }
+
+  // Record what a run needed to pass (#617) in the root `adjustments`
+  // array: `{ step_id, assertion_id, kind, message, by, attempts? }`. An
+  // entry already recorded for the same step, assertion, kind and message
+  // is not added again (S16); the one recorded is returned either way. A
+  // kind not in the kinds table, an empty message or an unknown `by`
+  // throws, and nothing is written.
+  addAdjustment(input) {
+    return this._withLock(() => {
+      this._refreshFromDisk();
+      const entry = this._pushAdjustment(adjustmentEntry(input));
+      this._persistInProgress();
+      return entry;
+    });
+  }
+
+  // Append unless its key is recorded. Compared as the file holds it: an
+  // entry read back from disk was masked at its write, so a candidate is
+  // masked the same way before the comparison.
+  _pushAdjustment(entry) {
+    const key = adjustmentKey(this._redact ? this._redact(entry) : entry);
+    const existing = this._adjustments.find((e) => adjustmentKey(e) === key || adjustmentKey(e) === adjustmentKey(entry));
+    if (existing) return existing;
+    this._adjustments.push(entry);
+    return entry;
   }
 
   // Append a TYPED observation to the run-level `observations` array — the one
@@ -562,6 +628,8 @@ class ResultStore {
         steps_executed: this._steps,
         assertion_results: this._assertions,
         observations: this._observations,
+        // Always written (#617), empty when the run needed nothing.
+        adjustments: this._adjustments,
         captured_variables: this._capturedVariables,
         summary:
           summary ||

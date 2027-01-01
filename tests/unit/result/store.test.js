@@ -609,3 +609,155 @@ describe('ResultStore refuses an invalid run id before any fs call', () => {
     expect(calls).toEqual(Object.fromEntries(FS_METHODS.map((m) => [m, 0])));
   });
 });
+
+// #617: the root `adjustments` array — what a run needed to pass.
+describe('adjustments (#617)', () => {
+  const { ADJUSTMENT_KINDS, ADJUSTMENT_BY } = require('../../../src/result/adjustment-kinds');
+  const schema = JSON.parse(fs.readFileSync(RESULT_SCHEMA_PATH, 'utf8'));
+  let n = 0;
+  const freshStore = (opts = {}) => new ResultStore({
+    runId: `run_20270101_0900${String(n++).padStart(2, '0')}`, scenarioId: 'adj', projectRoot: tmpRoot(), ...opts,
+  });
+  const inProgress = (store) => JSON.parse(fs.readFileSync(store.file, 'utf8'));
+
+  test('the schema kind and by enums are the kinds table', () => {
+    const items = schema.properties.adjustments.items;
+    expect(items.properties.kind.enum).toEqual(ADJUSTMENT_KINDS.map((r) => r.kind));
+    expect(items.properties.by.enum).toEqual([...ADJUSTMENT_BY]);
+    expect(schema.required).not.toContain('adjustments');
+  });
+
+  test('S1/S31: a run with none writes adjustments: [], right after observations', () => {
+    const store = freshStore();
+    store.addStep({ step_id: 's1', status: 'pass' });
+    const result = store.finalize({});
+    expect(result.adjustments).toEqual([]);
+    const keys = Object.keys(result);
+    expect(keys[keys.indexOf('observations') + 1]).toBe('adjustments');
+  });
+
+  test('addAdjustment records the entry shape, by glight unless told', () => {
+    const store = freshStore();
+    const entry = store.addAdjustment({ step_id: 's1', kind: 'first_of_many', message: 'matched 3; used the first' });
+    expect(entry).toEqual({ step_id: 's1', assertion_id: null, kind: 'first_of_many', message: 'matched 3; used the first', by: 'glight' });
+    store.addAdjustment({ step_id: 's4', assertion_id: 'a1', kind: 'screen_unsettled', message: 'still moving' });
+    store.addAdjustment({ step_id: 's5', kind: 'first_of_many', message: 'agent saw it', by: 'agent' });
+    const result = store.finalize({});
+    expect(result.adjustments).toEqual([
+      entry,
+      { step_id: 's4', assertion_id: 'a1', kind: 'screen_unsettled', message: 'still moving', by: 'glight' },
+      { step_id: 's5', assertion_id: null, kind: 'first_of_many', message: 'agent saw it', by: 'agent' },
+    ]);
+    const validate = ajvValidator();
+    expect(validate(result)).toBe(true);
+  });
+
+  test('is persisted in progress and read back by the next process', () => {
+    const projectRoot = tmpRoot();
+    const runId = 'run_20270101_091000';
+    new ResultStore({ runId, scenarioId: 'adj', projectRoot }).addAdjustment({ step_id: 's1', kind: 'app_refocused', message: 'm' });
+    const second = new ResultStore({ runId, scenarioId: 'adj', projectRoot });
+    expect(inProgress(second).adjustments).toHaveLength(1);
+    second.addStep({ step_id: 's3', status: 'pass', attempts: 2 });
+    expect(second.finalize({}).adjustments.map((a) => a.kind)).toEqual(['app_refocused', 'retried']);
+  });
+
+  test('throws on a kind not in the table, and writes nothing', () => {
+    const store = freshStore();
+    for (const kind of ['bogus', 'reached', 'constructor', undefined]) {
+      expect(() => store.addAdjustment({ step_id: 's', kind, message: 'x' })).toThrow(/unknown adjustment kind/);
+    }
+    expect(store.finalize({}).adjustments).toEqual([]);
+  });
+
+  test.each([[''], ['   '], [null], [undefined]])('throws on an empty message (%p)', (message) => {
+    const store = freshStore();
+    expect(() => store.addAdjustment({ step_id: 's', kind: 'retried', message })).toThrow(/message/);
+    expect(store.finalize({}).adjustments).toEqual([]);
+  });
+
+  test('throws on a by that is not glight or agent, and on a missing step', () => {
+    const store = freshStore();
+    expect(() => store.addAdjustment({ step_id: 's', kind: 'retried', message: 'x', by: 'mauto' })).toThrow(/by/);
+    expect(() => store.addAdjustment({ kind: 'retried', message: 'x' })).toThrow(/step_id/);
+  });
+
+  test('S16: the same step, assertion, kind and message is recorded once; another message is another entry', () => {
+    const store = freshStore();
+    const first = store.addAdjustment({ step_id: 's', kind: 'first_of_many', message: 'matched 2' });
+    expect(store.addAdjustment({ step_id: 's', kind: 'first_of_many', message: 'matched 2', by: 'agent' })).toEqual(first);
+    store.addAdjustment({ step_id: 's', kind: 'first_of_many', message: 'matched 3' });
+    store.addAdjustment({ step_id: 's', assertion_id: 'a', kind: 'first_of_many', message: 'matched 2' });
+    store.addAdjustment({ step_id: 't', kind: 'first_of_many', message: 'matched 2' });
+    expect(store.finalize({}).adjustments).toHaveLength(4);
+  });
+
+  describe('addStep derives retried and failure_skipped (S24, S26)', () => {
+    test('retried from attempts on a passed step, beside the flakiness observation', () => {
+      const store = freshStore();
+      store.addStep({ step_id: 's2', status: 'pass', attempts: 2 });
+      const result = store.finalize({});
+      expect(result.adjustments).toEqual([
+        { step_id: 's2', assertion_id: null, kind: 'retried', message: 'passed on attempt 2', by: 'glight', attempts: 2 },
+      ]);
+      expect(result.observations.map((o) => o.type)).toEqual(['flakiness']);
+    });
+
+    test.each([
+      ['--attempts 1', { status: 'pass', attempts: 1 }],
+      ['no --attempts', { status: 'pass' }],
+      ['a failed step after 3', { status: 'fail', attempts: 3 }],
+      ['a condition skip', { status: 'skipped' }],
+      ['a step left to the agent', { status: 'skipped', error_message: 'needs an agent', needs_agent: true }],
+    ])('%s records none', (_name, input) => {
+      const store = freshStore();
+      store.addStep({ step_id: 's', ...input });
+      expect(store.finalize({}).adjustments).toEqual([]);
+    });
+
+    test('failure_skipped from a skipped step with its error; the run still passes', () => {
+      const store = freshStore();
+      store.addStep({ step_id: 'promo', status: 'skipped', error_message: 'element "Promo" not found' });
+      const result = store.finalize({});
+      expect(result.adjustments).toEqual([{
+        step_id: 'promo', assertion_id: null, kind: 'failure_skipped',
+        message: 'failed and was skipped: element "Promo" not found', by: 'glight',
+      }]);
+      expect(result.status).toBe('passed');
+    });
+
+    test('addStep still returns the step record; recordStep also returns what it derived', () => {
+      const store = freshStore();
+      const step = store.addStep({ step_id: 'a', status: 'pass', attempts: 3 });
+      expect(Object.keys(step)).not.toContain('adjustments');
+      expect(step.retry_count).toBe(2);
+      const { step: recorded, adjustments } = store.recordStep({ step_id: 'b', status: 'pass', attempts: 2 });
+      expect(recorded.step_id).toBe('b');
+      expect(adjustments).toEqual([
+        { step_id: 'b', assertion_id: null, kind: 'retried', message: 'passed on attempt 2', by: 'glight', attempts: 2 },
+      ]);
+      expect(store.recordStep({ step_id: 'c', status: 'pass' }).adjustments).toEqual([]);
+    });
+
+    test('S30: a pending step replaced by the agent leaves none behind and adds the agent\'s', () => {
+      const store = freshStore();
+      store.addStep({ step_id: 's3', status: 'skipped', error_message: 'needs an agent', needs_agent: true });
+      store.addStep({ step_id: 's3', status: 'pass', attempts: 2 });
+      expect(store.finalize({}).adjustments.map((a) => a.kind)).toEqual(['retried']);
+    });
+
+    test('recording one step twice records its derived entry once', () => {
+      const store = freshStore();
+      store.addStep({ step_id: 's', status: 'pass', attempts: 2 });
+      store.addStep({ step_id: 's', status: 'pass', attempts: 2 });
+      expect(store.finalize({}).adjustments).toHaveLength(1);
+    });
+  });
+
+  test('S23: adjustments never change the status', () => {
+    const store = freshStore();
+    store.addStep({ step_id: 's', status: 'pass', attempts: 2 });
+    for (const { kind } of ADJUSTMENT_KINDS) store.addAdjustment({ step_id: 's', kind, message: `a ${kind}` });
+    expect(store.finalize({}).status).toBe('passed');
+  });
+});

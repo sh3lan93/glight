@@ -58,6 +58,18 @@ const RESULT_CAPABILITIES = {
     writeCheck: 'substring',
     schemaPointer: '/properties/observations',
   },
+  // #617: `retried` and `failure_skipped` are derived by the store from the
+  // step record into the root `adjustments` array (stepAdjustments in
+  // src/result/adjustment-kinds.js): `--attempts` on a passed step, `--status
+  // skipped` with `--error-message`.
+  adjustment_derived: {
+    verb: 'add-step',
+    flags: ['--attempts', '--status', '--error-message'],
+    store: 'addStep',
+    writes: 'stepAdjustments({ step_id, status: normalized',
+    writeCheck: 'substring',
+    schemaPointer: '/properties/adjustments',
+  },
   observation: {
     verb: 'add-step',
     flags: ['--observation'],
