@@ -6,8 +6,11 @@
 // read ("uiautomator dump: exit status 255"): the mobilecli daemon's verbose
 // log, logcat and the host adb server log. The job must keep them (S17), hold
 // no secret and dump no environment (S18), and answer with the E2E's own exit
-// status whether or not a capture worked (S19). That the files are really in
-// the artifact only a CI run shows.
+// status whether or not a capture worked (S19). Logcat starts only after the
+// app is installed, and a failed install is tried once more after the device
+// is back, because on one run the emulator dropped adb's connection right
+// after boot, at the install. That the files are really in the artifact only a
+// CI run shows.
 //
 // Each rule is a function over a parsed workflow that returns its problems, and
 // each is run against a broken copy too, so none can pass without looking.
@@ -24,6 +27,19 @@ const LOGCAT = `adb logcat -v threadtime > "${LOGS}/logcat.txt"`;
 const DAEMON = 'daemon start --verbose';
 const DAEMON_COPY = `cp "$MOBILECLI_HOME/daemon.log" "${LOGS}/mobilecli-daemon.log"`;
 const ADB_COPY = `cp "/tmp/adb.$(id -u).log" "${LOGS}/adb-server.log"`;
+const APK = 'sample-app/build/app/outputs/flutter-apk/app-debug.apk';
+const INSTALL = `adb install ${APK}`;
+// The one install line: the install, once more after a bounded wait for the
+// device and a pause, and when that fails too, the adb log kept and the job
+// failed.
+const INSTALL_LINE = new RegExp(
+  `^${esc(INSTALL)} \\|\\| \\{ timeout (\\d+) adb wait-for-device && sleep (\\d+) && ${esc(INSTALL)}; \\} ` +
+    `\\|\\| \\{ ${esc(ADB_COPY)} 2>/dev/null; exit 1; \\}$`,
+);
+
+function esc(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
 
 function emulatorJob(wf) {
   const job = Object.values(wf.jobs).find((j) => stepsUsing({ jobs: { j } }, EMULATOR).length);
@@ -55,7 +71,12 @@ function captureProblems(wf) {
   };
 
   before('mkdir', (l) => l.startsWith(MKDIR));
-  before('logcat', (l) => l.includes(LOGCAT) && /(^|[^&])&$/.test(l));
+  const install = lines.findIndex((l) => l.startsWith(INSTALL));
+  const logcat = lines.findIndex((l) => l.includes(LOGCAT) && /(^|[^&])&$/.test(l));
+  if (install < 0 || install >= e2e) problems.push('no install line before the E2E');
+  if (logcat < 0 || logcat >= e2e) problems.push('no logcat line before the E2E');
+  else if (install >= 0 && logcat < install) problems.push('logcat starts before the app is installed');
+  if (install >= 0) problems.push(...installProblems(lines[install]));
 
   const daemon = before('verbose daemon', (l) => l.includes(DAEMON));
   if (daemon) {
@@ -70,6 +91,7 @@ function captureProblems(wf) {
     }
   }
 
+  if (!lines[e2e].startsWith(`${HARNESS};`)) problems.push('the E2E line runs something before the harness');
   const afterHarness = lines[e2e].slice(lines[e2e].indexOf(HARNESS));
   if (!afterHarness.includes(DAEMON_COPY)) problems.push('daemon.log is not copied after the E2E');
   if (!afterHarness.includes(ADB_COPY)) problems.push('the adb server log is not copied after the E2E');
@@ -87,6 +109,19 @@ function captureProblems(wf) {
     (s) => isAlways(s.if) && s.with.path === env.E2E_ARTIFACTS_DIR,
   );
   if (!uploaded) problems.push('no always() upload of E2E_ARTIFACTS_DIR');
+  return problems;
+}
+
+// The install is tried at most twice, the second time only after the device
+// is listed again within a time limit and a short pause; both failing keeps
+// the adb log and fails the job.
+function installProblems(line) {
+  const m = INSTALL_LINE.exec(line);
+  if (!m) return [`the install line is not the install, a bounded retry, and a failure that keeps the adb log: ${line}`];
+  const problems = [];
+  const [, waitS, pauseS] = m.map(Number);
+  if (!(waitS > 0 && waitS <= 120)) problems.push(`the wait for the device is not bounded to 1-120 s: ${waitS}`);
+  if (!(pauseS > 0 && pauseS <= 30)) problems.push(`the pause before the second install is not 1-30 s: ${pauseS}`);
   return problems;
 }
 
@@ -116,6 +151,11 @@ function outcomeProblems(wf) {
   const lines = scriptLines(wf);
   const last = lines[lines.length - 1];
   for (const line of lines.slice(0, -1)) {
+    // The install is the one line before the E2E that must fail the job.
+    if (line.startsWith(INSTALL)) {
+      if (!line.endsWith('exit 1; }')) problems.push(`a failed install does not fail the job: ${line}`);
+      continue;
+    }
     if (!/\|\| true$|(^|[^&])&$/.test(line)) problems.push(`a capture line can fail the job: ${line}`);
   }
   if (!last.includes(`${HARNESS}; status=$?; `)) {
@@ -141,7 +181,8 @@ describe('Android E2E device logs (#637)', () => {
   const rewrite = (from, to) =>
     broken((wf) => {
       const step = emulatorStep(wf);
-      expect(step.with.script).toContain(from);
+      if (from instanceof RegExp) expect(step.with.script).toMatch(from);
+      else expect(step.with.script).toContain(from);
       step.with.script = step.with.script.replace(from, to);
     });
   const dropLine = (containing) =>
@@ -167,7 +208,23 @@ describe('Android E2E device logs (#637)', () => {
     ['another mobilecli is started', () => rewrite('$RUNNER_TEMP/glight-prefix', '$PWD/node_modules')],
     ['the daemon log goes nowhere', () => rewrite('>> "$MOBILECLI_HOME/daemon.log"', '>> /dev/null')],
     ['the daemon log copy is gone', () => rewrite(DAEMON_COPY, 'true')],
-    ['the adb log copy is gone', () => rewrite(ADB_COPY, 'true')],
+    ['the adb log copy is gone', () => rewrite(`${HARNESS}; status=$?; ${DAEMON_COPY} 2>/dev/null || true; ${ADB_COPY}`, `${HARNESS}; status=$?; ${DAEMON_COPY} 2>/dev/null || true; true`)],
+    ['logcat starts before the install', () => broken((wf) => {
+      const step = emulatorStep(wf);
+      const lines = step.with.script.split('\n');
+      const i = lines.findIndex((l) => l.includes('adb logcat'));
+      const [logcat] = lines.splice(i, 1);
+      lines.splice(lines.findIndex((l) => l.includes(INSTALL)), 0, logcat);
+      step.with.script = lines.join('\n');
+    })],
+    ['the install is gone', () => dropLine(INSTALL)],
+    ['the install is not retried', () => rewrite(/ \|\| \{ timeout 60 .*?; \} (?=\|\|)/, ' ')],
+    ['the wait for the device is unbounded', () => rewrite('timeout 60 adb wait-for-device', 'adb wait-for-device')],
+    ['the wait for the device is too long', () => rewrite('timeout 60 ', 'timeout 900 ')],
+    ['there is no pause before the second install', () => rewrite(' && sleep 5', '')],
+    ['the second try does not install', () => rewrite(`&& sleep 5 && ${INSTALL};`, '&& sleep 5;')],
+    ['a failed install keeps no adb log', () => rewrite(`{ ${ADB_COPY} 2>/dev/null; exit 1; }`, '{ exit 1; }')],
+    ['the E2E line installs again', () => rewrite(`${HARNESS}; status`, `${INSTALL} && ${HARNESS}; status`)],
     ['MOBILECLI_HOME is unset', () => broken((wf) => delete emulatorStep(wf).env.MOBILECLI_HOME)],
     [
       'MOBILECLI_HOME is uploaded',
@@ -220,6 +277,7 @@ describe('Android E2E device logs (#637)', () => {
     ['the daemon log copy can fail', () => rewrite('mobilecli-daemon.log" 2>/dev/null || true', 'mobilecli-daemon.log"')],
     ['the adb log copy can fail', () => rewrite('adb-server.log" 2>/dev/null || true', 'adb-server.log"')],
     ['a line follows the E2E', () => rewrite('exit $status', 'exit $status\necho done || true')],
+    ['a failed install is swallowed', () => rewrite('exit 1; }', 'true; }')],
   ])('S19 fails when %s', (_, mutate) => {
     expect(outcomeProblems(mutate())).not.toEqual([]);
   });

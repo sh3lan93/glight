@@ -89,10 +89,15 @@ jobs:
       # host adb client failing to connect. The mobilecli daemon log, logcat and
       # the adb server log kept under device-logs/ in the artifacts would name
       # the adb error. The script:
-      #   - streams logcat in the background for the whole run;
       #   - on the mobilecli leg only, starts the installed engine's own
       #     mobilecli daemon verbose before the first verb, so the engine's later
       #     calls use it;
+      #   - installs the app, and once more after the device is back (at most
+      #     60 s) and a 5 s pause when the first install fails: on one run the
+      #     emulator dropped adb's connection 0.9 s after boot, right at the
+      #     install. When both fail, it keeps the adb server log and fails;
+      #   - only then streams logcat in the background, so nothing new touches
+      #     adb in the second after boot;
       #   - copies both daemon logs while the emulator is still up (the action
       #     stops it when the script ends), and exits with the E2E's own status.
       # A capture that fails never fails the job, and nothing here reads a secret.
@@ -120,9 +125,10 @@ jobs:
           # Each line runs as its own `sh -c`, so keep commands single-line.
           script: |
             mkdir -p "$E2E_ARTIFACTS_DIR/device-logs" "$MOBILECLI_HOME" || true
-            nohup adb logcat -v threadtime > "$E2E_ARTIFACTS_DIR/device-logs/logcat.txt" 2>&1 < /dev/null &
             if [ "$E2E_ENGINE" = mobilecli ]; then nohup "$(find "$RUNNER_TEMP/glight-prefix" -type f -name mobilecli-linux-amd64 | head -n 1)" daemon start --verbose >> "$MOBILECLI_HOME/daemon.log" 2>&1 < /dev/null & fi || true
-            adb install sample-app/build/app/outputs/flutter-apk/app-debug.apk && node sample-app/scripts/run-e2e.mjs; status=$?; cp "$MOBILECLI_HOME/daemon.log" "$E2E_ARTIFACTS_DIR/device-logs/mobilecli-daemon.log" 2>/dev/null || true; cp "/tmp/adb.$(id -u).log" "$E2E_ARTIFACTS_DIR/device-logs/adb-server.log" 2>/dev/null || true; exit $status
+            adb install sample-app/build/app/outputs/flutter-apk/app-debug.apk || { timeout 60 adb wait-for-device && sleep 5 && adb install sample-app/build/app/outputs/flutter-apk/app-debug.apk; } || { cp "/tmp/adb.$(id -u).log" "$E2E_ARTIFACTS_DIR/device-logs/adb-server.log" 2>/dev/null; exit 1; }
+            nohup adb logcat -v threadtime > "$E2E_ARTIFACTS_DIR/device-logs/logcat.txt" 2>&1 < /dev/null &
+            node sample-app/scripts/run-e2e.mjs; status=$?; cp "$MOBILECLI_HOME/daemon.log" "$E2E_ARTIFACTS_DIR/device-logs/mobilecli-daemon.log" 2>/dev/null || true; cp "/tmp/adb.$(id -u).log" "$E2E_ARTIFACTS_DIR/device-logs/adb-server.log" 2>/dev/null || true; exit $status
 
       - name: Upload E2E artifacts
         if: always()
