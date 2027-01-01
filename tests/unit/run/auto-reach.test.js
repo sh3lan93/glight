@@ -589,7 +589,9 @@ describe('S19, S20, S21: where it never applies', () => {
     const on = await exec(sc, { screens: [[HOME]] });
     fs.rmSync(path.join(projectRoot, '.glight'), { recursive: true, force: true });
     const off = await exec(sc, { screens: [[HOME]], run: { auto_reach: false } });
-    expect(on.bridge.calls).toEqual(off.bridge.calls);
+    // The failure evidence's read carries its deadline (#637), a clock time.
+    const calls = (b) => b.calls.map(({ method, args }) => ({ method, args: args.map((a) => (a && a.deadline ? {} : a)) }));
+    expect(calls(on.bridge)).toEqual(calls(off.bridge));
     expect(on.reached).toEqual([]);
   });
 

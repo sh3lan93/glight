@@ -18,6 +18,7 @@ const { preconditionHandlerFor } = require('./actions/preconditions');
 const { runAssertion } = require('./assertions');
 const { NO_TRACE } = require('./trace');
 const { makePollUntil } = require('./poll');
+const { readRetryScope } = require('./read-retries');
 const { blockTypes } = require('../scenario/variables');
 const { isTimeoutError } = require('../device/device-call');
 const {
@@ -127,6 +128,8 @@ async function runScenario({
   const assertions = Array.isArray(scenario.assertions) ? scenario.assertions : [];
   // What the run remembers of the steps already done (statuses, snapshots).
   const state = createRunState(assertions);
+  // Which step or assertion a retried screen read belongs to (#637).
+  const readRetries = readRetryScope(bridge);
   const ctx = {
     scenario, bridge, store, evaluator, catalog, projectRoot, runId, clock, trace, recordFailure, settings, variables, pollUntil, state,
     declaredVariables, scope,
@@ -137,6 +140,7 @@ async function runScenario({
     // resolves to is added to (#535; src/run/variables.js). Every scope of
     // the run shares both: a call's ctx is a copy of its caller's.
     env, secrets,
+    readRetries,
   };
   // The assertions that follow a step, once it (and its sub_steps) is done,
   // recorded through `recordCtx`, which every caller names: this ctx, or the
@@ -185,12 +189,15 @@ async function runScenario({
       // assertions run: they describe the screen the scenario expects either way.
       await afterStep(step.id, ctx);
     }
+    // The reads after the stop belong to no step: a retry among them records
+    // nothing (#637).
+    await readRetries.within(null, () => recordEvidence({ failures, bridge, store, evaluator, scenario, platform, baseline, limitMs }));
   } catch (err) {
     recordAbort(store, current, err);
     throw err;
+  } finally {
+    readRetries.close();
   }
-
-  await recordEvidence({ failures, bridge, store, evaluator, scenario, platform, baseline, limitMs });
 
   // No status: what a run's records add up to is defined once, by
   // deriveRunStatus (src/result/outcome.js), applied when finalizeRun

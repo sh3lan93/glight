@@ -286,7 +286,9 @@ async function readAfterStop({
     if ('value' in front && typeof front.value === 'string') out.app_in_front = front.value;
 
     if (needElements) {
-      const list = await read('listElements');
+      // The bridge's retry of a broken read (#637) stops at the same limit
+      // this read does, on the bridge's clock.
+      const list = await read('listElements', { deadline: Date.now() + limitMs });
       if ('value' in list && Array.isArray(list.value)) out.elements = list.value;
     }
 

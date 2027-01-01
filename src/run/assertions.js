@@ -9,6 +9,7 @@ const { runArtifacts } = require('./screenshots');
 const { isTypedRefusal } = require('../output/typed-refusal');
 const { isTimeoutError } = require('../device/device-call');
 const { watchReads } = require('./evidence');
+const { READ_RETRIED_MESSAGE, NO_READ_RETRIES } = require('./read-retries');
 
 // What a failed assertion had read, for its failure evidence entry (#618):
 // the element list and screen size observe() (or the reference decision)
@@ -115,9 +116,15 @@ async function runAssertion(assertion, ctx) {
   let error = null;
   // The verdict's reads are watched, for a failure's evidence (#618).
   const watcher = watchReads(ctx.bridge);
+  // A read of this verdict that was retried (#637), errored verdict or not.
+  const retried = [];
+  const { within } = ctx.readRetries || NO_READ_RETRIES;
   try {
     resolved = substituteAssertion(assertion, variables, ctx);
-    body = await verdictFor(resolved, { ...ctx, bridge: watcher.bridge });
+    body = await within(
+      () => retried.push({ kind: 'read_retried', message: READ_RETRIED_MESSAGE }),
+      () => verdictFor(resolved, { ...ctx, bridge: watcher.bridge })
+    );
   } catch (err) {
     // A refused path (a committed link to a baseline, #363) is the checkout's
     // fault, not the screen's: it ends the run environment, as every other
@@ -134,7 +141,7 @@ async function runAssertion(assertion, ctx) {
   const { adjustments = [], ...verdict } = body;
   const record = { step_id: assertion.after_step, assertion_id: assertion.id, type: assertion.type, ...verdict };
   store.addAssertion(record);
-  for (const { kind, message } of adjustments) {
+  for (const { kind, message } of [...adjustments, ...retried]) {
     store.addAdjustment({ step_id: record.step_id, assertion_id: record.assertion_id, kind, message });
   }
   if (record.status === 'failed') {

@@ -9,6 +9,7 @@ const { evaluateCondition } = require('./condition');
 const { substituteStep } = require('./variables');
 const { RunAbortError } = require('./fatal');
 const { watchReads, noteStepEvidence } = require('./evidence');
+const { READ_RETRIED_MESSAGE, NO_READ_RETRIES } = require('./read-retries');
 
 const DEFAULT_BACKOFF_MS = 1000;
 
@@ -106,13 +107,22 @@ function conditionEnv(ctx) {
 // record). A step that needs an agent (NeedsAgentError)
 // is recorded `skipped` with `needs_agent: true` and takes no failure
 // screenshot. `perform` is the step's action handler, resolved by the caller.
+// A screen read retried anywhere in this work, earlier attempts included, is
+// one `read_retried` adjustment (#637; src/run/read-retries.js).
 async function runOne(step, parent, perform) {
-  const notes = new Set();
   const adjustments = new Map();
   const adjust = (kind, message, extra = {}) => {
     const key = JSON.stringify([kind, message]);
     if (!adjustments.has(key)) adjustments.set(key, { kind, message, ...extra });
   };
+  const { within } = parent.readRetries || NO_READ_RETRIES;
+  const done = await within(() => adjust('read_retried', READ_RETRIED_MESSAGE), () => stepWork(step, parent, perform, adjust));
+  return { ...done, adjustments: [...adjustments.values()] };
+}
+
+// runOne's work: { record, outcome, notes }.
+async function stepWork(step, parent, perform, adjust) {
+  const notes = new Set();
   // What the step reads is watched, not re-read, for the failure evidence
   // (#618): the last element list and screen size of its LAST attempt (each
   // attempt starts with a clean watch, so a retried step keeps only what its
@@ -186,7 +196,7 @@ async function runOne(step, parent, perform) {
     step_duration_ms: Math.max(0, Math.round(ctx.clock.now() - startedAt)),
     ...(outcome.kind === 'needs_agent' ? { needs_agent: true } : {}),
   };
-  return { record, outcome, notes, adjustments: [...adjustments.values()] };
+  return { record, outcome, notes };
 }
 
 module.exports = { runOne, recordedStatus, isTimedOutOutcome, DEFAULT_BACKOFF_MS, DEFAULT_RETRY_ATTEMPTS };
