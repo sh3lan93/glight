@@ -329,6 +329,32 @@ Since 0.43.8 a verb that fails with `Cannot read properties of undefined
 ([#422](https://github.com/sh3lan93/glight/issues/422)), in place of
 the generic "Ensure a device or simulator is connected".
 
+### ❌ A screen read fails with "failed to run uiautomator dump: exit status 255"
+
+On Android with the default engine (mobilecli), an element read (`glight
+elements`, or a step or assertion that reads the screen) can fail with:
+
+```
+failed to dump UI from device <id>: failed to get view tree dump: failed to run uiautomator dump: exit status 255
+```
+
+Exit status 255 comes from the host `adb` client, which could not open its
+stream to the device at that moment; it is not `uiautomator` itself failing,
+and it is not the held-UiAutomation case above (that one reads `exit status
+137` or `no XML content found`). Since 3.5.0 Greenlight reads the screen once
+more, 500 ms later, when a read fails with exactly this error
+([#637](https://github.com/sh3lan93/glight/issues/637)). A `glight run` that
+passed thanks to it records a `read_retried` adjustment, and every retry is
+logged as a `device.read_retried` event in `.glight/.logs/glight.ndjson`. If the second read
+fails too, the error is reported unchanged: check `adb devices`, and restart
+the adb server (`adb kill-server`) or the emulator.
+
+In this repo's Android emulator E2E job, the artifact
+`e2e-android-artifacts-<engine>` keeps `device-logs/logcat.txt`,
+`device-logs/adb-server.log` and, on the mobilecli leg,
+`device-logs/mobilecli-daemon.log`, which name the adb error when it happens
+in CI.
+
 ### ❌ `glight open-url myapp://…` fails with "Only http:// and https:// URLs are allowed"
 
 The device engine only accepts non-web URLs when `MOBILEMCP_ALLOW_UNSAFE_URLS=1`.

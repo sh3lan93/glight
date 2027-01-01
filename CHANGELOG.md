@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.5.0-rc.5]
+
+### 🐛 Fixed
+
+- **A screen read that failed with `failed to run uiautomator dump: exit
+  status 255` is read once more**
+  ([#637](https://github.com/sh3lan93/glight/issues/637)). On Android, the
+  default engine (mobilecli) sometimes failed one element read with that
+  error: the host `adb` client could not open its stream to the device for a
+  moment, and the step or assertion that read the screen failed with it. Such
+  a read is now tried again once, after a fixed 500 ms pause, on the default
+  engine only; a timeout, any other error and every action (tap, type,
+  swipe, launch, screenshot) are never sent twice. If the second read fails
+  too, the verb fails with the same error, envelope and hint as before. A
+  `glight run` or `glight suite` run records the retry as the new adjustment
+  kind `read_retried` on the step or assertion whose read it was, so a green
+  run says so; the failure evidence's reads stay inside their limit and
+  record none. Every verb logs each retry as the `device.read_retried` event.
+  The Android emulator E2E job now keeps logcat, the adb server log and a
+  verbose mobilecli daemon log in its artifacts, to name the adb error the
+  next time it happens.
+
 ## [3.5.0-rc.4]
 
 ### ✨ Added
