@@ -164,6 +164,64 @@ describe('every adjustment kind reaches every output (#617 S33)', () => {
   });
 });
 
+// An adjustment on an inner step (#617): a subscenario call's inner step
+// (`<call id>.<inner id>`) and an inline sub-step. No step card of its own
+// carries it, so the HTML shows it only in the run's list, and hiding a kind
+// there must be caught. The screenshot kinds are on assertions, never on a
+// step, so they are not swept here.
+const CALL = BASE.steps_executed[0].step_id;
+const PARENT = BASE.steps_executed[1].step_id;
+const INNER = Object.freeze({ subscenario: `${CALL}.inner_tap`, inline: `${PARENT}_child` });
+const subEntry = (step_id) => ({ step_id, status: 'passed', screenshot: null, error_message: null });
+const STEP_ROWS = ADJUSTMENT_KINDS.filter((row) => row.agent !== 'assertion');
+
+function withInner(adjustments) {
+  const steps = BASE.steps_executed.map((step) => {
+    if (step.step_id === CALL) return { ...step, sub_steps_executed: [subEntry(INNER.subscenario)] };
+    if (step.step_id === PARENT) return { ...step, sub_steps_executed: [subEntry(INNER.inline)] };
+    return step;
+  });
+  return { ...BASE, steps_executed: steps, adjustments };
+}
+
+const innerEntry = (row, where) => ({
+  step_id: INNER[where], assertion_id: null, kind: row.kind, message: `inner message for ${row.kind}`, by: 'glight',
+});
+
+// [kind on where] for every step row the HTML does not show on an inner step.
+function innerHtmlGaps(rows, render) {
+  const gaps = [];
+  for (const row of rows) {
+    for (const where of Object.keys(INNER)) {
+      const none = render(withInner([]));
+      const one = render(withInner([innerEntry(row, where)]));
+      if (!(occurrences(one, row.kind) > occurrences(none, row.kind))) gaps.push(`${row.kind} on ${where}`);
+    }
+  }
+  return gaps;
+}
+
+const htmlOf = (result) => toHtml([result]).html;
+
+describe('an adjustment on an inner step reaches the HTML run list (#617)', () => {
+  test('the fixture has a subscenario call and an inline parent, and the sweep reads rows', () => {
+    const { isCallEntry } = require('../../src/result/report-context');
+    const [call, parent] = withInner([]).steps_executed;
+    expect(isCallEntry(call)).toBe(true);
+    expect(isCallEntry(parent)).toBe(false);
+    expect(STEP_ROWS.length).toBeGreaterThan(0);
+  });
+
+  test('each step kind on a subscenario inner step and on an inline sub-step is shown', () => {
+    expect(innerHtmlGaps(STEP_ROWS, htmlOf)).toEqual([]);
+  });
+
+  test('the run list is the only place it is shown: without the list the kind is gone', () => {
+    const withoutList = (result) => htmlOf(result).replace(/<h3>Adjustments \(\d+\)<\/h3><ul class="adjustments">.*?<\/ul>/s, '');
+    expect(innerHtmlGaps(STEP_ROWS, withoutList)).toHaveLength(STEP_ROWS.length * Object.keys(INNER).length);
+  });
+});
+
 describe('guards the guard', () => {
   test('a row no output can show is reported (a kind added to the table alone)', () => {
     const fake = Object.freeze({ kind: 'reached', agent: 'none', by: null, refusal: 'x' });
@@ -187,5 +245,11 @@ describe('guards the guard', () => {
     };
     const gaps = parserGaps(ADJUSTMENT_KINDS, lenient);
     expect(gaps).toEqual(expect.arrayContaining(['add-step accepts derived kind retried', 'add-step accepts none kind app_refocused']));
+  });
+
+  test('an HTML list that hides one kind on an inner step is reported', () => {
+    const [victim] = STEP_ROWS;
+    const hiding = (result) => htmlOf(result).replace(new RegExp(`<li><strong>${victim.kind}</strong>.*?</li>`, 'gs'), '');
+    expect(innerHtmlGaps(STEP_ROWS, hiding)).toEqual([`${victim.kind} on subscenario`, `${victim.kind} on inline`]);
   });
 });
