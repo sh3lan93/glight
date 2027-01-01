@@ -7,69 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [3.5.0-rc.6]
+## [3.5.0]
 
-### 🐛 Fixed
-
-- **A screen read that failed with `failed to run uiautomator dump: exit
-  status 255` is read once more**
-  ([#637](https://github.com/sh3lan93/glight/issues/637)). On Android, the
-  default engine (mobilecli) sometimes failed one element read with that
-  error: the host `adb` client could not open its stream to the device for a
-  moment, and the step or assertion that read the screen failed with it. Such
-  a read is now tried again once, after a fixed 2-second pause, on the default
-  engine only; a timeout, any other error and every action (tap, type,
-  swipe, launch, screenshot) are never sent twice. If the second read fails
-  too, the verb fails with the same error, envelope and hint as before. A
-  `glight run` or `glight suite` run records the retry as the new adjustment
-  kind `read_retried` on the step or assertion whose read it was, so a green
-  run says so; the failure evidence's reads stay inside their limit and
-  record none. Every verb logs each retry as the `device.read_retried` event.
-  The Android emulator E2E job now keeps logcat, the adb server log and a
-  verbose mobilecli daemon log in its artifacts, to name the adb error the
-  next time it happens.
-
-## [3.5.0-rc.5]
+Scenario repair ([#615](https://github.com/sh3lan93/glight/issues/615)).
+A failed run now records what the device showed, a passing run says what it
+needed to pass, `glight run` can reach an element off screen when you turn
+it on, and a new guide takes a failed run to a tested scenario change that
+you approve, or to a bug report. The proof on real devices, including the
+agent trial, is recorded in
+[#622](https://github.com/sh3lan93/glight/issues/622). This release folds
+the release candidates 3.5.0-rc.1 to 3.5.0-rc.6. Everything is additive: a
+result, scenario or config written before 3.5 reads as before.
 
 ### ✨ Added
 
-- **`glight guide repair` and `/glight-repair`**
-  ([#621](https://github.com/sh3lan93/glight/issues/621), part of
-  [#615](https://github.com/sh3lan93/glight/issues/615)). The new guide takes a
-  failed run (a run id or a result file), runs the scenario once more, names
-  the cause, and proposes a tested scenario change that you approve, or a bug
-  report. `glight init` installs it for every host and `glight mcp` serves it
-  as a prompt. A failed `glight run`, `glight suite` or
-  `glight result finalize` names it in the hint, and the execute guide mentions
-  it. `glight doctor` reports an install from before this release as out of
-  date; run `glight init` again to add the new files.
+- **`glight scenario compare <before> <after>`**
+  ([#620](https://github.com/sh3lan93/glight/issues/620), part of
+  [#615](https://github.com/sh3lan93/glight/issues/615)). Lists what changed
+  between two scenario files, or two subscenario files, as written:
+  `steps_changed` (steps added, removed, edited or moved, nested `sub_steps`
+  included), `checks_changed` (assertions removed or edited, and steps made
+  easier to skip by `optional`, `on_failure: skip`, a new or changed
+  `condition`, or a move under a parent that skips them) and `checks_added`.
+  Steps and assertions are matched by id; the ids and other root fields are
+  in no list. Read-only, no device, exit `0` with or without changes; a kind
+  mix, a file `validate` refuses and a duplicate step or assertion id are
+  `invalid_input`.
+- **`glight validate` returns `data.sha256`**
+  ([#620](https://github.com/sh3lan93/glight/issues/620)): the value a run of
+  the same file records as `executor.scenario_sha256`, covering every
+  subscenario the file reaches.
 
-## [3.5.0-rc.4]
-
-### ✨ Added
-
-- **`glight run` can reach an element that is off screen**
-  ([#619](https://github.com/sh3lan93/glight/issues/619), part of
-  [#615](https://github.com/sh3lan93/glight/issues/615)). With the new config
-  key `run.auto_reach` set to `true`, a `tap`, `long_press`, `double_tap`,
-  `capture_value` or `wait_for_element` step whose target is not on screen
-  waits for it, then scrolls up or down to it; a target listed above or below
-  the screen is scrolled to at once. The new key `run.reach_wait_ms` (default
-  5000) sets the wait; a step's `wait_config.timeout_ms` wins, `0` scrolls at
-  once and `--timeout-ms` caps it. The run acts only on an element whose whole
-  text or label is the target (ignoring case and surrounding spaces), the only
-  one of its name, fully on screen and no longer moving; anything else fails
-  the step with a message that says what was tried and why it stopped. It
-  never applies to assertions, conditions, or steps and calls the scenario
-  lets fail, and it runs only on a step's last retry attempt. Each use is
-  recorded as a `reached` adjustment with `swipes` and `waited_ms`. A failed
-  run whose step target was listed off screen, with the setting off, has a
-  hint naming `glight config set run.auto_reach true`. With the setting off,
-  which is the default, a run behaves as before.
-
-## [3.5.0-rc.3]
-
-### ✨ Added
+- **A passing run says what it needed to pass** (#617, PRD #615). A result
+  gains an `adjustments` list: each thing the run needed that the scenario
+  did not say, such as a step that passed only on a retry, a failure that
+  `optional` or `on_failure: skip` let go, the first of several matching
+  elements, the app brought back to the front, a wait with no loading check
+  configured, a screenshot compared before the screen settled, or a new
+  baseline. Each entry names its step or assertion, its kind, a message and
+  who recorded it (`by`: `glight` or `agent`). The run still passes with the
+  same exit code. `glight run` counts them in `data.adjustments`, names them
+  in its hint and lists them with `--human`; `glight suite` counts them per
+  scenario and in `totals.passed_with_adjustments`; the HTML and JUnit
+  reports show them. An agent that drives the steps itself records them too:
+  `result add-step` derives `retried` and `failure_skipped` from `--attempts`
+  and `--status skipped --error-message`, a new repeatable
+  `--adjustment first_of_many:<message>` records what only the agent saw, and
+  `glight assert screenshot_match` puts its kinds in `data.adjustments` and in
+  the `Record it:` command for `result add-assertion --adjustment`. The
+  execute guide teaches both. A result written before this has no list and
+  reads as none.
 
 - **A failed run records what the device showed**
   ([#618](https://github.com/sh3lan93/glight/issues/618), part of
@@ -92,50 +79,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that an uploaded result now holds the failing screen's text. A result
   written before this has no `failure_evidence`.
 
-## [3.5.0-rc.2]
+- **`glight run` can reach an element that is off screen**
+  ([#619](https://github.com/sh3lan93/glight/issues/619), part of
+  [#615](https://github.com/sh3lan93/glight/issues/615)). With the new config
+  key `run.auto_reach` set to `true`, a `tap`, `long_press`, `double_tap`,
+  `capture_value` or `wait_for_element` step whose target is not on screen
+  waits for it, then scrolls up or down to it; a target listed above or below
+  the screen is scrolled to at once. The new key `run.reach_wait_ms` (default
+  5000) sets the wait; a step's `wait_config.timeout_ms` wins, `0` scrolls at
+  once and `--timeout-ms` caps it. The run acts only on an element whose whole
+  text or label is the target (ignoring case and surrounding spaces), the only
+  one of its name, fully on screen and no longer moving; anything else fails
+  the step with a message that says what was tried and why it stopped. It
+  never applies to assertions, conditions, or steps and calls the scenario
+  lets fail, and it runs only on a step's last retry attempt. Each use is
+  recorded as a `reached` adjustment with `swipes` and `waited_ms`. A failed
+  run whose step target was listed off screen, with the setting off, has a
+  hint naming `glight config set run.auto_reach true`. With the setting off,
+  which is the default, a run behaves as before.
 
-### ✨ Added
+- **`glight guide repair` and `/glight-repair`**
+  ([#621](https://github.com/sh3lan93/glight/issues/621), part of
+  [#615](https://github.com/sh3lan93/glight/issues/615)). The new guide takes a
+  failed run (a run id or a result file), runs the scenario once more, names
+  the cause, and proposes a tested scenario change that you approve, or a bug
+  report. `glight init` installs it for every host and `glight mcp` serves it
+  as a prompt. A failed `glight run`, `glight suite` or
+  `glight result finalize` names it in the hint, and the execute guide mentions
+  it. `glight doctor` reports an install from before this release as out of
+  date; run `glight init` again to add the new files.
 
-- **A passing run says what it needed to pass** (#617, PRD #615). A result
-  gains an `adjustments` list: each thing the run needed that the scenario
-  did not say, such as a step that passed only on a retry, a failure that
-  `optional` or `on_failure: skip` let go, the first of several matching
-  elements, the app brought back to the front, a wait with no loading check
-  configured, a screenshot compared before the screen settled, or a new
-  baseline. Each entry names its step or assertion, its kind, a message and
-  who recorded it (`by`: `glight` or `agent`). The run still passes with the
-  same exit code. `glight run` counts them in `data.adjustments`, names them
-  in its hint and lists them with `--human`; `glight suite` counts them per
-  scenario and in `totals.passed_with_adjustments`; the HTML and JUnit
-  reports show them. An agent that drives the steps itself records them too:
-  `result add-step` derives `retried` and `failure_skipped` from `--attempts`
-  and `--status skipped --error-message`, a new repeatable
-  `--adjustment first_of_many:<message>` records what only the agent saw, and
-  `glight assert screenshot_match` puts its kinds in `data.adjustments` and in
-  the `Record it:` command for `result add-assertion --adjustment`. The
-  execute guide teaches both. A result written before this has no list and
-  reads as none.
+### 🐛 Fixed
 
-## [3.5.0-rc.1]
-
-### ✨ Added
-
-- **`glight scenario compare <before> <after>`**
-  ([#620](https://github.com/sh3lan93/glight/issues/620), part of
-  [#615](https://github.com/sh3lan93/glight/issues/615)). Lists what changed
-  between two scenario files, or two subscenario files, as written:
-  `steps_changed` (steps added, removed, edited or moved, nested `sub_steps`
-  included), `checks_changed` (assertions removed or edited, and steps made
-  easier to skip by `optional`, `on_failure: skip`, a new or changed
-  `condition`, or a move under a parent that skips them) and `checks_added`.
-  Steps and assertions are matched by id; the ids and other root fields are
-  in no list. Read-only, no device, exit `0` with or without changes; a kind
-  mix, a file `validate` refuses and a duplicate step or assertion id are
-  `invalid_input`.
-- **`glight validate` returns `data.sha256`**
-  ([#620](https://github.com/sh3lan93/glight/issues/620)): the value a run of
-  the same file records as `executor.scenario_sha256`, covering every
-  subscenario the file reaches.
+- **A screen read that failed with `failed to run uiautomator dump: exit
+  status 255` is read once more**
+  ([#637](https://github.com/sh3lan93/glight/issues/637)). On Android, the
+  default engine (mobilecli) sometimes failed one element read with that
+  error: the host `adb` client could not open its stream to the device for a
+  moment, and the step or assertion that read the screen failed with it. Such
+  a read is now tried again once, after a fixed 2-second pause, on the default
+  engine only; a timeout, any other error and every action (tap, type,
+  swipe, launch, screenshot) are never sent twice. If the second read fails
+  too, the verb fails with the same error, envelope and hint as before. A
+  `glight run` or `glight suite` run records the retry as the new adjustment
+  kind `read_retried` on the step or assertion whose read it was, so a green
+  run says so; the failure evidence's reads stay inside their limit and
+  record none. Every verb logs each retry as the `device.read_retried` event.
+  The Android emulator E2E job now keeps logcat, the adb server log and a
+  verbose mobilecli daemon log in its artifacts, to name the adb error the
+  next time it happens.
 
 ## [3.4.3]
 
