@@ -249,7 +249,7 @@ describe('loadScenario expands calls (#446)', () => {
     const r = load(doc);
     expect(r.failure).toBeUndefined();
     expect(r.scenario).toEqual(doc);
-    expect(Object.keys(r).sort()).toEqual(['hint', 'kind', 'scenario', 'sha256', 'warnings']);
+    expect(Object.keys(r).sort()).toEqual(['authored', 'hint', 'kind', 'scenario', 'sha256', 'warnings']);
     expect(r.warnings).toEqual([]);
   });
 
