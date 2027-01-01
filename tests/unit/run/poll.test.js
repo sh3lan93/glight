@@ -3,6 +3,9 @@
 const { timeoutFor, makePollUntil } = require('../../../src/run/poll');
 const { poll } = require('../../../src/util/poll');
 const { runSettings } = require('../../../src/run/settings');
+const { waitForElement } = require('../../../src/run/actions/wait');
+const { makeRunCtx } = require('../../helpers/run-ctx');
+const { makeFakeBridge } = require('../../helpers/fake-bridge');
 
 const POLL_MS = 1500;
 const DEFAULT_TIMEOUT_MS = 30000;
@@ -80,5 +83,20 @@ describe('makePollUntil', () => {
     const pollUntil = makePollUntil({ ...SETTINGS, timeoutCapMs: 700 }, fakeClock());
     const r = await pollUntil({ wait_config: { timeout_ms: 5000 } }, async () => ({ done: true }));
     expect(r).toEqual({ outcome: { done: true }, timeoutMs: 700 });
+  });
+});
+
+// S23 (#619): the reach reads a step's timeout_ms of 0 as "no wait", but
+// wait_for_element's own budget keeps reading it as not set, so the step
+// polls for run.default_timeout_ms, with run.auto_reach on or off.
+describe('wait_for_element with timeout_ms: 0', () => {
+  test.each([false, true])('polls for the default budget (run.auto_reach %s)', async (autoReach) => {
+    const clock = fakeClock(0);
+    const settings = runSettings({ run: { auto_reach: autoReach, default_timeout_ms: 3000, poll_ms: 1000, reach_wait_ms: 0, scroll_max_swipes: 0 } });
+    const ctx = makeRunCtx(makeFakeBridge({ elements: [[]], screenSize: { width: 1080, height: 2000 } }), {
+      settings, clock, finalAttempt: true,
+    });
+    await waitForElement({ id: 'w', action: 'wait_for_element', target: 'Checkout', wait_config: { timeout_ms: 0 } }, ctx).catch(() => null);
+    expect(clock.sleeps).toEqual([1000, 1000, 1000]);
   });
 });

@@ -22,6 +22,7 @@ const { makeRedactor } = require('./secrets');
 const { adjustmentsSentence } = require('../result/adjustment-kinds');
 const { asArray } = require('../util/as-array');
 const configManager = require('../config/manager');
+const { CLI_NAME } = require('../brand');
 
 // Write every report asked for, in REPORTS order (src/result/reports.js):
 // each is what `glight result export --format <format>` would render for
@@ -219,7 +220,8 @@ async function replayAndFinalize(
   // timeout's own hint says what to check before retrying.
   const noVerdict = allTimedOut(outcome.failures) && !earlierFailure;
   const timeoutHint = noVerdict ? redactString(outcome.failures[0].error.hint || null) : null;
-  return { result, data, exitKind: exitKindOf(result.status, noVerdict), hints, timeoutHint };
+  // Whether run.auto_reach was on, for runEnvelope's off-screen hint (#619).
+  return { result, data, exitKind: exitKindOf(result.status, noVerdict), hints, timeoutHint, autoReach: settings.autoReach };
 }
 
 // What a finalized run came to: passed is ok; incomplete (exit 7) when nothing
@@ -231,9 +233,20 @@ function exitKindOf(status, noVerdict) {
   return noVerdict ? 'timeout' : 'test_failed';
 }
 
+const OFF_SCREEN_HINT = `A failed step's target is listed off screen: ${CLI_NAME} config set run.auto_reach true lets ${CLI_NAME} run scroll to it.`;
+
+// The sentence naming run.auto_reach (#619, S2), or null: only while the
+// setting is off, and only when a failed step (never an assertion) had its
+// target listed off screen, as its failure evidence says.
+function offScreenHint(result, autoReach) {
+  if (autoReach) return null;
+  const failures = asArray(result.failure_evidence && result.failure_evidence.failures);
+  return failures.some((f) => f && f.assertion_id == null && f.target_state === 'off_screen') ? OFF_SCREEN_HINT : null;
+}
+
 // `glight run`'s envelope for a run outcome, its reports already written:
 // `data` names them.
-function runEnvelope({ result, data, exitKind, hints, timeoutHint }, { projectRoot }) {
+function runEnvelope({ result, data, exitKind, hints, timeoutHint, autoReach = false }, { projectRoot }) {
   const runId = result.run_id;
   if (exitKind === 'ok') {
     // A passing run says what it needed (#617); the sentence is counts only,
@@ -252,7 +265,7 @@ function runEnvelope({ result, data, exitKind, hints, timeoutHint }, { projectRo
       data
     );
   }
-  return fail('test_failed', `run ${runId} ${result.status}`, [...hints, saved].join(' '), data);
+  return fail('test_failed', `run ${runId} ${result.status}`, [...hints, offScreenHint(result, autoReach), saved].filter(Boolean).join(' '), data);
 }
 
 // Every result handleRun returns is what a whole run came to, and says so: it is

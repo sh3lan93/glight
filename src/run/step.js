@@ -46,7 +46,9 @@ async function attempt(step, ctx, perform) {
   let lastError = null;
   for (let n = 1; n <= maxAttempts; n++) {
     try {
-      await perform(substituteStep(step, ctx.variables, ctx), ctx);
+      // The reach (#619) scrolls only on the last attempt, so a retried step
+      // first gets every retry the scenario gave it.
+      await perform(substituteStep(step, ctx.variables, ctx), { ...ctx, finalAttempt: n === maxAttempts });
       return { kind: 'passed', attempts: n, error: null };
     } catch (err) {
       if (err instanceof RunAbortError) throw err;

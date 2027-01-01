@@ -1,7 +1,7 @@
 'use strict';
 
 const { FatalStepError } = require('../fatal');
-const { resolveStep } = require('./gestures');
+const { resolveOrReach } = require('../reach');
 const { setVariable } = require('../variables');
 
 // capture_value: read the target's displayed text (the evaluator's own
@@ -11,13 +11,14 @@ const { setVariable } = require('../variables');
 // call's: `ctx.declaredVariables` is what it declares, `ctx.variables` its
 // values, and `ctx.scope` qualifies the recorded name, so a capture inside
 // call `sign_in` is recorded as `sign_in.<name>` and never overwrites a
-// caller's variable or another call's.
+// caller's variable or another call's. With run.auto_reach on, the element
+// may be one the reach waited for or scrolled to (#619).
 async function captureValue(step, ctx) {
   if (!step.capture_to) throw new FatalStepError('capture_value step has no capture_to');
   if (!Object.hasOwn(ctx.declaredVariables, step.capture_to)) {
     throw new FatalStepError(`capture_value step captures to undeclared variable "${step.capture_to}"`);
   }
-  const { element } = await resolveStep(step, ctx);
+  const { element } = await resolveOrReach(step, ctx);
   const value = ctx.evaluator.textOf(element);
   setVariable(ctx, step.capture_to, value);
 }

@@ -662,9 +662,27 @@ describe('adjustments (#617)', () => {
     expect(second.finalize({}).adjustments.map((a) => a.kind)).toEqual(['app_refocused', 'retried']);
   });
 
+  // #619: a reached entry keeps how many swipes and how long a wait the
+  // reach took, and the finalized file still validates.
+  test('keeps swipes and waited_ms on an entry, and leaves them out when not given', () => {
+    const store = freshStore();
+    const entry = store.addAdjustment({
+      step_id: 's1', kind: 'reached', message: 'reached "Checkout" after 2 swipes up (run.auto_reach)', swipes: 2, waited_ms: 0,
+    });
+    expect(entry).toEqual({
+      step_id: 's1', assertion_id: null, kind: 'reached', message: 'reached "Checkout" after 2 swipes up (run.auto_reach)',
+      by: 'glight', swipes: 2, waited_ms: 0,
+    });
+    const plain = store.addAdjustment({ step_id: 's2', kind: 'first_of_many', message: 'matched 2' });
+    expect(plain).not.toHaveProperty('swipes');
+    expect(plain).not.toHaveProperty('waited_ms');
+    const result = store.finalize({});
+    expect(ajvValidator()(result)).toBe(true);
+  });
+
   test('throws on a kind not in the table, and writes nothing', () => {
     const store = freshStore();
-    for (const kind of ['bogus', 'reached', 'constructor', undefined]) {
+    for (const kind of ['bogus', 'constructor', undefined]) {
       expect(() => store.addAdjustment({ step_id: 's', kind, message: 'x' })).toThrow(/unknown adjustment kind/);
     }
     expect(store.finalize({}).adjustments).toEqual([]);

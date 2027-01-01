@@ -83,6 +83,8 @@ const RENDERERS = {
       },
       adjustment: {
         attempts: 'a retried entry\'s message already says the attempt it passed on, and the step\'s retry_count property counts them',
+        swipes: 'a reached entry\'s message already says how many swipes it made, in which direction (#619)',
+        waited_ms: 'a reached entry\'s message already says how long it waited, when it waited (#619)',
       },
       failure_evidence: {},
       failure_evidence_entry: EVIDENCE_NOT_RENDERED,
@@ -109,6 +111,8 @@ const RENDERERS = {
       executor: {},
       adjustment: {
         attempts: 'a retried entry\'s message already says the attempt it passed on, and the step\'s retry count fact counts them',
+        swipes: 'a reached entry\'s message already says how many swipes it made, in which direction (#619)',
+        waited_ms: 'a reached entry\'s message already says how long it waited, when it waited (#619)',
       },
       failure_evidence: {},
       failure_evidence_entry: EVIDENCE_NOT_RENDERED,

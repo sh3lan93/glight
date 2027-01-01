@@ -236,7 +236,7 @@
     },
     "adjustments": {
       "type": "array",
-      "description": "What the run needed to pass that the scenario did not say (#617): a retry, a skipped failure, the first of several matches, a relaunch, an unchecked loading wait, a comparison on a screen still changing, a new baseline. Written by every finalize since 3.5 (empty when none); absent in older files, which read as none. Never changes the status.",
+      "description": "What the run needed to pass that the scenario did not say (#617): a retry, a skipped failure, the first of several matches, a target glight run waited for or scrolled to, a relaunch, an unchecked loading wait, a comparison on a screen still changing, a new baseline. Written by every finalize since 3.5 (empty when none); absent in older files, which read as none. Never changes the status.",
       "items": {
         "type": "object",
         "properties": {
@@ -250,7 +250,7 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["retried", "failure_skipped", "first_of_many", "app_refocused", "loading_unchecked", "screen_unsettled", "baseline_recorded"],
+            "enum": ["retried", "failure_skipped", "first_of_many", "reached", "app_refocused", "loading_unchecked", "screen_unsettled", "baseline_recorded"],
             "description": "What was adjusted; the closed list in src/result/adjustment-kinds.js."
           },
           "message": {
@@ -266,6 +266,16 @@
             "type": "integer",
             "minimum": 2,
             "description": "For retried: the attempt the step passed on."
+          },
+          "swipes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "For reached: how many swipes glight run made before the target was fully on screen."
+          },
+          "waited_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "For reached: how many milliseconds glight run waited for the target before it scrolled or found it."
           }
         },
         "required": ["step_id", "assertion_id", "kind", "message", "by"]

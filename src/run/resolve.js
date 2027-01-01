@@ -35,8 +35,7 @@ class TargetNotFoundError extends Error {
   // `note` the evaluator's offScreenNote for the matches left out as
   // off-screen ('' for none).
   constructor(described, seen, note = '') {
-    const listed = seen.length ? seen.map((s) => JSON.stringify(s)).join(', ') : '<nothing perceivable>';
-    super(`no element matches target ${described}${note}; on screen: ${listed}`);
+    super(`no element matches target ${described}${note}; on screen: ${seenText(seen)}`);
     this.name = 'TargetNotFoundError';
     this.target = described;
     this.seen = seen;
@@ -55,6 +54,11 @@ function perceivable(elements) {
     }
   }
   return seen;
+}
+
+// How a miss lists what is on screen: the perceivable strings, quoted.
+function seenText(seen) {
+  return seen.length ? seen.map((s) => JSON.stringify(s)).join(', ') : '<nothing perceivable>';
 }
 
 // How a miss names what it looked for: the target string, the pattern, or both.
@@ -110,4 +114,4 @@ function resolveTarget(elements, target, { onScreenMatches, offScreenNote }, { p
   };
 }
 
-module.exports = { resolveTarget, describeTarget, TargetNotFoundError, MAX_SEEN };
+module.exports = { resolveTarget, describeTarget, seenText, perceivable, TargetNotFoundError, MAX_SEEN };

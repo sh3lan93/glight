@@ -224,11 +224,11 @@ describe('an adjustment on an inner step reaches the HTML run list (#617)', () =
 
 describe('guards the guard', () => {
   test('a row no output can show is reported (a kind added to the table alone)', () => {
-    const fake = Object.freeze({ kind: 'reached', agent: 'none', by: null, refusal: 'x' });
+    const fake = Object.freeze({ kind: 'zz_new_kind', agent: 'none', by: null, refusal: 'x' });
     const gaps = outputGaps([fake], OUTPUTS);
     // The hint counts only the table's kinds, so a row the outputs do not
     // know is missing there.
-    expect(gaps).toContain('reached: glight run hint');
+    expect(gaps).toContain('zz_new_kind: glight run hint');
   });
 
   test('an output that stops showing one kind is reported', () => {

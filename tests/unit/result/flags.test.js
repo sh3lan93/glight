@@ -13,6 +13,7 @@ const {
   stepStatus,
   parseAdjustment,
 } = require('../../../src/result/flags');
+const { kindRow, acceptedKinds } = require('../../../src/result/adjustment-kinds');
 
 // #342: Object.prototype keys are unknown values, not inherited members.
 describe('prototype keys are unknown (#342)', () => {
@@ -185,8 +186,16 @@ describe('parseAdjustment', () => {
     expect(refused(`${kind}:x`).hint).toMatch(/cannot happen when the agent drives/);
   });
 
-  test('(g) reached is not a kind (yet, #619)', () => {
-    expect(refused('reached:x').error).toBe('unknown adjustment kind "reached"');
+  // #619, S26: only glight run reaches an off-screen target, so an agent
+  // cannot claim it did.
+  test('(g) reached cannot happen when the agent drives, and add-step does not list it', () => {
+    const r = refused('reached:x');
+    expect(r.error).toBe('adjustment kind "reached" cannot be given with --adjustment');
+    expect(r.hint).toContain(kindRow('reached').refusal);
+    expect(kindRow('reached').refusal).toBe(
+      'reached cannot happen when the agent drives: only glight run scrolls to a target, with run.auto_reach on');
+    expect(acceptedKinds('add-step')).not.toContain('reached');
+    expect(acceptedKinds('add-assertion')).not.toContain('reached');
   });
 
   test.each(['screen_unsettled', 'baseline_recorded'])('(h) %s on add-step belongs to add-assertion', (kind) => {

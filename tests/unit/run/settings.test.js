@@ -12,7 +12,10 @@ describe('runSettings', () => {
       scrollMaxSwipes: DEFAULTS.scrollMaxSwipes,
       loadingLabels: [],
       timeoutCapMs: null,
+      autoReach: false,
+      reachWaitMs: DEFAULTS.reachWaitMs,
     });
+    expect(DEFAULTS.reachWaitMs).toBe(5000);
   });
 
   test('reads the run block', () => {
@@ -27,6 +30,21 @@ describe('runSettings', () => {
 
   test('scroll_max_swipes may be 0 (look once, never swipe)', () => {
     expect(runSettings({ run: { scroll_max_swipes: 0 } }).scrollMaxSwipes).toBe(0);
+  });
+
+  test('auto_reach is on only for the boolean true', () => {
+    expect(runSettings({ run: { auto_reach: true } }).autoReach).toBe(true);
+    for (const v of [false, 'yes', 'true', 1, null]) {
+      expect(runSettings({ run: { auto_reach: v } }).autoReach).toBe(false);
+    }
+  });
+
+  test('reach_wait_ms is read when an integer of 0 or more, else falls back to 5000', () => {
+    expect(runSettings({ run: { reach_wait_ms: 2000 } }).reachWaitMs).toBe(2000);
+    expect(runSettings({ run: { reach_wait_ms: 0 } }).reachWaitMs).toBe(0);
+    for (const v of [-5, 1.5, '100', null]) {
+      expect(runSettings({ run: { reach_wait_ms: v } }).reachWaitMs).toBe(5000);
+    }
   });
 
   test('timeoutMs becomes the cap', () => {
