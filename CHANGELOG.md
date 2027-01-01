@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ✨ Added
+
+- **`glight scenario compare <before> <after>`**
+  ([#620](https://github.com/sh3lan93/glight/issues/620), part of
+  [#615](https://github.com/sh3lan93/glight/issues/615)). Lists what changed
+  between two scenario files, or two subscenario files, as written:
+  `steps_changed` (steps added, removed, edited or moved, nested `sub_steps`
+  included), `checks_changed` (assertions removed or edited, and steps made
+  easier to skip by `optional`, `on_failure: skip`, a new or changed
+  `condition`, or a move under a parent that skips them) and `checks_added`.
+  Steps and assertions are matched by id; the ids and other root fields are
+  in no list. Read-only, no device, exit `0` with or without changes; a kind
+  mix, a file `validate` refuses and a duplicate step or assertion id are
+  `invalid_input`.
+- **`glight validate` returns `data.sha256`**
+  ([#620](https://github.com/sh3lan93/glight/issues/620)): the value a run of
+  the same file records as `executor.scenario_sha256`, covering every
+  subscenario the file reaches.
+
 ### Changed
 
 - **The MCP registry entry is updated on every graduated release** (#601).
