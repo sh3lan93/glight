@@ -7,7 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [3.4.3]
+
+`glight run` and the Allow/Deny permission taps now tap the part of an element
+that is on screen, so an element mostly past the screen edge is no longer
+missed.
+
+### 🐛 Fixed
+
+- **A partly visible element is tapped inside its visible part**
+  ([#616](https://github.com/sh3lan93/glight/issues/616), part of
+  [#615](https://github.com/sh3lan93/glight/issues/615)). A target counts as
+  on screen when its bounds overlap the screen by any amount, but `tap`,
+  `long_press` and `double_tap` were sent to the midpoint of the full bounds.
+  For an element more than half past a screen edge, that point is off screen,
+  and the engine drops the touch: on an API 36 emulator, a Sample Shop
+  carousel card 20 px on screen did not open when tapped at its midpoint, and
+  opened when tapped inside the 20 px. Such an element is now tapped at the
+  centre of its part inside the screen (`src/device/tap-point.js`), and so are
+  the Allow and Deny buttons that `grant_permission` and `deny_permission` tap.
+  An element fully on screen is tapped where it was before, and `glight
+  elements` still lists each element's `center` as the midpoint of its full
+  bounds. An element hidden behind another one drawn over it (a list card
+  under a bottom navigation bar) is not handled here; that is
+  [#623](https://github.com/sh3lan93/glight/issues/623).
 
 ### Changed
 
