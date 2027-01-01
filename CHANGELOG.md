@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.5.0-rc.5]
+
+### ✨ Added
+
+- **`glight guide repair` and `/glight-repair`**
+  ([#621](https://github.com/sh3lan93/glight/issues/621), part of
+  [#615](https://github.com/sh3lan93/glight/issues/615)). The new guide takes a
+  failed run (a run id or a result file), runs the scenario once more, names
+  the cause, and proposes a tested scenario change that you approve, or a bug
+  report. `glight init` installs it for every host and `glight mcp` serves it
+  as a prompt. A failed `glight run`, `glight suite` or
+  `glight result finalize` names it in the hint, and the execute guide mentions
+  it. `glight doctor` reports an install from before this release as out of
+  date; run `glight init` again to add the new files.
+
 ## [3.5.0-rc.4]
 
 ### ✨ Added
