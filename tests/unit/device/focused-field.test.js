@@ -90,6 +90,22 @@ describe('recorded element lists', () => {
   });
 });
 
+// #637: both reads share one path, so the focused field retries with it.
+test('a read that failed once with exit status 255 is answered from the second read', async () => {
+  const answers = [
+    () => { throw new Error('failed to run uiautomator dump: exit status 255'); },
+    () => [raw({ value: 'x' })],
+  ];
+  const calls = [];
+  const bridge = new DeviceBridge({
+    call: async (tool, args) => { calls.push([tool, args]); return answers.shift()(); },
+    sleep: async () => {},
+  });
+  await expect(bridge.getFocusedField()).resolves.toEqual({ value: 'x', bounds: [10, 20, 40, 60] });
+  const read = ['mobile_list_elements_on_screen', { format: 'json' }];
+  expect(calls).toEqual([read, read]);
+});
+
 describe('what counts as a text field', () => {
   test.each([
     'TextField', 'SecureTextField', 'SearchField', 'TextView',

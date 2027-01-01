@@ -1,6 +1,9 @@
 'use strict';
 
-const { DeviceBridge, DEFAULT_LONG_PRESS_MS } = require('../../../src/device/bridge');
+const {
+  DeviceBridge, DEFAULT_LONG_PRESS_MS, READ_RETRY_PAUSE_MS, isAdbDumpBreak,
+} = require('../../../src/device/bridge');
+const { timeoutError } = require('../../../src/device/device-call');
 
 describe('DeviceBridge', () => {
   test('throws TypeError when call is not a function', () => {
@@ -898,9 +901,261 @@ describe('element list label recovery on iOS (#606)', () => {
     expect(calls).not.toContain('mobile_list_elements_on_screen:raw');
   });
 
+  const ADB_BREAK = 'failed to run uiautomator dump: exit status 255';
+
+  test('S14: another json read error is thrown at once (#637)', async () => {
+    const err = new Error('engine busy');
+    const { calls, bridge } = engine({ fail: { 'mobile_list_elements_on_screen:json': err } });
+    await expect(bridge.listElements()).rejects.toBe(err);
+    expect(calls).toEqual(['mobile_list_elements_on_screen:json']);
+  });
+
+  test('S14: the raw read is never retried; the json list is returned (#637)', async () => {
+    const { calls, bridge } = engine({ fail: { 'mobile_list_elements_on_screen:raw': new Error(ADB_BREAK) } });
+    const els = await bridge.listElements();
+    expect(plus(els).accessibility_label).toBeNull();
+    expect(calls).toEqual([
+      'mobile_list_elements_on_screen:json',
+      'mobile_list_available_devices',
+      'mobile_list_elements_on_screen:raw',
+    ]);
+  });
+
   test('getFocusedField reads through the same recovery path', async () => {
     const { calls, bridge } = engine();
     await expect(bridge.getFocusedField()).resolves.toBeNull();
     expect(calls).toContain('mobile_list_elements_on_screen:raw');
+  });
+});
+
+// #637: one json element read that failed with "uiautomator dump: exit status
+// 255" (adb could not open its stream) is read once more.
+describe('element read retry (#637)', () => {
+  const LIST_TOOL = 'mobile_list_elements_on_screen';
+  const BREAK_MESSAGE =
+    'Command failed: /x/mobilecli-linux-amd64 dump ui --device emulator-5554\n' +
+    'failed to dump UI from device emulator-5554: failed to get view tree dump: ' +
+    'failed to run uiautomator dump: exit status 255';
+  const LIST = [{ text: 'Login', bounds: [0, 0, 100, 50], type: 'Button' }];
+  const adbBreak = () => new Error(BREAK_MESSAGE);
+
+  // Each outcome answers one call, in order: an Error is thrown, anything else
+  // is returned. A call past the script fails the test.
+  function harness(outcomes, options = {}) {
+    const calls = [];
+    const pauses = [];
+    const events = [];
+    const queue = [...outcomes];
+    const bridge = new DeviceBridge({
+      call: async (tool, args) => {
+        calls.push([tool, args]);
+        if (!queue.length) throw new Error(`unexpected call ${tool}`);
+        const next = queue.shift();
+        if (next instanceof Error) throw next;
+        return next;
+      },
+      sleep: async (ms) => { pauses.push(ms); },
+      ...options,
+    });
+    bridge.onReadRetried((e) => events.push(e));
+    return { bridge, calls, pauses, events };
+  }
+
+  const JSON_READ = [LIST_TOOL, { format: 'json' }];
+
+  test('the pause is 500 ms', () => {
+    expect(READ_RETRY_PAUSE_MS).toBe(500);
+  });
+
+  test('S1: a read that fails once is read again after one 500 ms pause', async () => {
+    const { bridge, calls, pauses } = harness([adbBreak(), LIST]);
+    await expect(bridge.listElements()).resolves.toEqual([
+      { text: 'Login', accessibility_label: null, bounds: [0, 0, 100, 50], center: [50, 25], type: 'Button' },
+    ]);
+    expect(calls).toEqual([JSON_READ, JSON_READ]);
+    expect(pauses).toEqual([500]);
+  });
+
+  test('the pause is not scaled by GLIGHT_TIMEOUT_SCALE', async () => {
+    const before = process.env.GLIGHT_TIMEOUT_SCALE;
+    process.env.GLIGHT_TIMEOUT_SCALE = '4';
+    try {
+      const { bridge, pauses } = harness([adbBreak(), LIST]);
+      await bridge.listElements();
+      expect(pauses).toEqual([500]);
+    } finally {
+      if (before === undefined) delete process.env.GLIGHT_TIMEOUT_SCALE;
+      else process.env.GLIGHT_TIMEOUT_SCALE = before;
+    }
+  });
+
+  test('the default sleep really waits before the second read', async () => {
+    const at = [];
+    const queue = [adbBreak(), LIST];
+    const bridge = new DeviceBridge({
+      call: async () => {
+        at.push(Date.now());
+        const next = queue.shift();
+        if (next instanceof Error) throw next;
+        return next;
+      },
+    });
+    await bridge.listElements();
+    expect(at[1] - at[0]).toBeGreaterThanOrEqual(READ_RETRY_PAUSE_MS - 10);
+  });
+
+  test('S3: when the second read fails too, its own error is thrown, with no third read', async () => {
+    const second = Object.assign(adbBreak(), { kind: 'device', hint: 'h' });
+    const { bridge, calls } = harness([adbBreak(), second]);
+    await expect(bridge.listElements()).rejects.toBe(second);
+    expect(second.message).toBe(BREAK_MESSAGE);
+    expect(calls).toHaveLength(2);
+  });
+
+  test.each([
+    ['plain', () => timeoutError('mobile_list_elements_on_screen: the mobile-mcp call did not respond within 30000ms')],
+    ['carrying the error text', () => timeoutError(BREAK_MESSAGE)],
+  ])('S5: a typed timeout (%s) is not retried', async (_name, make) => {
+    const err = make();
+    const { bridge, calls, pauses, events } = harness([err]);
+    await expect(bridge.listElements()).rejects.toBe(err);
+    expect(calls).toHaveLength(1);
+    expect(pauses).toEqual([]);
+    expect(events).toEqual([]);
+  });
+
+  test.each([
+    'failed to run uiautomator dump: exit status 137',
+    'failed to run uiautomator dump: exit status 1',
+    'failed to run uiautomator dump: exit status 2550',
+    'failed to run uiautomator dump: exit status 25',
+    'no XML content found in uiautomator dump',
+    'device not found: emulator-5554',
+    'Device "x" not found',
+    'exit status 255',
+    undefined,
+  ])('S6: %p is not retried', async (message) => {
+    const err = new Error(message);
+    const { bridge, calls, pauses } = harness([err]);
+    await expect(bridge.listElements()).rejects.toBe(err);
+    expect(calls).toHaveLength(1);
+    expect(pauses).toEqual([]);
+  });
+
+  test('isAdbDumpBreak: the whole number 255, never a timeout, no message is no match', () => {
+    expect(isAdbDumpBreak(adbBreak())).toBe(true);
+    expect(isAdbDumpBreak(new Error(`${BREAK_MESSAGE}.`))).toBe(true);
+    expect(isAdbDumpBreak(new Error(`${BREAK_MESSAGE}0`))).toBe(false);
+    expect(isAdbDumpBreak(timeoutError(BREAK_MESSAGE))).toBe(false);
+    expect(isAdbDumpBreak(new Error())).toBe(false);
+    expect(isAdbDumpBreak({})).toBe(false);
+    expect(isAdbDumpBreak(undefined)).toBe(false);
+  });
+
+  test('S7: the legacy engine reads once', async () => {
+    const err = adbBreak();
+    const { bridge, calls, pauses } = harness([err], { engine: 'legacy' });
+    await expect(bridge.listElements()).rejects.toBe(err);
+    expect(calls).toHaveLength(1);
+    expect(pauses).toEqual([]);
+  });
+
+  test.each([null, 'mobilecli'])('S7: engine %p retries', async (engine) => {
+    const { bridge, calls } = harness([adbBreak(), LIST], { engine });
+    await bridge.listElements();
+    expect(calls).toHaveLength(2);
+  });
+
+  test.each([
+    ['tap', 'mobile_click_on_screen_at_coordinates', (b) => b.tap({ x: 1, y: 2 })],
+    ['longPress', 'mobile_long_press_on_screen_at_coordinates', (b) => b.longPress({ x: 1, y: 2 })],
+    ['doubleTap', 'mobile_double_tap_on_screen', (b) => b.doubleTap({ x: 1, y: 2 })],
+    ['type', 'mobile_type_keys', (b) => b.type('a')],
+    ['swipe', 'mobile_swipe_on_screen', (b) => b.swipe({ direction: 'up', x: 1, y: 2, distance: 3 })],
+    ['pressButton', 'mobile_press_button', (b) => b.pressButton('BACK')],
+    ['launchApp', 'mobile_launch_app', (b) => b.launchApp('com.app')],
+    ['screenshot', 'mobile_save_screenshot', (b) => b.screenshot('/tmp/a.png')],
+    ['getScreenSize', 'mobile_get_screen_size', (b) => b.getScreenSize()],
+    ['getForegroundApp', 'mobile_get_foreground_app', (b) => b.getForegroundApp()],
+  ])('S8: %s is sent once', async (_name, tool, act) => {
+    const calls = [];
+    const err = adbBreak();
+    const bridge = new DeviceBridge({
+      call: async (name) => { calls.push(name); throw err; },
+      sleep: async () => { throw new Error('no pause expected'); },
+    });
+    await expect(act(bridge)).rejects.toBe(err);
+    expect(calls.filter((name) => name === tool)).toHaveLength(1);
+    // launchApp looks the device up first (#326), which is not its own tool.
+    expect(calls.filter((name) => name !== tool)).toEqual(
+      tool === 'mobile_launch_app' ? ['mobile_list_available_devices'] : [],
+    );
+  });
+
+  describe('a caller deadline', () => {
+    test.each([
+      ['listElements', (b, o) => b.listElements(o)],
+      ['getFocusedField', (b, o) => b.getFocusedField(o)],
+    ])('%s skips the retry when the pause would reach the deadline', async (_name, read) => {
+      const err = adbBreak();
+      const { bridge, calls, pauses, events } = harness([err], { now: () => 1000 });
+      await expect(read(bridge, { deadline: 1500 })).rejects.toBe(err);
+      expect(calls).toHaveLength(1);
+      expect(pauses).toEqual([]);
+      expect(events).toEqual([]);
+    });
+
+    test('retries when the pause ends before the deadline', async () => {
+      const { bridge, calls } = harness([adbBreak(), LIST], { now: () => 1000 });
+      await bridge.listElements({ deadline: 1501 });
+      expect(calls).toHaveLength(2);
+    });
+
+    test('is measured on the real clock by default', async () => {
+      const err = adbBreak();
+      const { bridge, calls } = harness([err]);
+      await expect(bridge.listElements({ deadline: Date.now() + 100 })).rejects.toBe(err);
+      expect(calls).toHaveLength(1);
+    });
+  });
+
+  describe('onReadRetried', () => {
+    test.each([
+      [true, () => [adbBreak(), LIST]],
+      [false, () => [adbBreak(), new Error('gone')]],
+    ])('is told once per retry, recovered: %p', async (recovered, outcomes) => {
+      const { bridge, events } = harness(outcomes());
+      await bridge.listElements().catch(() => {});
+      expect(events).toEqual([{ tool: LIST_TOOL, recovered }]);
+    });
+
+    test('is not told about a read that needed no retry', async () => {
+      const { bridge, events } = harness([LIST]);
+      await bridge.listElements();
+      expect(events).toEqual([]);
+    });
+
+    test('stops telling a listener that unsubscribed, and keeps telling the others', async () => {
+      const { bridge, events } = harness([adbBreak(), LIST]);
+      const gone = jest.fn();
+      bridge.onReadRetried(gone)();
+      await bridge.listElements();
+      expect(gone).not.toHaveBeenCalled();
+      expect(events).toHaveLength(1);
+    });
+
+    test.each([
+      ['succeeds', () => LIST],
+      ['fails', () => new Error('gone')],
+    ])('a throwing listener changes nothing when the second read %s', async (_name, second) => {
+      const outcome = second();
+      const { bridge } = harness([adbBreak(), outcome]);
+      bridge.onReadRetried(() => { throw new Error('listener'); });
+      const after = jest.fn();
+      bridge.onReadRetried(after);
+      if (outcome instanceof Error) await expect(bridge.listElements()).rejects.toBe(outcome);
+      else await expect(bridge.listElements()).resolves.toHaveLength(1);
+      expect(after).toHaveBeenCalledTimes(1);
+    });
   });
 });
