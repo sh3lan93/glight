@@ -189,15 +189,16 @@ async function runScenario({
       // assertions run: they describe the screen the scenario expects either way.
       await afterStep(step.id, ctx);
     }
-    // The reads after the stop belong to no step: a retry among them records
-    // nothing (#637).
-    await readRetries.within(null, () => recordEvidence({ failures, bridge, store, evaluator, scenario, platform, baseline, limitMs }));
   } catch (err) {
     recordAbort(store, current, err);
     throw err;
   } finally {
+    // The reads after the stop below belong to no step: with the scope closed,
+    // a retry among them records nothing (#637).
     readRetries.close();
   }
+
+  await recordEvidence({ failures, bridge, store, evaluator, scenario, platform, baseline, limitMs });
 
   // No status: what a run's records add up to is defined once, by
   // deriveRunStatus (src/result/outcome.js), applied when finalizeRun
