@@ -102,6 +102,8 @@ const RULES = {
       /scroll shows an element that holds the target, the cause is off screen on this screen size: add a `scroll_to_element` step[^\n]*`value` to `down` when you found the target above the screen/],
     ['a longer label found while scrolling is not the target: renamed or gone, never a scroll step',
       /found while scrolling in which the target is only part of a longer phrase[^\n]*is not the target: the target was renamed or is gone, so never add a scroll step for it; ask the user, or report a feature that is gone/],
+    ['a popup or dialog in the elements is the cause, not scrolled',
+      /When `glight elements` lists a popup or dialog over the screen, that is the cause to name: do not scroll it/],
     ['only a scroll that finds nothing makes not_listed mean renamed or gone',
       /Only when the scroll finds nothing like the target does `not_listed` mean renamed, moved or gone/],
     ['a target found by scrolling is off screen too',

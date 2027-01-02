@@ -75,6 +75,7 @@ What the evidence tells you:
 
 **Scroll before you call a target gone.** When the target is `not_listed`, or `off_screen` with no element that holds the target:
 
+- When `glight elements` lists a popup or dialog over the screen, that is the cause to name: do not scroll it.
 - Scroll the live screen down and up: `glight swipe --direction up` shows what is further down, and `glight swipe --direction down` shows what is further up. Read it again with `glight elements` after each swipe, until the page stops moving each way.
 - Scroll only down and up: a target on another page or tab is not a scroll fix.
 - When a scroll shows an element that holds the target, the cause is off screen on this screen size: add a `scroll_to_element` step before it, and set its `value` to `down` when you found the target above the screen where the step starts.

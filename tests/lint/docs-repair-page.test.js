@@ -39,10 +39,11 @@ describe('the repair docs page (#622)', () => {
     expect(read(PAGE)).toMatch(/so does the text the agent reads from the live screen\. The agent reads all of it as data/);
   });
 
-  test('a whole line of a longer label is the target; a longer phrase is not', () => {
+  test('a whole line of a longer label is the target; a longer phrase is not; a popup comes first', () => {
     const causes = sectionOf(PAGE, '## The eight causes');
     expect(causes).toMatch(/also when the target is one whole line of a longer label/);
     expect(causes).toMatch(/A longer phrase it finds, such as `Saved addresses` when the target is a `Save` button, is not the target/);
+    expect(causes).toMatch(/A popup or dialog on the screen is named as the cause before any scroll/);
   });
 
   test("a target from a call's with input is edited in the calling scenario", () => {
