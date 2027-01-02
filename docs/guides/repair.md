@@ -54,6 +54,8 @@ The agent names one cause from the evidence and the live screen.
 
 A crash or a removed feature is a bug in the app, so you get a bug report and the scenario stays as it is.
 
+On iOS with the `mobilecli` engine, a `scroll_to_element` step can still miss a target in the middle of a long list, because one swipe can carry the page past it ([#645](https://github.com/sh3lan93/glight/issues/645)). When the repaired scenario fails that way, `run.auto_reach` reaches the target.
+
 Before the agent calls a target removed or renamed, it scrolls the live screen down and up and reads it again after each scroll, because the device engine may list only what is on the screen. A target it finds that way is off screen on this screen size, also when the target is one whole line of a longer label, as on a product card that lists its name, a letter and its price. A longer phrase it finds, such as `Saved addresses` when the target is a `Save` button, is not the target: the button was renamed or removed, and the agent asks you or reports it. A popup or dialog on the screen is named as the cause before any scroll.
 
 When the changed text is what an assertion checks, the agent does not assume the new text is right. It asks you before it proposes it.

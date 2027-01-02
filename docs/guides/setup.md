@@ -149,6 +149,7 @@ glight config set run.auto_reach true
 - When the target is listed above or below the screen, the run scrolls towards it at once.
 - When it is not listed at all, the run waits for it to appear, then scrolls down the page.
 - It scrolls only up or down, never sideways, and it never closes the keyboard or a popup to get there.
+- Each scroll is one slow stroke of 40% of the screen height, so no part of the page is skipped between two looks, and after it the run reads the screen again until the page stops moving, at most five more times. A target the engine lists as cut off at the top or bottom edge gets a shorter stroke. A `scroll_to_element` step swipes farther and faster, and on iOS with the `mobilecli` engine it can carry the page past a target ([#645](https://github.com/sh3lan93/glight/issues/645)).
 - It stops when the target is reached, when a swipe no longer changes the screen, or after `run.scroll_max_swipes` swipes. Then the step fails, and its message says what was tried and why it stopped.
 
 **How long it waits.** The step's own `wait_config.timeout_ms` when it has one, else `run.reach_wait_ms`, else 5000 ms. `0` scrolls at once, and `glight run --timeout-ms` caps the wait. A `wait_for_element` step first waits its own time (its `wait_config.timeout_ms`, else `run.default_timeout_ms`) and then scrolls without waiting again. `run.reach_wait_ms` does nothing while `run.auto_reach` is off.

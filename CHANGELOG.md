@@ -100,7 +100,13 @@ result, scenario or config written before 3.5 reads as before.
   listed at all and the step is one the reach applies to, unless the app
   crashed or another app was in front: an engine may list only what is on the
   screen. The setting is off by default, and a run then acts on the app as
-  before.
+  before. The reach scrolls in slow strokes of 40% of the screen height (the
+  engine's drag on `mobilecli`, a swipe on `legacy`), reads the screen again
+  until the page stops moving, and gives a target listed as cut off at an edge a
+  shorter stroke: on iOS a swipe flings the page about three times its length,
+  past the target. A `scroll_to_element` step still swipes as before and can
+  miss such a target on iOS
+  ([#645](https://github.com/sh3lan93/glight/issues/645)).
 
 - **`glight guide repair` and `/glight-repair`**
   ([#621](https://github.com/sh3lan93/glight/issues/621), part of
