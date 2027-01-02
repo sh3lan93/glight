@@ -1,0 +1,44 @@
+{
+  "$schema_version": "2.1",
+  "scenario_id": "reach_below_fold",
+  "name": "Product card below the fold",
+  "description": "Opens a product from the Home grid whose row is below the screen when Home first renders, on the CI emulator (320x640) and the iPhone simulator (402x874). The scenario has no scroll_to_element step on purpose: with run.auto_reach off the tap fails and its hint names the setting; the E2E harness runs it with the setting on, where glight run scrolls to the card and records one reached adjustment. The card's label merges its texts (title, initial, title, price), so it is matched by a pattern on the title it starts with.",
+  "platform": "cross-platform",
+  "app_package": "io.github.sh3lan93.mobileautomator.sampleShop",
+  "metadata": {
+    "app_version": "debug",
+    "environment": "ci"
+  },
+  "tags": ["auto-reach", "p1"],
+  "steps": [
+    {
+      "id": "launch",
+      "action": "launch_app",
+      "description": "Launch Sample Shop"
+    },
+    {
+      "id": "wait_home",
+      "action": "wait_for_element",
+      "description": "Wait for the Home tab's nav label, which confirms the app launched and rendered",
+      "target": "Tab 1 of 3",
+      "wait_config": { "type": "element_visible", "timeout_ms": 30000 },
+      "on_failure": "fail"
+    },
+    {
+      "id": "open_card",
+      "action": "tap",
+      "description": "Tap the Throw Blanket card, which is below the screen when Home first renders",
+      "target_pattern": "^Throw Blanket\\n",
+      "on_failure": "fail"
+    },
+    {
+      "id": "wait_detail",
+      "action": "wait_for_element",
+      "description": "Wait for the product's detail screen, which has the Add to cart button",
+      "target": "Add to cart",
+      "wait_config": { "type": "element_visible", "timeout_ms": 10000 },
+      "on_failure": "fail"
+    }
+  ],
+  "assertions": []
+}
