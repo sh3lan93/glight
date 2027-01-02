@@ -31,7 +31,7 @@ const { swipeUntil } = require('./actions/scroll');
 //   match cut at the top or bottom edge gets a shorter one: the hidden part
 //   plus 10% of the screen height.
 // - After each stroke the reach reads until the page stops: two reads in a
-//   row, run.poll_ms apart, list the same elements, with at most
+//   row, STOP_READ_PAUSE_MS apart, list the same elements, with at most
 //   MAX_STOP_READS extra reads. On a page that never stops (an animation) the
 //   last read decides like any other, so a reachable target is not missed.
 // - An element accepted after a swipe or during the wait is acted on only
@@ -43,8 +43,15 @@ const { swipeUntil } = require('./actions/scroll');
 
 // How many extra looks settle makes before it calls the element moving.
 const MAX_SETTLE_LOOKS = 5;
-// How many extra reads after a stroke wait for the page to stop.
+// How many extra reads after a stroke wait for the page to stop, and the
+// pause between two of them. The pause is short and fixed, not run.poll_ms:
+// a read itself takes about 0.6 s on the Android emulator and 0.9-1 s on the
+// iPhone simulator, so two reads a pause apart are 0.8-1.3 s apart, and in
+// every measured slide the page still moved at least 1 pt in that time until
+// it had stopped (#622). A stroke then costs little more than its reads, and
+// a page that never stops costs at most MAX_STOP_READS more reads per stroke.
 const MAX_STOP_READS = 5;
+const STOP_READ_PAUSE_MS = 250;
 
 class ReachMissError extends Error {
   constructor(message) {
@@ -244,13 +251,13 @@ function missMessage(step, read, verdict, { directions, waited, stopped }, evalu
 
 // --- The reach ----------------------------------------------------------------
 
-// The read that follows a stroke: the first of two in a row, run.poll_ms
-// apart, that list the same elements, or the last one when MAX_STOP_READS
-// extra reads never agreed.
+// The read that follows a stroke: the later of two in a row,
+// STOP_READ_PAUSE_MS apart, that list the same elements, or the last one when
+// MAX_STOP_READS extra reads never agreed.
 async function readStopped(ctx) {
   let read = await readScreen(ctx);
   for (let i = 0; i < MAX_STOP_READS; i++) {
-    await ctx.clock.sleep(ctx.settings.pollMs);
+    await ctx.clock.sleep(STOP_READ_PAUSE_MS);
     const next = await readScreen(ctx);
     const stopped = JSON.stringify(read.elements) === JSON.stringify(next.elements);
     read = next;
@@ -381,5 +388,5 @@ function listedOutOfSight(read, step, evaluator) {
 }
 
 module.exports = {
-  reachApplies, reachCanApply, letsFail, resolveOrReach, reachFrom, listedOutOfSight, reachWaitFor, classify, ReachMissError, MAX_SETTLE_LOOKS, MAX_STOP_READS,
+  reachApplies, reachCanApply, letsFail, resolveOrReach, reachFrom, listedOutOfSight, reachWaitFor, classify, ReachMissError, MAX_SETTLE_LOOKS, MAX_STOP_READS, STOP_READ_PAUSE_MS,
 };

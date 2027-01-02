@@ -21,7 +21,7 @@ const { toJUnit } = require('../../../src/result/junit');
 const { runScenario } = require('../../../src/run/runner');
 const { runSettings } = require('../../../src/run/settings');
 const { handlerFor } = require('../../../src/run/actions');
-const { reachApplies } = require('../../../src/run/reach');
+const { reachApplies, MAX_STOP_READS, STOP_READ_PAUSE_MS } = require('../../../src/run/reach');
 const { makeFakeBridge, makeFakeClock, el } = require('../../helpers/fake-bridge');
 
 const RUN_ID = 'run_20270101_120000';
@@ -136,7 +136,7 @@ describe('S3, S4: a listed target is scrolled to at once', () => {
     }]);
     // Only the reads after a stroke slept (one per stroke until the page
     // stopped, and the settle look): no wait before the first swipe.
-    expect(clock.now()).toBe(1500);
+    expect(clock.now()).toBe(2 * STOP_READ_PAUSE_MS + 500);
   });
 
   test('S4: above the screen: every swipe is down', async () => {
@@ -194,7 +194,7 @@ describe('S5, S22, S23: nothing listed: wait, then scroll down the page', () => 
       // A single look, then the swipe, with no poll sleep; then the look
       // that the page stopped and the settle look.
       expect(log(bridge).slice(0, 3)).toEqual([...LOOK, 'stroke up']);
-      expect(clock.now()).toBe(1000);
+      expect(clock.now()).toBe(STOP_READ_PAUSE_MS + 500);
     }
   });
 
@@ -417,9 +417,10 @@ describe('S15, S16: stopping, and what a miss says', () => {
     expect(bridge.of('tap')[0].args).toEqual([{ x: 540, y: 1550 }]);
     // The look again counts in neither swipes nor waited_ms.
     expect(reached[0]).toMatchObject({ swipes: 1, waited_ms: 0 });
-    // poll_ms (500) before the look again, before the stopped-moving look, and
-    // before each second look of the two waits for the page to stop.
-    expect(clock.now()).toBe(2000);
+    // poll_ms (500) before the look again and before the stopped-moving look,
+    // and STOP_READ_PAUSE_MS before each second read of the two waits for the
+    // page to stop.
+    expect(clock.now()).toBe(1000 + 2 * STOP_READ_PAUSE_MS);
   });
 
   test('S15(a), review round 1: a list still unchanged at the look again stops the loop', async () => {
@@ -529,7 +530,7 @@ describe('S17, S18: up and down only', () => {
     const { bridge, reached, clock } = await exec([tap()], { screens });
     expect(strokes(bridge).map((c) => c.args[0].direction)).toEqual(['up']);
     expect(reached[0]).toMatchObject({ swipes: 1, waited_ms: 0 });
-    expect(clock.now()).toBe(1000);
+    expect(clock.now()).toBe(STOP_READ_PAUSE_MS + 500);
   });
 });
 
@@ -715,7 +716,7 @@ describe('S33: the exact name listed more than once out of sight', () => {
       : [HOME, save([40, 2400, 1040, 2540]), save([70, 2440, 330, 2510])]);
     const { reached, clock } = await exec([tap('Save')], { screens });
     expect(reached[0].swipes).toBe(1);
-    expect(clock.now()).toBe(1000);
+    expect(clock.now()).toBe(STOP_READ_PAUSE_MS + 500);
   });
 
   test('two matches that appear after a swipe stop the loop too', async () => {
@@ -901,14 +902,14 @@ describe('#622: after a stroke the reach reads until the page stops', () => {
     return ({ swipes }) => (swipes === 0 ? [HOME, checkout(BELOW)] : list((k += 1)));
   };
 
-  test('it reads, run.poll_ms apart, until two reads in a row agree', async () => {
+  test('it reads, STOP_READ_PAUSE_MS apart (not run.poll_ms), until two reads in a row agree', async () => {
     // Reads 1 to 3 after the stroke see the page sliding; 3 and 4 agree.
     const slide = (k) => [HOME, box(`Row ${Math.min(k, 3)}`, ON), ...(k >= 3 ? [checkout(ON)] : [])];
     const { bridge, status, clock } = await exec([tap()], { screens: after(slide) });
     expect(status).toBe('passed');
     // The first look, 4 reads until stopped, 1 settle look.
     expect(bridge.of('listElements')).toHaveLength(6);
-    expect(clock.now()).toBe(2000);
+    expect(clock.now()).toBe(3 * STOP_READ_PAUSE_MS + 500);
   });
 
   test('a page that never stops: at most 5 extra reads, and a target on screen is still reached', async () => {
@@ -919,7 +920,7 @@ describe('#622: after a stroke the reach reads until the page stops', () => {
     expect(reached[0]).toMatchObject({ swipes: 1 });
     // The first look, the look after the stroke, 5 extra reads, 1 settle look.
     expect(bridge.of('listElements')).toHaveLength(8);
-    expect(clock.now()).toBe(3000);
+    expect(clock.now()).toBe(MAX_STOP_READS * STOP_READ_PAUSE_MS + 500);
     expect(bridge.of('tap')[0].args).toEqual([{ x: 540, y: 1550 }]);
   });
 
