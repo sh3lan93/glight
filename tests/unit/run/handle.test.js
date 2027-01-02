@@ -654,7 +654,7 @@ describe('the finalized result (#438)', () => {
     const writeFile = jest.fn();
     const d = { ...deps((args) => new ResultStore(args)), writeFile };
     const r = await replayAndFinalize(d, { ...prepared(failing), device: null, junitPath: 'r.xml', htmlPath: 'r.html' });
-    expect(Object.keys(r).sort()).toEqual(['autoReach', 'data', 'exitKind', 'hints', 'result', 'timeoutHint']);
+    expect(Object.keys(r).sort()).toEqual(['autoReach', 'data', 'exitKind', 'hints', 'result', 'scenario', 'timeoutHint']);
     expect(writeFile).not.toHaveBeenCalled();
     expect(r.exitKind).toBe('test_failed');
     // The run's frozen data, with no report named.
@@ -771,11 +771,14 @@ describe('adjustments (#617)', () => {
   });
 });
 
-// #619, S2: a failed run's hint names run.auto_reach only while it is off
-// and only when a failed step's target was listed off screen, as the
-// failure evidence says; never for an assertion's.
-describe('the off-screen hint (#619)', () => {
+// #619, S2 and #622: a failed run's hint names run.auto_reach only while it
+// is off and only for a failed step, never an assertion: when the failure
+// evidence lists its target off screen, or does not list it at all and the
+// step is one the reach applies to, with no crash and no other app in front.
+describe('the auto_reach hint (#619, #622)', () => {
   const { renderRunHuman } = require('../../../src/output/run-human');
+  const { runEnvelope } = require('../../../src/run/handle');
+  const { REPAIR_HINT } = require('../../../src/result/repair-hint');
   const SENTENCE = 'glight config set run.auto_reach true';
   const at = (text, bounds) => el(text, { bounds, center: [Math.floor((bounds[0] + bounds[2]) / 2), Math.floor((bounds[1] + bounds[3]) / 2)] });
   const ON = [0, 100, 400, 200];
@@ -798,7 +801,10 @@ describe('the off-screen hint (#619)', () => {
     ['on_screen', step({ action: 'tap', target: 'More' }), {
       elements: [[at('More', ON)]], methods: { tap: () => { throw new Error('tap refused'); } },
     }, false],
-    ['not_listed', step({ action: 'tap', target: 'More' }), { elements: [[at('Home', ON)]] }, false],
+    ['not_listed', step({ action: 'tap', target: 'More' }), { elements: [[at('Home', ON)]] }, true],
+    ['not_listed', step({ action: 'type', target: 'More', value: 'x' }), {
+      elements: [[at('Home', ON)]], methods: { type: () => { throw new Error('no field'); } },
+    }, false],
     [null, step({ action: 'type', value: 'x' }), {
       elements: [[at('More', BELOW)]], methods: { type: () => { throw new Error('no field'); } },
     }, false],
@@ -807,10 +813,107 @@ describe('the off-screen hint (#619)', () => {
     expect(r.exitKind).toBe('test_failed');
     expect(entries[0]).toMatchObject({ assertion_id: null, target_state: state });
     expect(r.envelope.hint.includes(SENTENCE)).toBe(hinted);
-    if (hinted) {
+    expect(r.envelope.hint.includes('listed off screen')).toBe(state === 'off_screen');
+    if (state === 'off_screen') {
       expect(r.envelope.hint).toContain('A failed step\'s target is listed off screen: glight config set run.auto_reach true lets glight run scroll to it.');
       expect(renderRunHuman(r.envelope)).toContain(`hint: ${r.envelope.hint}`);
     }
+  });
+
+  const NOT_LISTED = (id) => `Step ${id}'s target is not on screen. If it is further down the page, `
+    + 'glight config set run.auto_reach true lets glight run scroll to it.';
+
+  test('a failed step whose target is not listed: the hint names the step, before the repair hint', async () => {
+    const { r, entries } = await runWith(sc([step({ action: 'tap', target: 'More' })]), { elements: [[at('Home', ON)]] });
+    expect(entries[0]).toMatchObject({ step_id: 's', target_state: 'not_listed' });
+    expect(r.envelope.hint).toBe(
+      `${NOT_LISTED('s')} ${REPAIR_HINT} See data.failures; the result is saved to ${r.envelope.data.result_path}.`,
+    );
+    expect(renderRunHuman(r.envelope)).toContain(`hint: ${r.envelope.hint}`);
+  });
+
+  test('a sub-step whose target is not listed is named, with its own action', async () => {
+    const parent = {
+      id: 'outer', action: 'tap', description: 'd', target: 'Home',
+      sub_steps: [{ id: 'inner', action: 'long_press', description: 'd', target: 'More' }],
+    };
+    const { r } = await runWith(sc([parent]), { elements: [[at('Home', ON)]] });
+    expect(r.envelope.hint).toContain(NOT_LISTED('inner'));
+  });
+
+  test('with the setting on, a reach that still found nothing listed: no hint', async () => {
+    const { r, entries } = await runWith(sc([step({ action: 'tap', target: 'More' })]), {
+      elements: [[at('Home', ON)]],
+      run: { auto_reach: true, reach_wait_ms: 0, scroll_max_swipes: 0 },
+    });
+    expect(entries[0].target_state).toBe('not_listed');
+    expect(r.envelope.hint).not.toContain(SENTENCE);
+  });
+
+  test('an assertion whose target is not listed: no hint', async () => {
+    const assertion = { id: 'v', after_step: 's', type: 'element_visible', description: 'd', element_description: 'More' };
+    const { r, entries } = await runWith(sc([step({ action: 'tap', target: 'Home' })], [assertion]), {
+      elements: [[at('Home', ON)]],
+    });
+    expect(entries).toEqual([expect.objectContaining({ assertion_id: 'v', target_state: 'not_listed' })]);
+    expect(r.envelope.hint).not.toContain(SENTENCE);
+  });
+
+  // The envelope built from a finalized result, for what a real run does not
+  // easily produce.
+  const APP = 'com.example.app';
+  const entry = (step_id, target_state = 'not_listed') => ({ step_id, assertion_id: null, target_state });
+  function hintOf({ steps = [step({ action: 'tap', target: 'More' })], failures = [entry('s')], ...facts } = {}) {
+    const result = {
+      run_id: RUN_ID,
+      status: 'failed',
+      failure_evidence: { app_in_front: null, app_expected: APP, crash: 'none', failures, ...facts },
+    };
+    return runEnvelope(
+      { result, scenario: sc(steps), data: { result_path: 'r.json' }, exitKind: 'test_failed', hints: [] },
+      { projectRoot: root },
+    ).hint;
+  }
+
+  test.each([
+    ['the app in front unknown', {}, true],
+    ['the expected app in front', { app_in_front: APP }, true],
+    ['another app in front', { app_in_front: 'com.other' }, false],
+    ['a crash found', { crash: 'found' }, false],
+    ['the crash list unread', { crash: 'unknown' }, true],
+  ])('not_listed with %s', (_, facts, hinted) => {
+    expect(hintOf(facts).includes(NOT_LISTED('s'))).toBe(hinted);
+  });
+
+  test.each(['tap', 'long_press', 'double_tap', 'capture_value', 'wait_for_element'])('not_listed %s: the reach applies', (action) => {
+    expect(hintOf({ steps: [step({ action, target: 'More' })] })).toContain(NOT_LISTED('s'));
+  });
+
+  const call = (extra) => ({
+    id: 'c', action: 'run_scenario', description: 'd', expansion: {},
+    sub_steps: [step({ id: 'c.s', action: 'tap', target: 'More' })], ...extra,
+  });
+
+  test.each([
+    ['a scroll_to_element step', [step({ action: 'scroll_to_element', target: 'More' })], 's'],
+    ['an optional step', [step({ action: 'tap', target: 'More', optional: true })], 's'],
+    ['an on_failure skip step', [step({ action: 'tap', target: 'More', on_failure: 'skip' })], 's'],
+    ['a step inside an optional call', [call({ optional: true })], 'c.s'],
+    ['a step inside an on_failure skip call', [call({ on_failure: 'skip' })], 'c.s'],
+    ['a step the scenario does not have', [step({ action: 'tap', target: 'More' })], 'precondition_1'],
+  ])('not_listed, %s: the reach never applies, no hint', (_, steps, id) => {
+    expect(hintOf({ steps, failures: [entry(id)] })).not.toContain(SENTENCE);
+  });
+
+  test('a step inside a call the scenario does not let fail is named', () => {
+    expect(hintOf({ steps: [call()], failures: [entry('c.s')] })).toContain(NOT_LISTED('c.s'));
+  });
+
+  test('off_screen and not_listed together: only the off-screen sentence', () => {
+    const steps = [step({ action: 'tap', target: 'More' }), step({ id: 't', action: 'tap', target: 'Less' })];
+    const hint = hintOf({ steps, failures: [entry('s'), entry('t', 'off_screen')] });
+    expect(hint).toContain('A failed step\'s target is listed off screen');
+    expect(hint).not.toContain('is not on screen');
   });
 
   test('an assertion whose target is off screen: no hint', async () => {

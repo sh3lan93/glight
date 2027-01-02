@@ -23,6 +23,7 @@
 const { runOne, recordedStatus, isTimedOutOutcome } = require('./step');
 const { handlerFor } = require('./actions');
 const { RunAbortError } = require('./fatal');
+const { letsFail } = require('./reach');
 const {
   substitute, setVariable, UndefinedVariableError, UndefinedEnvError,
 } = require('./variables');
@@ -216,8 +217,7 @@ async function runNode(step, perform, ctx, afterStep) {
     // missing element as a missed chance, so its inner steps never reach an
     // off-screen target (#619). childScope spreads the ctx, so the mark
     // holds down every nested call.
-    const lets = step.optional === true || step.on_failure === 'skip';
-    const scoped = childScope(step, lets ? { ...buffer.ctx, reachBlocked: true } : buffer.ctx);
+    const scoped = childScope(step, letsFail(step) ? { ...buffer.ctx, reachBlocked: true } : buffer.ctx);
     let result;
     try {
       result = await runChildren(children, scoped, afterStep);

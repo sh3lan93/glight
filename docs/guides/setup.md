@@ -164,7 +164,7 @@ A target that is larger than the screen, or whose name is listed more than once,
 
 A step with both `target` and `target_pattern` must meet both: the whole text equals the target and the pattern matches it. So a pattern that adds text to the target, such as `target: "Total"` with `target_pattern: "\\$\\d+"`, is never reached. Use a pattern alone, or an explicit `scroll_to_element` step before it. A target that is only part of a longer label needs a `scroll_to_element` step too.
 
-**What the result says.** Each time the run reaches an element it records a `reached` [adjustment](../reference/result-schema.md#adjustments-array-items) on the step, with `swipes` (how many swipes it made) and `waited_ms` (how long it waited). The run still passes with the same exit code. When a run fails because a step's target was listed off screen and the setting is off, its hint names the `glight config set run.auto_reach true` command.
+**What the result says.** Each time the run reaches an element it records a `reached` [adjustment](../reference/result-schema.md#adjustments-array-items) on the step, with `swipes` (how many swipes it made) and `waited_ms` (how long it waited). The run still passes with the same exit code. When the setting is off, a failed run's hint can name the `glight config set run.auto_reach true` command. It does when a failed step's target was listed off screen. It also does, naming the step, when the target was not listed at all (an engine may list only what is on the screen) and the step is one of the actions above that the scenario does not let fail, unless the app crashed or another app was in front. It never does for an assertion.
 
 ### Results retention (optional)
 

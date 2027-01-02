@@ -93,10 +93,14 @@ result, scenario or config written before 3.5 reads as before.
   the step with a message that says what was tried and why it stopped. It
   never applies to assertions, conditions, or steps and calls the scenario
   lets fail, and it runs only on a step's last retry attempt. Each use is
-  recorded as a `reached` adjustment with `swipes` and `waited_ms`. A failed
-  run whose step target was listed off screen, with the setting off, has a
-  hint naming `glight config set run.auto_reach true`. With the setting off,
-  which is the default, a run behaves as before.
+  recorded as a `reached` adjustment with `swipes` and `waited_ms`. With the
+  setting off, the hint of a failed run names
+  `glight config set run.auto_reach true` when a failed step's target was
+  listed off screen. It also does, naming the step, when the target was not
+  listed at all and the step is one the reach applies to, unless the app
+  crashed or another app was in front: an engine may list only what is on the
+  screen. The setting is off by default, and a run then acts on the app as
+  before.
 
 - **`glight guide repair` and `/glight-repair`**
   ([#621](https://github.com/sh3lan93/glight/issues/621), part of

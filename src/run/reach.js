@@ -45,13 +45,20 @@ class ReachMissError extends Error {
 
 const REACH_ACTIONS = reachActions();
 
+// Whether the scenario lets this step fail: a missing element is then only a
+// missed chance, for the step and, for a call, for every step inside it.
+const letsFail = (step) => step.optional === true || step.on_failure === 'skip';
+
+// Whether this step is one the reach ever applies to, whatever the run's
+// setting and attempt: `blocked` is true inside a call the scenario lets fail.
+function reachCanApply(step, blocked = false) {
+  return REACH_ACTIONS.has(step.action) && !letsFail(step) && !blocked;
+}
+
 // Whether the reach may run for this step, on this attempt.
 function reachApplies(step, ctx) {
   return Boolean(ctx.settings && ctx.settings.autoReach) &&
-    REACH_ACTIONS.has(step.action) &&
-    step.optional !== true &&
-    step.on_failure !== 'skip' &&
-    !ctx.reachBlocked &&
+    reachCanApply(step, ctx.reachBlocked) &&
     ctx.finalAttempt === true;
 }
 
@@ -336,5 +343,5 @@ function listedOutOfSight(read, step, evaluator) {
 }
 
 module.exports = {
-  reachApplies, resolveOrReach, reachFrom, listedOutOfSight, reachWaitFor, classify, ReachMissError, MAX_SETTLE_LOOKS,
+  reachApplies, reachCanApply, letsFail, resolveOrReach, reachFrom, listedOutOfSight, reachWaitFor, classify, ReachMissError, MAX_SETTLE_LOOKS,
 };
