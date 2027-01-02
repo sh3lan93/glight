@@ -265,6 +265,8 @@ Scroll until a specific element is visible.
 - `action` — `"scroll_to_element"`
 - `target` — Element to scroll to
 
+On iOS with the `mobilecli` engine (the default, and the only engine on a simulator), one swipe can carry the page past a target in the middle of a long list, so the step can fail although the element is there ([#645](https://github.com/sh3lan93/glight/issues/645)). The [`run.auto_reach`](../guides/setup.md#reaching-an-element-that-is-off-screen) setting does not change this step. It scrolls in shorter, slower strokes for the step that acts on the element (a `tap`, for example), so a scenario that leaves out the `scroll_to_element` step and turns the setting on reaches such a target when its whole text or label is the step's `target`, or when the step has only a `target_pattern` that matches it (`"(^|\\n)Bluetooth Speaker(\\n|$)"` for one line of a longer label).
+
 **Example:**
 ```json
 {

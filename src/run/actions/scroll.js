@@ -5,7 +5,10 @@ const { resolveStep, directionOf } = require('./gestures');
 // THE one loop of `glight run` that swipes until a target resolves (#619,
 // S28): look, swipe, look, ... up to `max` swipes. scroll_to_element runs it
 // with a fixed direction; the reach (src/run/reach.js) runs it with the
-// "the list did not change" stop and its strict look.
+// "the list did not change" stop, its strict look and its own stroke.
+//
+// `stroke({ direction, last })` moves the page between two looks, `last` being
+// the look that asked for it. The default is the bridge's swipe.
 //
 // `look({ swipes, directions })` reads the screen and answers either
 // `{ done: true, value, elements }` (found: stop) or
@@ -30,14 +33,17 @@ const { resolveStep, directionOf } = require('./gestures');
 // that is still the same at that look stops the loop; otherwise that look
 // is the loop's next. The look again is not a swipe. scroll_to_element
 // never sets stopWhenUnchanged, so its calls are unchanged.
-async function swipeUntil(ctx, { max, look, stopWhenUnchanged = false, recheckMs = 0 }) {
+async function swipeUntil(ctx, {
+  max, look, stopWhenUnchanged = false, recheckMs = 0,
+  stroke = ({ direction }) => ctx.bridge.swipe({ direction }),
+}) {
   const directions = [];
   let last = await look({ swipes: 0, directions: [] });
   for (;;) {
     const swipes = directions.length;
     if (last.done || last.fail) return { ...last, swipes, directions, stopped: null };
     if (swipes >= max) return { ...last, swipes, directions, stopped: 'max' };
-    await ctx.bridge.swipe({ direction: last.direction });
+    await stroke({ direction: last.direction, last });
     directions.push(last.direction);
     const unchanged = (a) => stopWhenUnchanged && !a.done && !a.fail &&
       JSON.stringify(last.elements) === JSON.stringify(a.elements);

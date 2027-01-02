@@ -37,6 +37,7 @@ const MOBILE_MCP_TOOL_NAMES = Object.freeze([
   'mobile_double_tap_on_screen',
   'mobile_type_keys',
   'mobile_swipe_on_screen',
+  'mobile_drag_on_screen',
   'mobile_get_screen_size',
   'mobile_press_button',
   'mobile_launch_app',

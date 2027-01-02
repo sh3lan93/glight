@@ -31,13 +31,28 @@ These surfaces only grow within a major version. Anything they accept or produce
 
 ### `data` payloads
 
-The keys a verb documents in `data` on the [CLI Verbs](cli-verbs.md) page are additive only: a release within a major may add a key, never remove or rename one. Only the keys of `glight run`'s and `glight suite`'s `data` are checked by a test. The other verbs keep this promise by review, `glight scenario list`, `glight subscenario list`, `glight validate --expanded`, `glight migrate` and the `checks[]` of `glight doctor` among them.
+The keys a verb documents in `data` on the [CLI Verbs](cli-verbs.md) page are additive only: a release within a major may add a key, never remove or rename one. The keys of `glight run`'s and `glight suite`'s `data` are checked by a test, and so are those [scenario repair](#scenario-repair-35) added. The other verbs keep this promise by review, `glight scenario list`, `glight subscenario list`, `glight validate --expanded`, `glight migrate` and the `checks[]` of `glight doctor` among them.
 
 `glight run <scenario>` is frozen and grew since 3.3.0 without a break: its argument may also be a scenario id, which reads `.glight/scenarios/<scenario_id>.json`, and the argument `.` makes it an alias of `glight suite` with no path. `glight run .` returns the suite's `data` (the keys of `glight suite`'s `data`, not `glight run`'s), with the suite's exit codes and reports. Every argument that ran a scenario before 3.3.0 still runs the same scenario.
 
 Adjustments (3.5) are additive on every surface they touch: the result schema's optional root `adjustments` array, with its closed `kind` and `by` enums; the `--adjustment` option of `glight result add-step` and `add-assertion`; the `adjustments` key of the `data` of `glight run`, `glight suite` (each scenario's count, and `totals.passed_with_adjustments`), `glight assert screenshot_match`, `result add-step` and `result add-assertion`; and their lines in the HTML and JUnit reports. A result written before 3.5 has no `adjustments` and reads as none. Adding a kind to the `kind` enum is an addition; removing or renaming one is a major. An adjustment never changes a run's status or exit code.
 
 Failure evidence (3.5) is additive the same way: the result schema's optional root `failure_evidence` object, with its closed `crash`, `target_state` and `by` enums; the `--evidence` and `--scenario` options of `glight result add-step` and `add-assertion`; the `failure_evidence` key of their `data`; and its line in the HTML and JUnit reports. It is written only in a result whose status is `failed` or `error`, and a result written before 3.5 has none. The keys of an incomplete result whose names start with `_` (`_crash_baseline`, `_failure_evidence`) are internal and not part of the format. Recording evidence never changes a run's status or exit code.
+
+### Scenario repair (3.5)
+
+Scenario repair added these. Each one only grows, like the surfaces above.
+
+| Addition | What is frozen | Guard |
+|---|---|---|
+| `config.json` keys `run.auto_reach` and `run.reach_wait_ms` | The boolean `run.auto_reach` and the whole number `run.reach_wait_ms`, 0 or more | [`tests/unit/config/run-reach-keys.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/unit/config/run-reach-keys.test.js) |
+| Adjustment kinds `reached` and `read_retried` | Both values of the closed `kind` enum | [`tests/lint/adjustment-kinds-coverage.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/lint/adjustment-kinds-coverage.test.js) and [`tests/unit/result/adjustment-kinds.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/unit/result/adjustment-kinds.test.js) |
+| `swipes` and `waited_ms` on a `reached` adjustment | The two fields | [`tests/lint/report-coverage.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/lint/report-coverage.test.js) |
+| `glight scenario compare <before> <after>` | The command and its two arguments | [`tests/lint/cli-surface-additive.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/lint/cli-surface-additive.test.js) |
+| `scenario compare` `data` | `kind`, `steps_changed`, `checks_changed` and `checks_added` | [`tests/unit/cli/scenario-compare-verb.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/unit/cli/scenario-compare-verb.test.js) |
+| `glight validate` `data.sha256` | The hash a run records as `executor.scenario_sha256` | [`tests/unit/cli/validate-sha256.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/unit/cli/validate-sha256.test.js) |
+| Guide topic `repair` | `glight guide repair` and the MCP prompt `repair` | [`tests/lint/guide-topics-single-source.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/lint/guide-topics-single-source.test.js) |
+| `repair` host files | `glight init` installs the `glight-repair` skill on every host and, for Claude Code, the `/glight-repair` slash command. Their text can change | [`tests/unit/init/repair-topic.test.js`](https://github.com/sh3lan93/glight/blob/main/tests/unit/init/repair-topic.test.js) |
 
 ## What counts as a breaking change
 

@@ -892,7 +892,7 @@ describe('run.auto_reach in a call (#619)', () => {
   function scripted(where) {
     const made = { swipe: 0, tap: 0 };
     const methods = {
-      swipe: () => { made.swipe += 1; },
+      scrollStroke: () => { made.swipe += 1; },
       tap: () => { made.tap += 1; },
     };
     const elements = () => [el('Submit'), el('Home'), pay(where(made))];
@@ -903,7 +903,7 @@ describe('run.auto_reach in a call (#619)', () => {
     const { methods, elements } = scripted(({ swipe }) => (swipe >= 1 ? ON_SCREEN : below()));
     const { r, result, bridge } = await run(load(scenario([call()]), subscenario(PAY_STEPS, [])), { methods, elements });
     expect(r.exitKind).toBe('ok');
-    expect(bridge.of('swipe')).toHaveLength(1);
+    expect(bridge.of('scrollStroke')).toHaveLength(1);
     expect(result.adjustments).toEqual([{
       step_id: 'sign_in.tap_pay', assertion_id: null, kind: 'reached', by: 'glight', swipes: 1, waited_ms: 0,
       message: 'reached "Pay" after 1 swipe up (run.auto_reach)',
@@ -940,7 +940,7 @@ describe('run.auto_reach in a call (#619)', () => {
       { methods, elements }
     );
     expect(r.exitKind).toBe('ok');
-    expect(bridge.of('swipe')).toEqual([]);
+    expect(bridge.of('scrollStroke')).toEqual([]);
     expect(result.adjustments.map((a) => [a.step_id, a.kind])).toEqual([['sign_in', 'failure_skipped']]);
   });
 
@@ -955,7 +955,7 @@ describe('run.auto_reach in a call (#619)', () => {
       { methods, elements }
     );
     expect(r.exitKind).toBe('ok');
-    expect(bridge.of('swipe')).toEqual([]);
+    expect(bridge.of('scrollStroke')).toEqual([]);
     expect(result.adjustments.map((a) => [a.step_id, a.kind])).toEqual([['wrap', 'failure_skipped']]);
   });
 });

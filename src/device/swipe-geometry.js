@@ -36,4 +36,38 @@ function centredSwipe({ width, height }, direction) {
   }
 }
 
-module.exports = { centredSwipe };
+// A slower, shorter stroke for `glight run`'s reach (#619, #622): centred on
+// the screen, `distance` px long (default 40% of the axis), from centre +
+// distance/2 to centre - distance/2 for 'up' (the finger moves up), mirrored
+// for down, left and right. x,y is where it starts, x2,y2 where it ends.
+//
+// Why 40%, and why the mobilecli engine gets a drag (see
+// DeviceBridge#scrollStroke): measured on a 402x874 iPhone, mobilecli's iOS
+// swipe lasts 0.1 s, so it flings: the page travels about 2.95x the stroke and
+// slides for 2-3.5 s. Its drag (0.8 s of finger travel, no hold) travels
+// about 1.4x the stroke and stops in about 1.5 s, so one stroke moves the page
+// by less than a screen and nothing is scrolled past. On Android drag and
+// swipe move the page alike (about 1.04x).
+function centredStroke({ width, height }, direction, distance) {
+  if (!['up', 'down', 'left', 'right'].includes(direction)) {
+    throw new Error(`Unknown swipe direction "${direction}".`);
+  }
+  const vertical = direction === 'up' || direction === 'down';
+  const length = distance === undefined ? Math.floor((vertical ? height : width) * 0.4) : Math.floor(distance);
+  const cx = Math.floor(width / 2);
+  const cy = Math.floor(height / 2);
+  // Towards the smaller coordinate for up and left.
+  const sign = direction === 'up' || direction === 'left' ? 1 : -1;
+  const start = (centre) => centre + sign * Math.floor(length / 2);
+  const x = vertical ? cx : start(cx);
+  const y = vertical ? start(cy) : cy;
+  return {
+    x,
+    y,
+    x2: vertical ? cx : x - sign * length,
+    y2: vertical ? y - sign * length : cy,
+    distance: length,
+  };
+}
+
+module.exports = { centredSwipe, centredStroke };

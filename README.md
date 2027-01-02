@@ -35,6 +35,7 @@ Built on [mobile-mcp](https://github.com/mobile-next/mobile-mcp). Tried it on yo
 - **Tests from a description.** Describe a flow in plain language. The agent runs it on the app and saves it as a JSON scenario.
 - **One scenario for Android and iOS.** Steps target visible text and element roles, not platform IDs, so a cross-platform app (Flutter, React Native, KMP, CMP) can share one scenario.
 - **Shared flows written once.** A subscenario holds steps that many scenarios share, such as signing in, with typed inputs and outputs. Scenarios call it by id with a `run_scenario` step ([reference](https://sh3lan93.github.io/glight/reference/subscenarios/)).
+- **Repair with your approval.** When a run fails, your agent finds why, tests a fix on a copy of the scenario and saves it only after you approve ([guide](https://sh3lan93.github.io/glight/guides/repair/)).
 - **Replay without an agent.** `glight run` and `glight suite` replay saved scenarios, return an exit code and can write JUnit and HTML reports for CI.
 - **Works with any agent.** Setup is built in for Claude Code, Cursor, Gemini CLI, GitHub Copilot and OpenAI Agents. Any other agent that can run shell commands can use it too, with the workflows served over MCP or read from `glight guide`.
 
@@ -111,7 +112,7 @@ flowchart LR
 
    | Agent | `--agent` | How you start |
    |---|---|---|
-   | Claude Code | `claude` | `/glight-generate` to write a test, `/glight-execute` to run one |
+   | Claude Code | `claude` | `/glight-generate` to write a test, `/glight-execute` to run one, `/glight-repair` when one fails |
    | Cursor | `cursor` | Ask in plain language, e.g. "generate a login test" |
    | Gemini CLI | `gemini` | Ask in plain language |
    | GitHub Copilot | `copilot` | Ask in plain language |

@@ -383,6 +383,12 @@ Results saved to: `.glight/results/<run_id>.json`
    }
    ```
 
+### What happens when a button is renamed?
+
+**Answer:** The run fails when the old text is no longer on screen. Greenlight does not tap a "closest match" in its place. A target still matches a longer label that contains it, so `Save` matches `Save changes`.
+
+The failed run's hint points to the [repair guide](guides/repair.md). Your agent names the cause, tests an edit on a copy of the scenario and writes it only after you approve. A crash or a button that was removed is reported as a bug and is not repaired.
+
 ### "Assertion failed: Expected X, got Y"
 
 **Cause:** Assertion condition wasn't met during test.
@@ -824,7 +830,7 @@ Still stuck? We're here to help:
 | **Element** | A UI component (button, text field, list, etc.) targeted by visible text + role + coordinates |
 | **Verb** | A `glight` command (`tap`, `type`, `swipe`, `assert`, …) that performs a deterministic action and emits the `{ok,data,error,hint,schema_version}` envelope |
 | **MCP** | Model Context Protocol — standard for tool integration; `glight mcp` exposes the workflows as prompts |
-| **Agent Skill** | A native skill `glight init` installs into a host's skills directory so the agent knows the generate/execute/setup workflows |
+| **Agent Skill** | A native skill `glight init` installs into a host's skills directory so the agent knows the generate/execute/setup/repair workflows |
 | **Semantic action** | One of `press_back`, `dismiss_keyboard`, `grant_permission`, `deny_permission`, `clear_text` — resolved to a native primitive at replay time |
 | **Placeholder** | Template variable replaced when guide content is emitted (e.g., `{{app_package}}`) |
 | **Precondition** | Setup actions required before a test runs |

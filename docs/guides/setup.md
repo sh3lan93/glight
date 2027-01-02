@@ -149,7 +149,10 @@ glight config set run.auto_reach true
 - When the target is listed above or below the screen, the run scrolls towards it at once.
 - When it is not listed at all, the run waits for it to appear, then scrolls down the page.
 - It scrolls only up or down, never sideways, and it never closes the keyboard or a popup to get there.
+- Each scroll is one slow stroke of 40% of the screen height, so no part of the page is skipped between two looks, and after it the run reads the screen again until the page stops moving, at most five more times. A target the engine lists as cut off at the top or bottom edge gets a shorter stroke. A `scroll_to_element` step swipes farther and faster, and on iOS with the `mobilecli` engine it can carry the page past a target ([#645](https://github.com/sh3lan93/glight/issues/645)).
 - It stops when the target is reached, when a swipe no longer changes the screen, or after `run.scroll_max_swipes` swipes. Then the step fails, and its message says what was tried and why it stopped.
+
+**What it costs.** Each stroke is followed by reads a quarter of a second apart, until two agree or five more reads were made, and a target it reaches is read once more, `run.poll_ms` later, to see that it has stopped. On an Android emulator with `run.reach_wait_ms` at `0`, a tap whose target was one stroke down took 5.7 to 6.3 s in all, and a tap that failed after three strokes at the end of the page took 13.8 s. A screen that never stops changing, such as one with a clock or an animation, adds the five extra reads to every stroke.
 
 **How long it waits.** The step's own `wait_config.timeout_ms` when it has one, else `run.reach_wait_ms`, else 5000 ms. `0` scrolls at once, and `glight run --timeout-ms` caps the wait. A `wait_for_element` step first waits its own time (its `wait_config.timeout_ms`, else `run.default_timeout_ms`) and then scrolls without waiting again. `run.reach_wait_ms` does nothing while `run.auto_reach` is off.
 
@@ -164,7 +167,7 @@ A target that is larger than the screen, or whose name is listed more than once,
 
 A step with both `target` and `target_pattern` must meet both: the whole text equals the target and the pattern matches it. So a pattern that adds text to the target, such as `target: "Total"` with `target_pattern: "\\$\\d+"`, is never reached. Use a pattern alone, or an explicit `scroll_to_element` step before it. A target that is only part of a longer label needs a `scroll_to_element` step too.
 
-**What the result says.** Each time the run reaches an element it records a `reached` [adjustment](../reference/result-schema.md#adjustments-array-items) on the step, with `swipes` (how many swipes it made) and `waited_ms` (how long it waited). The run still passes with the same exit code. When a run fails because a step's target was listed off screen and the setting is off, its hint names the `glight config set run.auto_reach true` command.
+**What the result says.** Each time the run reaches an element it records a `reached` [adjustment](../reference/result-schema.md#adjustments-array-items) on the step, with `swipes` (how many swipes it made) and `waited_ms` (how long it waited). The run still passes with the same exit code. When the setting is off, a failed run's hint can name the `glight config set run.auto_reach true` command. It does when a failed step's target was listed off screen. It also does, naming the step, when the target was not listed at all (an engine may list only what is on the screen) and the step is one of the actions above that the scenario does not let fail, unless the app crashed or another app was in front. It never does for an assertion.
 
 ### Results retention (optional)
 

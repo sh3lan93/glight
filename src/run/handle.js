@@ -10,6 +10,8 @@ const { deviceMetadata } = require('../device/device-metadata');
 const { realClock } = require('../util/clock');
 const { runScenario } = require('./runner');
 const { NO_TRACE } = require('./trace');
+const { reachCanApply, letsFail } = require('./reach');
+const { flattenSteps } = require('../scenario/steps');
 const { runSettings } = require('./settings');
 const { runData, withReportPaths } = require('./summary');
 const { REPORTS } = require('../result/reports');
@@ -221,8 +223,11 @@ async function replayAndFinalize(
   // timeout's own hint says what to check before retrying.
   const noVerdict = allTimedOut(outcome.failures) && !earlierFailure;
   const timeoutHint = noVerdict ? redactString(outcome.failures[0].error.hint || null) : null;
-  // Whether run.auto_reach was on, for runEnvelope's off-screen hint (#619).
-  return { result, data, exitKind: exitKindOf(result.status, noVerdict), hints, timeoutHint, autoReach: settings.autoReach };
+  // Whether run.auto_reach was on, and the scenario that ran, for
+  // runEnvelope's auto_reach hint (#619, #622).
+  return {
+    result, data, exitKind: exitKindOf(result.status, noVerdict), hints, timeoutHint, autoReach: settings.autoReach, scenario,
+  };
 }
 
 // What a finalized run came to: passed is ok; incomplete (exit 7) when nothing
@@ -234,20 +239,42 @@ function exitKindOf(status, noVerdict) {
   return noVerdict ? 'timeout' : 'test_failed';
 }
 
-const OFF_SCREEN_HINT = `A failed step's target is listed off screen: ${CLI_NAME} config set run.auto_reach true lets ${CLI_NAME} run scroll to it.`;
+const REACH_COMMAND = `${CLI_NAME} config set run.auto_reach true`;
+const OFF_SCREEN_HINT = `A failed step's target is listed off screen: ${REACH_COMMAND} lets ${CLI_NAME} run scroll to it.`;
 
-// The sentence naming run.auto_reach (#619, S2), or null: only while the
-// setting is off, and only when a failed step (never an assertion) had its
-// target listed off screen, as its failure evidence says.
-function offScreenHint(result, autoReach) {
+// The step `stepId` of the scenario that ran, when the reach applies to it
+// (reachCanApply): false inside a call the scenario lets fail, and for an id
+// the scenario's steps do not have (a precondition).
+function reachableStep(scenario, stepId) {
+  const entries = flattenSteps(scenario);
+  const parents = new Map(entries.map(({ step, parent }) => [step, parent]));
+  const found = entries.find(({ step }) => step.id === stepId);
+  if (!found) return false;
+  let blocked = false;
+  for (let p = found.parent; p; p = parents.get(p)) blocked = blocked || (Boolean(p.expansion) && letsFail(p));
+  return reachCanApply(found.step, blocked);
+}
+
+// The one sentence naming run.auto_reach (#619, S2; #622), or null: only
+// while the setting is off, and only for a failed step, never an assertion.
+// A target the failure evidence lists off screen comes first. Else a target it
+// does not list (no Android engine lists what is below the screen), on a step
+// the reach applies to, unless the app crashed or another app was in front.
+function autoReachHint(result, scenario, autoReach) {
   if (autoReach) return null;
-  const failures = asArray(result.failure_evidence && result.failure_evidence.failures);
-  return failures.some((f) => f && f.assertion_id == null && f.target_state === 'off_screen') ? OFF_SCREEN_HINT : null;
+  const evidence = result.failure_evidence || {};
+  const steps = asArray(evidence.failures).filter((f) => f && f.assertion_id == null);
+  if (steps.some((f) => f.target_state === 'off_screen')) return OFF_SCREEN_HINT;
+  if (evidence.crash === 'found') return null;
+  if (evidence.app_in_front != null && evidence.app_in_front !== evidence.app_expected) return null;
+  const unlisted = steps.find((f) => f.target_state === 'not_listed' && reachableStep(scenario, f.step_id));
+  if (!unlisted) return null;
+  return `Step ${unlisted.step_id}'s target is not on screen. If it is further down the page, ${REACH_COMMAND} lets ${CLI_NAME} run scroll to it.`;
 }
 
 // `glight run`'s envelope for a run outcome, its reports already written:
 // `data` names them.
-function runEnvelope({ result, data, exitKind, hints, timeoutHint, autoReach = false }, { projectRoot }) {
+function runEnvelope({ result, data, exitKind, hints, timeoutHint, autoReach = false, scenario }, { projectRoot }) {
   const runId = result.run_id;
   if (exitKind === 'ok') {
     // A passing run says what it needed (#617); the sentence is counts only,
@@ -266,7 +293,7 @@ function runEnvelope({ result, data, exitKind, hints, timeoutHint, autoReach = f
       data
     );
   }
-  return fail('test_failed', `run ${runId} ${result.status}`, [...hints, offScreenHint(result, autoReach), REPAIR_HINT, saved].filter(Boolean).join(' '), data);
+  return fail('test_failed', `run ${runId} ${result.status}`, [...hints, autoReachHint(result, scenario, autoReach), REPAIR_HINT, saved].filter(Boolean).join(' '), data);
 }
 
 // Every result handleRun returns is what a whole run came to, and says so: it is

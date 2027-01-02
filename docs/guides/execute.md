@@ -49,6 +49,10 @@ The argument is a scenario id, which reads `.glight/scenarios/login_flow.json` f
 
 Any other failure is a tool, input or device error, not a verdict about your app. A scenario that contains an unsupported action is refused before any device work; the agent replays that one step by step instead.
 
+A failed run's hint points to the [repair guide](repair.md), which finds why it failed and proposes a fix you approve. The agent does not start a repair unless you ask.
+
+A run can pass and still need help, such as a retry or a skipped failure. The result lists each one as an [adjustment](../reference/result-schema.md#adjustments-array-items), and the agent's summary lists them for a passing run.
+
 The phases described in the rest of this guide are what the agent does when it replays a scenario step by step: for the work an `incomplete` run leaves to it, or for a scenario `glight run` refuses. For the flags and the returned data see the [CLI verbs reference](../reference/cli-verbs.md); for running in CI see the [FAQ](../faq.md#how-do-i-integrate-with-cicd).
 
 ---
@@ -860,4 +864,5 @@ After execution:
 - [Test Result Schema Reference](../reference/result-schema.md) — Detailed result format
 - [Assertion Types Reference](../reference/assertions.md) — All assertion types
 - [Generate Command Guide](generate.md) — Creating scenarios
+- [Repair a failing scenario](repair.md) — What to do when a run fails
 - [FAQ: Execution Issues](../faq.md#test-execution)

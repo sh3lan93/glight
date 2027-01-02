@@ -86,6 +86,7 @@ function makeFakeBridge({
     tap: () => null,
     type: () => null,
     swipe: () => null,
+    scrollStroke: () => null,
     pressButton: () => null,
     longPress: () => null,
     doubleTap: () => null,
