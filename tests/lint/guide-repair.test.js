@@ -119,7 +119,9 @@ const RULES = {
   ],
   '### 4. Test the edit on a copy': [
     ['a scroll step that fails after the target was found by scrolling swiped past it: drop it, ask for the reach',
-      /fails on the `scroll_to_element` step you added although you found the target by scrolling, the step may have swiped past it: the target is not gone\. Propose the edit without that step, and ask the user to turn on `run\.auto_reach`[^\n]*test the copy that way only after they have turned it on/],
+      /fails on the `scroll_to_element` step you added although you found the target by scrolling, the step may have swiped past it: the target is not gone\. Propose the edit without that step, and ask the user to turn on `run\.auto_reach`[^\n]*Test the copy that way only after they have turned it on/],
+    ['one line of a longer label: swap the target for a target_pattern with no target beside it',
+      /When the target is only one line of a longer label, the setting refuses the element, so also replace the step's `target` with a `target_pattern` for that line, as the screen shows it, and leave no `target` beside it/],
     ['a copy with _repair, run by path', /copy in the temporary folder, with `_repair` appended to its `scenario_id`, and run the copy by its path/],
     ['name each baseline in reference_screenshot', /each `screenshot_match` assertion's baseline in its `reference_screenshot`, because baselines are found by scenario id/],
     ['the default baseline path, relative to .glight/, under the original id',
@@ -286,5 +288,33 @@ describe('no link to a repair docs page that does not exist yet (#621)', () => {
   test('no file names the page', () => {
     const hits = files.filter((f) => /Repair a failing scenario|guides\/repair/i.test(fs.readFileSync(f, 'utf8')));
     expect(hits.map((f) => path.relative(SRC, f))).toEqual([]);
+  });
+});
+
+// The pattern the guide shows for one line of a longer label (#622 review
+// round 3) is checked against the reach's own rule, so the sentence cannot
+// claim more than the code accepts.
+describe('the one-line target_pattern the guide shows', () => {
+  const evaluator = require('../../src/assertion/evaluator');
+  const { classify } = require('../../src/run/reach');
+  const shown = out.match(/`"target_pattern": ("[^`]*")`/);
+  const pattern = shown && JSON.parse(shown[1]);
+  const size = { width: 320, height: 640 };
+  const verdict = (element, step) => classify({ elements: [element], screenSize: size }, step, evaluator).kind;
+  const card = { text: null, accessibility_label: 'Bluetooth Speaker\nB\nBluetooth Speaker\n$39.50', bounds: [0, 200, 160, 400] };
+
+  test('is in the guide, as a JSON string', () => {
+    expect(typeof pattern).toBe('string');
+  });
+
+  test('is accepted by the reach for the card, with no target beside it, and refused with one', () => {
+    expect(verdict(card, { action: 'tap', target_pattern: pattern })).toBe('accept');
+    expect(verdict(card, { action: 'tap', target: 'Bluetooth Speaker', target_pattern: pattern })).not.toBe('accept');
+  });
+
+  test('built the same way for Save, it matches Save and never Saved addresses', () => {
+    const save = pattern.replace('Bluetooth Speaker', 'Save');
+    expect(verdict({ text: 'Save', bounds: [0, 300, 320, 350] }, { action: 'tap', target_pattern: save })).toBe('accept');
+    expect(verdict({ text: 'Saved addresses', bounds: [0, 300, 320, 350] }, { action: 'tap', target_pattern: save })).not.toBe('accept');
   });
 });

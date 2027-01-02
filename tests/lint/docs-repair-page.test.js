@@ -51,6 +51,10 @@ describe('the repair docs page (#622)', () => {
       .toMatch(/proposes the edit without the scroll step and asks you to turn on `run\.auto_reach`, because the setting scrolls for a `tap` or `wait_for_element` step and never for a `scroll_to_element` step/);
     expect(read('docs/reference/schema.md'))
       .toMatch(/setting does not change this step\. It scrolls in shorter, slower strokes for the step that acts on the element/);
+    expect(sectionOf(PAGE, '## The eight causes'))
+      .toMatch(/reaches only an element whose whole text or label is the target, or that matches a `target_pattern` given without a `target`, so when the target is one line of a longer label[^\n]*swaps the step's `target` for a `target_pattern` that matches that line/);
+    expect(read('docs/reference/schema.md'))
+      .toMatch(/when its whole text or label is the step's `target`, or when the step has only a `target_pattern` that matches it/);
   });
 
   test("a target from a call's with input is edited in the calling scenario", () => {
