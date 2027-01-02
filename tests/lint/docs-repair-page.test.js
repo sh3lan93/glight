@@ -46,6 +46,13 @@ describe('the repair docs page (#622)', () => {
     expect(causes).toMatch(/A popup or dialog on the screen is named as the cause before any scroll/);
   });
 
+  test('a scroll step that misses is dropped for the reach, which never scrolls for scroll_to_element', () => {
+    expect(sectionOf(PAGE, '## The eight causes'))
+      .toMatch(/proposes the edit without the scroll step and asks you to turn on `run\.auto_reach`, because the setting scrolls for a `tap` or `wait_for_element` step and never for a `scroll_to_element` step/);
+    expect(read('docs/reference/schema.md'))
+      .toMatch(/setting does not change this step\. It scrolls in shorter, slower strokes for the step that acts on the element/);
+  });
+
   test("a target from a call's with input is edited in the calling scenario", () => {
     expect(sectionOf(PAGE, '## A shared subscenario'))
       .toMatch(/its target comes from the call's `with` input, the agent edits the scenario that passes that input/);
