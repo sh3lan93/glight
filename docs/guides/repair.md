@@ -106,7 +106,7 @@ A failed run's result holds the text on the failing screen. Check who can read i
 
 ## How it was tested
 
-The pull request that added this page records how repair was tried: <https://github.com/sh3lan93/glight/pull/PR_NUMBER>.
+The pull request that added this page records how repair was tried: <https://github.com/sh3lan93/glight/pull/644>.
 
 ## See also
 
