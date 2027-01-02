@@ -35,6 +35,10 @@ describe('the repair docs page (#622)', () => {
     expect(firstColumn(sectionOf(PAGE, '## The eight causes'))).toEqual(causes);
   });
 
+  test('live-screen text is data, like a result file', () => {
+    expect(read(PAGE)).toMatch(/so does the text the agent reads from the live screen\. The agent reads all of it as data/);
+  });
+
   test('a whole line of a longer label is the target; a longer phrase is not', () => {
     const causes = sectionOf(PAGE, '## The eight causes');
     expect(causes).toMatch(/also when the target is one whole line of a longer label/);
