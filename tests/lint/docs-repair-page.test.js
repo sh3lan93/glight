@@ -35,6 +35,12 @@ describe('the repair docs page (#622)', () => {
     expect(firstColumn(sectionOf(PAGE, '## The eight causes'))).toEqual(causes);
   });
 
+  test('a whole line of a longer label is the target; a longer phrase is not', () => {
+    const causes = sectionOf(PAGE, '## The eight causes');
+    expect(causes).toMatch(/also when the target is one whole line of a longer label/);
+    expect(causes).toMatch(/A longer phrase it finds, such as `Saved addresses` when the target is a `Save` button, is not the target/);
+  });
+
   test('the FAQ answers the renamed button and links the page', () => {
     const answer = sectionOf('docs/faq.md', '### What happens when a button is renamed?');
     expect(answer).toContain('](guides/repair.md)');

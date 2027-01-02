@@ -60,23 +60,25 @@ Name one cause from the evidence and the live screen, then take its path. Use th
 What the evidence tells you:
 
 - `target_state: off_screen` means an element outside the screen contains the target text, and it may not be the target: find it in `failure_evidence.failures[].elements` (its `bounds` are left, top, right and bottom) before you name a cause.
-- It is off screen on this screen size only when that element's whole text or label is the target and it lies above or below the screen, or when you find that element by scrolling the live screen.
+- An element holds the target when one line of its text or label, read apart from the other lines, is the whole target, case aside: the card `Bluetooth Speaker\nB\nBluetooth Speaker\n$39.50` holds `Bluetooth Speaker`; `Saved addresses` does not hold `Save`, because there the target is only part of a longer phrase.
+- A `tap` or `scroll_to_element` step matches the first element whose text or label contains the target anywhere, case aside, so it also stops on a longer phrase; `run.auto_reach` accepts only an element whose whole text or label is the target, or that matches the step's `target_pattern`.
+- It is off screen on this screen size only when an element that holds the target lies above or below the screen, or when you find that element by scrolling the live screen.
 - A `scroll_to_element` step swipes `up` unless its `value` says otherwise: for a target above the screen, set `value` to `down`.
-- When its whole text or label is longer than the target (the target `Save`, the element `Saved addresses`), the target was renamed or is gone: never add a scroll step for it.
+- When the target is only part of a longer phrase in it (the target `Save`, the element `Saved addresses`), the target was renamed or is gone: never add a scroll step for it.
 - When it lies beside the screen (left of 0, or right of the width in `failure_evidence.screen`), it is on another page or tab: that is not a scroll fix.
-- A message that says it `refused` a partial match means a longer label holds the target text: the target was likely renamed, and `run.auto_reach` cannot reach it.
+- A message that says it `refused` a partial match means the element's whole text or label is longer than the target, so `run.auto_reach` cannot reach it: when that element holds the target, it is still the target and a `scroll_to_element` step reaches it; when the target is only part of a longer phrase, the target was likely renamed.
 - `a match is listed beside the screen, and the run never swipes sideways` means the target is on another page or tab: that is not a scroll fix.
 - `is only partly on screen` means the element is covered or clipped, for example by the keyboard or a bar.
 - `target_state: not_listed` while the screenshot shows the element is a tool limit, not an app change.
 - `target_state: not_listed` is not proof that the target is gone: the engine may list only what is on the screen, so a target further down or up the page reads the same as a removed one.
 - A failed run's hint that says `If it is further down the page` is a condition, not a cause: scroll the live screen to find out.
 
-**Scroll before you call a target gone.** When the target is `not_listed`, or `off_screen` with no element whose whole text or label is the target:
+**Scroll before you call a target gone.** When the target is `not_listed`, or `off_screen` with no element that holds the target:
 
 - Scroll the live screen down and up: `glight swipe --direction up` shows what is further down, and `glight swipe --direction down` shows what is further up. Read it again with `glight elements` after each swipe, until the page stops moving each way.
 - Scroll only down and up: a target on another page or tab is not a scroll fix.
-- When a scroll shows an element whose whole text or label is the target, the cause is off screen on this screen size: add a `scroll_to_element` step before it, and set its `value` to `down` when you found the target above the screen where the step starts.
-- An element found while scrolling whose whole text or label is longer than the target (the target `Save`, the element `Saved addresses`) is not the target: the target was renamed or is gone, so never add a scroll step for it; ask the user, or report a feature that is gone.
+- When a scroll shows an element that holds the target, the cause is off screen on this screen size: add a `scroll_to_element` step before it, and set its `value` to `down` when you found the target above the screen where the step starts.
+- An element found while scrolling in which the target is only part of a longer phrase (the target `Save`, the element `Saved addresses`) is not the target: the target was renamed or is gone, so never add a scroll step for it; ask the user, or report a feature that is gone.
 - Only when the scroll finds nothing like the target does `not_listed` mean renamed, moved or gone.
 - `app_in_front` that differs from `app_expected` is not proof that the app closed: the home screen can be named while a permission dialog shows.
 - A `reached` adjustment on a passing step means `run.auto_reach` scrolled to it.
