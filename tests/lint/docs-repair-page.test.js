@@ -45,6 +45,11 @@ describe('the repair docs page (#622)', () => {
     expect(causes).toMatch(/A longer phrase it finds, such as `Saved addresses` when the target is a `Save` button, is not the target/);
   });
 
+  test("a target from a call's with input is edited in the calling scenario", () => {
+    expect(sectionOf(PAGE, '## A shared subscenario'))
+      .toMatch(/its target comes from the call's `with` input, the agent edits the scenario that passes that input/);
+  });
+
   test('the FAQ answers the renamed button and links the page', () => {
     const answer = sectionOf('docs/faq.md', '### What happens when a button is renamed?');
     expect(answer).toContain('](guides/repair.md)');

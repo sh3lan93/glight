@@ -134,6 +134,8 @@ Show all of these together, before you ask for approval:
 
 When the failing step is inside a subscenario call:
 
+- When the failing target or text comes from the call's `with` input (`${tab}` in the subscenario, `with: { tab: "More" }` in the caller), the edit belongs to the scenario that passes it, and the rest of this section does not apply; when the value is also an assertion's text, "When the text is the check" applies.
+
 - A copy of a subscenario cannot be tested by path, because calls find a subscenario in `.glight/subscenarios/`.
 - Find every scenario that reaches it, directly or through another subscenario: run `glight validate --expanded <scenario>` on each scenario `glight scenario list` names, and look for the subscenario in a `run_scenario` step at any depth.
 - Before you edit it, copy the original subscenario file to the temporary folder, and note the `sha256` that `glight validate <subscenario file>` reports.

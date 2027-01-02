@@ -158,6 +158,8 @@ const RULES = {
     ['an approval covers the edit shown', /approval covers the edit you showed, not a later loop back to step 3/],
   ],
   '## A shared subscenario': [
+    ['a target from the call\'s with input: edit the caller, not the subscenario',
+      /failing target or text comes from the call's `with` input[^\n]*the edit belongs to the scenario that passes it, and the rest of this section does not apply; when the value is also an assertion's text, "When the text is the check" applies/],
     ['a copy cannot be tested by path', /copy of a subscenario cannot be tested by path, because calls find a subscenario in `\.glight\/subscenarios\/`/],
     ['find every scenario that reaches it, at any depth',
       /every scenario that reaches it, directly or through another subscenario: run `glight validate --expanded <scenario>`[^\n]*`run_scenario` step at any depth/],

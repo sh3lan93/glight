@@ -78,7 +78,9 @@ If you decline, your scenario file is unchanged. If you approve, the agent write
 
 ## A shared subscenario
 
-When the failing step is inside a [subscenario](../reference/subscenarios.md) call, other scenarios may use it too. A copy of a subscenario cannot be tested by path, so the agent:
+When the failing step is inside a [subscenario](../reference/subscenarios.md) call and its target comes from the call's `with` input, the agent edits the scenario that passes that input, as for any other scenario.
+
+When the failing step is fixed in the subscenario itself, other scenarios may use it too. A copy of a subscenario cannot be tested by path, so the agent:
 
 1. lists the scenarios that reach the subscenario
 2. copies the original to the temporary folder
