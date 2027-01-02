@@ -54,6 +54,8 @@ The agent names one cause from the evidence and the live screen.
 
 A crash or a removed feature is a bug in the app, so you get a bug report and the scenario stays as it is.
 
+Before the agent calls a target removed or renamed, it scrolls the live screen down and up and reads it again after each scroll, because the device engine may list only what is on the screen. A target it finds that way is off screen on this screen size. A longer label it finds, such as `Saved addresses` when the target is a `Save` button, is not the target: the button was renamed or removed, and the agent asks you or reports it.
+
 When the changed text is what an assertion checks, the agent does not assume the new text is right. It asks you before it proposes it.
 
 ## Testing the edit

@@ -40,6 +40,8 @@ const RULES = {
     ['the device only through glight verbs', /Drive the device \*\*only\*\* through `glight` verbs/],
     ['never write the config', /Never write `\.glight\/config\.json`: a setting you suggest is one the user turns on themselves/],
     ['the scenario descriptions state the intent', /scenario's own `description` fields as the statement of what each step is for/],
+    ['scroll down and up and read again before calling a target gone',
+      /Before you call a target renamed, moved or gone, scroll the live screen down and up, and read it again with `glight elements` after each scroll/],
   ],
   '### 1. Read the result': [
     ['the input is a run id or a result path', /run id, whose result is `\.glight\/results\/<run_id>\.json`, or a path to a result file/],
@@ -83,10 +85,24 @@ const RULES = {
       /`a match is listed beside the screen, and the run never swipes sideways`[^\n]*another page or tab: that is not a scroll fix/],
     ['only partly on screen: covered or clipped', /`is only partly on screen`[^\n]*covered or clipped/],
     ['not_listed but on the screenshot: tool limit', /`target_state: not_listed` while the screenshot shows the element is a tool limit/],
+    ['not_listed is not proof the target is gone: the engine may list only what is on the screen',
+      /`target_state: not_listed` is not proof that the target is gone: the engine may list only what is on the screen/],
+    ['the hint\'s "further down the page" sentence is a condition, not a cause',
+      /hint that says `If it is further down the page` is a condition, not a cause: scroll the live screen/],
+    ['scroll down and up with glight swipe, reading glight elements after each swipe',
+      /`glight swipe --direction up` shows what is further down, and `glight swipe --direction down` shows what is further up\. Read it again with `glight elements` after each swipe/],
+    ['a target found while scrolling is off screen on this size, with the direction set',
+      /scroll shows an element whose whole text or label is the target, the cause is off screen on this screen size: add a `scroll_to_element` step[^\n]*`value` to `down` when you found the target above the screen/],
+    ['a longer label found while scrolling is not the target: renamed or gone, never a scroll step',
+      /found while scrolling whose whole text or label is longer than the target[^\n]*is not the target: the target was renamed or is gone, so never add a scroll step for it; ask the user, or report a feature that is gone/],
+    ['only a scroll that finds nothing makes not_listed mean renamed or gone',
+      /Only when the scroll finds nothing like the target does `not_listed` mean renamed, moved or gone/],
+    ['a target found by scrolling is off screen too',
+      /off screen on this screen size only when[^\n]*or when you find that element by scrolling the live screen/],
     ['app_in_front is not proof the app closed',
       /`app_in_front` that differs from `app_expected` is not proof that the app closed: the home screen can be named while a permission dialog shows/],
     ['a crash or a missing feature: a bug report, no copy, no edit, no compare',
-      /`crash: found`, or the target is `not_listed` and nothing like it[^\n]*bug report[^\n]*make no copy, propose no edit and run no compare/],
+      /`crash: found`, or the target is `not_listed` and nothing like it is on the live screen after you scrolled it down and up[^\n]*bug report[^\n]*make no copy, propose no edit and run no compare/],
     ['crash unknown with the home screen in front is not a crash by itself',
       /`crash: unknown` with the home screen in front is not a crash by itself[^\n]*`glight crash list`[^\n]*"cannot tell"/],
     ['when the text is the check, ask', /changed text is what an assertion verifies[^\n]*`expected_text`[^\n]*do not assume the new text is right: ask the user/],
@@ -172,6 +188,12 @@ describe('the test-only write of a shared subscenario is stated the same way eve
     ['step 6', sectionOf('### 6. Write only after approval')],
   ])('%s', (_name, text) => {
     expect(text).toContain(CLAUSE);
+  });
+
+  test('the scroll-before-gone rule and its invariant are the same line (#622)', () => {
+    const rule = lineMatching(sectionOf('## Rules'), /^- Before you call a target renamed, moved or gone/);
+    expect(rule).not.toBeNull();
+    expect(invariants.split('\n')).toContain(rule);
   });
 
   test('the rule and the invariant are the same line', () => {

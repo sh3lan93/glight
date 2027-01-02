@@ -111,7 +111,12 @@ result, scenario or config written before 3.5 reads as before.
   as a prompt. A failed `glight run`, `glight suite` or
   `glight result finalize` names it in the hint, and the execute guide mentions
   it. `glight doctor` reports an install from before this release as out of
-  date; run `glight init` again to add the new files.
+  date; run `glight init` again to add the new files. Before the agent calls a
+  target renamed or gone, the guide has it scroll the live screen down and up
+  and read it again after each swipe, because an engine may list only what is
+  on the screen: a target found that way is off screen on this screen size, a
+  longer label found while scrolling is not the target, and the failed run's
+  "further down the page" hint is a condition to check, not a cause.
 
 ### 🐛 Fixed
 
