@@ -39,6 +39,9 @@ Scenarios:
 
 - `smoke_nav` — switches between the three bottom-nav tabs and checks each tab's app-bar header. The Home tab is targeted by its tab label `Tab 1 of 3`, because on the default engine `Home` first matches the leaked "Home & Kitchen" tile ([#251](https://github.com/sh3lan93/glight/issues/251)).
 - `golden_search_empty` — searches for a query with no matches on More. Its result is normalized (steps and their statuses, plus `needs_agent`; assertions with their status, step, type, `mechanical` and who judged them; no run ids, timings, device data, executor block, screenshot paths, similarity scores or messages) and compared with `scenarios/golden/golden_search_empty.result.json`. Which scenarios get a golden is declared by the scenario's `golden` tag, not a naming convention: a tagged scenario without its fixture fails the job, and so does a fixture for an untagged one.
+- `reach_below_fold` — opens the Home tab and taps a product card that is listed below the screen, with no `scroll_to_element` step.
+
+A scenario tagged `auto_reach` runs with `run.auto_reach` on. The harness checks that it records exactly one `reached` adjustment with at least one swipe. When such a scenario is in the suite, the suite runs with the setting on too. Every other scenario must have no `reached` entry. A problem fails the job.
 
 ### Known failures (xfail / xpass)
 

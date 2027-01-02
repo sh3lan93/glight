@@ -48,6 +48,11 @@
 // engine timeout reruns the whole suite once under E2E_RETRIES=1, reported
 // FLAKY when the rerun is clean.
 //
+// Auto reach (#622): a scenario tagged `auto_reach` runs with `run.auto_reach`
+// on and must record exactly one `reached` adjustment; every other scenario
+// none. The suite runs with it on when such a scenario is in it. A problem
+// fails the job (./lib/reach.js).
+//
 // Subscenarios (#455): sample-app/scenarios/subscenarios/*.json are copied
 // into the scratch workspace's subscenarios/ and validated (--strict) before
 // any scenario, so a scenario's run_scenario calls resolve. They are never
@@ -67,6 +72,9 @@ const { e2eEngine, assertSessionEngine } = require('./lib/engine.js');
 const { e2eBootstrap, bootstrapWorkspace } = require('./lib/bootstrap.js');
 const { e2eRetries, runWithRetry, isFlaky, flakyMessage, flakyAnnotation } = require('./lib/retry.js');
 const { suiteProblems, readReport } = require('./lib/suite.js');
+const {
+  wantsAutoReach, suiteNeedsAutoReach, withAutoReach, reachProblems, suiteReachProblems,
+} = require('./lib/reach.js');
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SCENARIOS_DIR = path.join(HERE, '..', 'scenarios');
@@ -222,8 +230,8 @@ function writeSummary(summary, suite) {
   const dest = process.env.E2E_ARTIFACTS_DIR;
   if (!dest) return;
   fs.mkdirSync(dest, { recursive: true });
-  const scenarios = summary.map(({ id, outcome, flaky, retried, firstError, platform, failedStep, failedAssertions, details, golden, junit }) => ({
-    id, outcome, flaky, retried, first_error: firstError, platform, failedStep, failedAssertions, details, golden, junit,
+  const scenarios = summary.map(({ id, outcome, flaky, retried, firstError, platform, failedStep, failedAssertions, details, golden, reach, junit }) => ({
+    id, outcome, flaky, retried, first_error: firstError, platform, failedStep, failedAssertions, details, golden, reach, junit,
   }));
   fs.writeFileSync(
     path.join(dest, 'summary.json'),
@@ -234,11 +242,12 @@ function writeSummary(summary, suite) {
 // One `glight suite` over the scenarios the loop ran (#465), checked by
 // lib/suite.js against the install's own rules and against `standalone`
 // (scenario id -> its standalone run's `{ status, error_kind }`, null for a
-// harness error).
+// harness error). `tagged` is the ids tagged `auto_reach`; when there is one,
+// the suite runs with run.auto_reach on.
 // A suite that fails `test_failed` (exit 6) or `incomplete` (exit 7) answered;
 // anything else throws, and only an engine timeout is retried. Never throws:
 // a harness error is one of the returned problems.
-async function runSuite(ids, files, standalone) {
+async function runSuite(ids, files, standalone, { autoReach, tagged }) {
   const suite = {
     exit_code: null, status: null, totals: null, flaky: false, retried: false, first_error: null, problems: [],
     // The paths the suite answered with; null until it answers, so a suite
@@ -250,7 +259,7 @@ async function runSuite(ids, files, standalone) {
   log(`=== glight suite (${ids.join(', ')}) ===`);
   try {
     fs.mkdirSync(suiteDir, { recursive: true });
-    const { data: answer, firstError } = await runWithRetry({
+    const { data: answer, firstError } = await withAutoReach(glight.run, autoReach, () => runWithRetry({
       retries,
       attempt: (n) => {
         log(`suite attempt ${n}`);
@@ -260,7 +269,7 @@ async function runSuite(ids, files, standalone) {
       },
       beforeRetry: () => glight.run(['session', 'end']),
       log,
-    });
+    }));
     const { data, code } = answer;
     suite.first_error = firstError;
     suite.retried = Boolean(firstError);
@@ -275,6 +284,12 @@ async function runSuite(ids, files, standalone) {
       html: readReport(projectDir, data && data.html_path),
       exitCodeFor, suiteExitKind, scenarioOutcome, NOT_RUN,
     });
+    suite.problems.push(...suiteReachProblems({
+      data,
+      requested: ids,
+      tagged,
+      readResult: (file) => JSON.parse(readReport(projectDir, file)),
+    }));
   } catch (err) {
     if (err && err.firstError) {
       suite.first_error = err.firstError;
@@ -350,13 +365,14 @@ async function main() {
       summary.push({
         id, outcome: 'fail', message: `${id}: FAIL`, flaky: false, retried: false, firstError: null,
         platform: null, failedStep: null, failedAssertions: [],
-        details: [`no scenario with id "${id}" in ${SCENARIOS_DIR}`], golden: [], junit: null, standalone: null,
+        details: [`no scenario with id "${id}" in ${SCENARIOS_DIR}`], golden: [], reach: [], junit: null, standalone: null,
       });
       continue;
     }
     log(`=== ${id} ===`);
     let details = [];
     let golden = [];
+    let reach = [];
     let passed = false;
     let failedStep = null;
     let failedAssertions = [];
@@ -391,12 +407,16 @@ async function main() {
         }
         return answer;
       };
-      const { data: answer, firstError: attemptError } = await runWithRetry({
-        retries,
-        attempt,
-        beforeRetry: () => glight.run(['session', 'end']),
-        log,
-      });
+      const { data: answer, firstError: attemptError } = await withAutoReach(
+        glight.run,
+        wantsAutoReach(scenario),
+        () => runWithRetry({
+          retries,
+          attempt,
+          beforeRetry: () => glight.run(['session', 'end']),
+          log,
+        })
+      );
       const { data, kind } = answer;
       firstError = attemptError;
       standalone = { status: data.status, error_kind: kind };
@@ -422,7 +442,10 @@ async function main() {
       // Which assertions did not pass, by id — what a failing_assertions
       // known failure is matched against. The envelope carries only counts and
       // messages, so the ids come from the result file the run wrote.
-      failedAssertions = failedAssertionIds(JSON.parse(fs.readFileSync(resultPath, 'utf8')).assertion_results, isPassedAssertion);
+      const result = JSON.parse(fs.readFileSync(resultPath, 'utf8'));
+      failedAssertions = failedAssertionIds(result.assertion_results, isPassedAssertion);
+      // Apart from the run's outcome, as the golden problems are.
+      reach = reachProblems({ scenarioId: id, tags: scenario.tags, data, result });
       // Golden problems are kept apart from the run's outcome so a known
       // failure can never absorb them: the gate is the scenario's `golden`
       // tag (lib/golden.js — loud in both directions), a missing fixture is
@@ -460,7 +483,7 @@ async function main() {
     if (flaky) message = flakyMessage(message, id);
     summary.push({
       id, outcome, message, flaky, retried: Boolean(firstError), firstError,
-      platform, failedStep, failedAssertions, details, golden, junit, standalone,
+      platform, failedStep, failedAssertions, details, golden, reach, junit, standalone,
     });
   }
 
@@ -469,7 +492,11 @@ async function main() {
   const suite = await runSuite(
     suiteIds,
     suiteIds.map((id) => scenarioPaths.get(id)),
-    new Map(summary.map((s) => [s.id, s.standalone]))
+    new Map(summary.map((s) => [s.id, s.standalone])),
+    {
+      autoReach: suiteNeedsAutoReach(suiteIds.map((id) => scenarios.get(id))),
+      tagged: new Set(suiteIds.filter((id) => wantsAutoReach(scenarios.get(id)))),
+    }
   );
 
   // The live daemon must have run the requested engine, not just resolved it.
@@ -482,10 +509,11 @@ async function main() {
 
   console.log(`\n[e2e] ===== summary (engine: ${engine}, platform: ${reportedPlatforms(summary).join(', ') || 'none reported'}) =====`);
   writeSummary(summary, suite);
-  for (const { message, details, golden } of summary) {
+  for (const { message, details, golden, reach } of summary) {
     console.log(`[e2e] ${message}`);
     for (const d of details) console.log(`[e2e]     ${d}`);
     for (const g of golden) console.log(`[e2e]     ${g}`);
+    for (const r of reach) console.log(`[e2e]     ${r}`);
   }
   // Flaky is a warning, never a job failure (as in showcase-app/ci/replay.sh).
   const flaky = summary.filter((s) => s.flaky);
@@ -502,7 +530,7 @@ async function main() {
   if (suite.first_error) console.log(`[e2e]     retried: the first attempt failed: ${suite.first_error}`);
   if (suite.flaky && process.env.GITHUB_ACTIONS === 'true') console.log(flakyAnnotation('glight suite', suite.first_error));
   if (engineProblem) console.log(`[e2e] engine check FAILED: ${engineProblem}`);
-  const failed = summary.filter((s) => isJobFailure(s.outcome) || s.golden.length > 0);
+  const failed = summary.filter((s) => isJobFailure(s.outcome) || s.golden.length > 0 || s.reach.length > 0);
   const failedNames = [...failed.map((s) => s.id), ...(suite.problems.length ? ['glight suite'] : [])];
   if (failedNames.length) console.log(`[e2e] job FAILED: ${failedNames.join(', ')}`);
   return failedNames.length || engineProblem ? 1 : 0;
