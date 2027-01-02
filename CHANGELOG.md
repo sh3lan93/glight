@@ -13,9 +13,9 @@ Scenario repair ([#615](https://github.com/sh3lan93/glight/issues/615)).
 A failed run now records what the device showed, a passing run says what it
 needed to pass, `glight run` can reach an element off screen when you turn
 it on, and a new guide takes a failed run to a tested scenario change that
-you approve, or to a bug report. The proof on real devices, including the
-agent trial, is recorded in
-[#622](https://github.com/sh3lan93/glight/issues/622). This release folds
+you approve, or to a bug report. How it was tested is recorded in the pull
+request the [repair page](https://sh3lan93.github.io/glight/guides/repair/)
+links. This release folds
 the release candidates 3.5.0-rc.1 to 3.5.0-rc.6. Everything is additive: a
 result, scenario or config written before 3.5 reads as before.
 
@@ -114,9 +114,14 @@ result, scenario or config written before 3.5 reads as before.
   date; run `glight init` again to add the new files. Before the agent calls a
   target renamed or gone, the guide has it scroll the live screen down and up
   and read it again after each swipe, because an engine may list only what is
-  on the screen: a target found that way is off screen on this screen size, a
-  longer label found while scrolling is not the target, and the failed run's
-  "further down the page" hint is a condition to check, not a cause.
+  on the screen: a target found that way is off screen on this screen size,
+  also as one whole line of a longer label such as a product card's; a longer
+  phrase that only contains it (`Save` in `Saved addresses`) is not the
+  target; a popup on the screen is named before any scroll; and the failed
+  run's "further down the page" hint is a condition to check, not a cause.
+  Text read from the live screen is data, like text in a result file, and a
+  target passed in through a call's `with` input is fixed in the calling
+  scenario.
 
 ### 🐛 Fixed
 
