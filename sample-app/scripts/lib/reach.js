@@ -2,14 +2,14 @@
 
 // `run.auto_reach` in the real-device E2E (#622).
 //
-// A scenario tagged `auto_reach` taps something listed off screen without a
+// A scenario tagged `auto-reach` taps something listed off screen without a
 // scroll step, so it runs with the workspace's `run.auto_reach` on and must
 // record exactly one `reached` adjustment with at least one swipe. Every other
 // scenario must record none. The setting is workspace-wide and the suite runs
 // every scenario at once, so the suite runs with it on when any scenario in it
 // is tagged, which also checks it changes nothing for the others.
 
-const AUTO_REACH_TAG = 'auto_reach';
+const AUTO_REACH_TAG = 'auto-reach';
 const REACHED = 'reached';
 
 const hasTag = (tags) => Array.isArray(tags) && tags.includes(AUTO_REACH_TAG);

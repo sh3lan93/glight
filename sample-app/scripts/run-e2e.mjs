@@ -48,7 +48,7 @@
 // engine timeout reruns the whole suite once under E2E_RETRIES=1, reported
 // FLAKY when the rerun is clean.
 //
-// Auto reach (#622): a scenario tagged `auto_reach` runs with `run.auto_reach`
+// Auto reach (#622): a scenario tagged `auto-reach` runs with `run.auto_reach`
 // on and must record exactly one `reached` adjustment; every other scenario
 // none. The suite runs with it on when such a scenario is in it. A problem
 // fails the job (./lib/reach.js).
@@ -242,7 +242,7 @@ function writeSummary(summary, suite) {
 // One `glight suite` over the scenarios the loop ran (#465), checked by
 // lib/suite.js against the install's own rules and against `standalone`
 // (scenario id -> its standalone run's `{ status, error_kind }`, null for a
-// harness error). `tagged` is the ids tagged `auto_reach`; when there is one,
+// harness error). `tagged` is the ids tagged `auto-reach`; when there is one,
 // the suite runs with run.auto_reach on.
 // A suite that fails `test_failed` (exit 6) or `incomplete` (exit 7) answered;
 // anything else throws, and only an engine timeout is retried. Never throws:

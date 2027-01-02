@@ -22,28 +22,34 @@ const other = { step_id: 's1', assertion_id: null, kind: 'retried', message: 'pa
 const answer = (list) => ({ data: { adjustments: adjustmentCounts(list) }, result: { adjustments: list } });
 const problems = (tags, { data, result }) => reachProblems({ scenarioId: 'sc', tags, data, result });
 
-describe('the auto_reach tag', () => {
-  test('is `auto_reach`', () => {
-    expect(AUTO_REACH_TAG).toBe('auto_reach');
+describe('the auto-reach tag', () => {
+  test('is `auto-reach`', () => {
+    expect(AUTO_REACH_TAG).toBe('auto-reach');
+  });
+
+  test('is a tag the scenario schema accepts', () => {
+    const schema = require('../../../src/schemas/scenario_schema.json');
+    const pattern = new RegExp(schema.properties.tags.items.pattern);
+    expect(pattern.test(AUTO_REACH_TAG)).toBe(true);
   });
 
   test('a scenario wants the setting only when its tags include it', () => {
-    expect(wantsAutoReach({ tags: ['smoke', 'auto_reach'] })).toBe(true);
+    expect(wantsAutoReach({ tags: ['smoke', 'auto-reach'] })).toBe(true);
     expect(wantsAutoReach({ tags: ['smoke'] })).toBe(false);
     expect(wantsAutoReach({})).toBe(false);
-    expect(wantsAutoReach({ tags: 'auto_reach' })).toBe(false);
+    expect(wantsAutoReach({ tags: 'auto-reach' })).toBe(false);
     expect(wantsAutoReach(undefined)).toBe(false);
   });
 
   test('the suite needs the setting when any scenario is tagged', () => {
-    expect(suiteNeedsAutoReach([{ tags: [] }, { tags: ['auto_reach'] }])).toBe(true);
+    expect(suiteNeedsAutoReach([{ tags: [] }, { tags: ['auto-reach'] }])).toBe(true);
     expect(suiteNeedsAutoReach([{ tags: [] }, {}])).toBe(false);
     expect(suiteNeedsAutoReach([])).toBe(false);
   });
 });
 
 describe('reachProblems — a tagged scenario', () => {
-  const tags = ['auto_reach'];
+  const tags = ['auto-reach'];
 
   test('one reached adjustment with a swipe is fine, whatever else was recorded', () => {
     expect(problems(tags, answer([reached(1), other]))).toEqual([]);
@@ -60,17 +66,17 @@ describe('reachProblems — a tagged scenario', () => {
   test('the run data must count exactly 1', () => {
     const { result } = answer([reached()]);
     expect(problems(tags, { data: { adjustments: { reached: 2 } }, result })).toEqual([
-      'sc: run data.adjustments.reached is 2, expected 1 (tagged auto_reach)',
+      'sc: run data.adjustments.reached is 2, expected 1 (tagged auto-reach)',
     ]);
     expect(problems(tags, { data: {}, result })).toEqual([
-      'sc: run data.adjustments.reached is 0, expected 1 (tagged auto_reach)',
+      'sc: run data.adjustments.reached is 0, expected 1 (tagged auto-reach)',
     ]);
   });
 
   test('the result file must hold exactly one reached entry', () => {
     const { data } = answer([reached()]);
     expect(problems(tags, { data, result: { adjustments: [reached(), reached()] } })).toEqual([
-      'sc: result file has 2 `reached` adjustment(s), expected 1 (tagged auto_reach)',
+      'sc: result file has 2 `reached` adjustment(s), expected 1 (tagged auto-reach)',
     ]);
   });
 
@@ -91,13 +97,13 @@ describe('reachProblems — an untagged scenario', () => {
 
   test('a reached count in the run data is a problem', () => {
     expect(problems([], { data: { adjustments: { reached: 1 } }, result: {} })).toEqual([
-      'sc: run data.adjustments.reached is 1, expected 0 (not tagged auto_reach)',
+      'sc: run data.adjustments.reached is 1, expected 0 (not tagged auto-reach)',
     ]);
   });
 
   test('a reached entry in the result file is a problem', () => {
     expect(problems([], { data: {}, result: { adjustments: [reached()] } })).toEqual([
-      'sc: result file has 1 `reached` adjustment(s), expected 0 (not tagged auto_reach)',
+      'sc: result file has 1 `reached` adjustment(s), expected 0 (not tagged auto-reach)',
     ]);
   });
 });
@@ -120,13 +126,13 @@ describe('suiteReachProblems', () => {
 
   test.each([[[]], [[reached(), reached()]]])('a tagged scenario must count exactly 1', (list) => {
     expect(check([entry('far')], { far: { adjustments: list } })).toEqual([
-      `far: suite result has ${list.length} \`reached\` adjustment(s), expected 1 (tagged auto_reach)`,
+      `far: suite result has ${list.length} \`reached\` adjustment(s), expected 1 (tagged auto-reach)`,
     ]);
   });
 
   test('an untagged scenario must count 0', () => {
     expect(check([entry('near')], { near: { adjustments: [reached()] } })).toEqual([
-      'near: suite result has 1 `reached` adjustment(s), expected 0 (not tagged auto_reach)',
+      'near: suite result has 1 `reached` adjustment(s), expected 0 (not tagged auto-reach)',
     ]);
   });
 
@@ -139,11 +145,11 @@ describe('suiteReachProblems', () => {
   test('a tagged scenario the suite did not run counts none', () => {
     const notRun = { scenario_id: 'far', result_path: null };
     expect(check([notRun], {})).toEqual([
-      'far: suite result has 0 `reached` adjustment(s), expected 1 (tagged auto_reach)',
+      'far: suite result has 0 `reached` adjustment(s), expected 1 (tagged auto-reach)',
     ]);
     expect(check([{ scenario_id: 'near', result_path: null }], {})).toEqual([]);
     expect(check([], {}, ['far'])).toEqual([
-      'far: suite result has 0 `reached` adjustment(s), expected 1 (tagged auto_reach)',
+      'far: suite result has 0 `reached` adjustment(s), expected 1 (tagged auto-reach)',
     ]);
   });
 
@@ -194,13 +200,13 @@ const args = process.argv.slice(2);
 fs.appendFileSync(process.env.STUB_LOG, JSON.stringify(args.slice(0, args[0] === 'config' ? 4 : 2)) + '\\n');
 const flag = (name) => args[args.indexOf(name) + 1];
 const reply = (data) => console.log(JSON.stringify({ ok: true, data, error: null, hint: null, schema_version: '1' }));
-const onFile = path.join('.glight', 'auto_reach');
+const onFile = path.join('.glight', 'auto-reach');
 
 // A reached entry whenever the setting is on and the scenario is tagged, as
 // the runner would; STUB_REACH overrides that per phase.
 function replayOne(file, runId, phase) {
   const sc = JSON.parse(fs.readFileSync(file, 'utf8'));
-  let reach = fs.existsSync(onFile) && sc.tags.includes('auto_reach');
+  let reach = fs.existsSync(onFile) && sc.tags.includes('auto-reach');
   if (process.env.STUB_REACH === phase + ':never') reach = false;
   if (process.env.STUB_REACH === phase + ':always') reach = true;
   const adjustments = reach
@@ -257,7 +263,7 @@ if (args[0] === 'setup') {
     fs.cpSync(path.join(REPO, 'sample-app', 'scripts'), path.join(root, 'sample-app', 'scripts'), { recursive: true });
     const scenarios = path.join(root, 'sample-app', 'scenarios');
     fs.mkdirSync(path.join(scenarios, 'subscenarios'), { recursive: true });
-    for (const [id, tags] of [['near', []], ['far', ['auto_reach']]]) {
+    for (const [id, tags] of [['near', []], ['far', ['auto-reach']]]) {
       fs.writeFileSync(path.join(scenarios, `${id}.json`), JSON.stringify({ scenario_id: id, tags }));
     }
   });
@@ -287,7 +293,7 @@ if (args[0] === 'setup') {
     return { code: child.status, out: child.stdout + child.stderr, calls, summary };
   }
 
-  // The run, suite and auto_reach calls, in order.
+  // The run, suite and auto-reach calls, in order.
   const shape = (calls) => calls
     .filter((c) => c[0] === 'run' || c[0] === 'suite' || c[2] === 'run.auto_reach')
     .map((c) => (c[0] === 'config' ? c.join(' ') : `${c[0]} ${path.basename(c[1], '.json')}`));
@@ -312,8 +318,8 @@ if (args[0] === 'setup') {
   });
 
   test.each([
-    ['run:never', 'far', 'expected 1 (tagged auto_reach)'],
-    ['run:always', 'near', 'expected 0 (not tagged auto_reach)'],
+    ['run:never', 'far', 'expected 1 (tagged auto-reach)'],
+    ['run:always', 'near', 'expected 0 (not tagged auto-reach)'],
   ])('a reach problem in a standalone run fails the job (%s)', (STUB_REACH, id, words) => {
     const { code, out, summary } = harness({ STUB_REACH });
     expect(code).toBe(1);
