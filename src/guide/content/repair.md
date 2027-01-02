@@ -100,6 +100,7 @@ What the evidence tells you:
 - Never pass `--update-references` when you test a repair: it saves the current screen as the baseline, so the check compares nothing.
 - The `_repair` id and the `reference_screenshot` names are in the copy only, never in the edit you propose.
 - Run `glight scenario compare <original> <proposed>` between the original and the proposed edit, never the copy, or every `reference_screenshot` would show as an edited check.
+- When the copy fails on the `scroll_to_element` step you added although you found the target by scrolling, the step may have swiped past it: the target is not gone. Propose the edit without that step, and ask the user to turn on `run.auto_reach` (`glight config set run.auto_reach true`), which scrolls for the failed step itself; test the copy that way only after they have turned it on.
 - When a later step then fails for its own reason, go back to step 3, at most three times; then stop and report what is left.
 
 ### 5. Show the user

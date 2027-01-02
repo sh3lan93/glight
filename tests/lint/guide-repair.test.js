@@ -118,6 +118,8 @@ const RULES = {
     ['a renamed tap target takes the rename path', /renamed tap target takes the "renamed, moved or the flow changed" path/],
   ],
   '### 4. Test the edit on a copy': [
+    ['a scroll step that fails after the target was found by scrolling swiped past it: drop it, ask for the reach',
+      /fails on the `scroll_to_element` step you added although you found the target by scrolling, the step may have swiped past it: the target is not gone\. Propose the edit without that step, and ask the user to turn on `run\.auto_reach`[^\n]*test the copy that way only after they have turned it on/],
     ['a copy with _repair, run by path', /copy in the temporary folder, with `_repair` appended to its `scenario_id`, and run the copy by its path/],
     ['name each baseline in reference_screenshot', /each `screenshot_match` assertion's baseline in its `reference_screenshot`, because baselines are found by scenario id/],
     ['the default baseline path, relative to .glight/, under the original id',
