@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { emitGuide } = require('../../src/guide/emitter');
-const { requireSection } = require('./markdown');
+const { requireSection, firstColumn } = require('./markdown');
 
 const out = emitGuide('repair');
 const sectionOf = (heading) => requireSection(out, heading, 'repair guide');
@@ -183,8 +183,7 @@ describe('the test-only write of a shared subscenario is stated the same way eve
 
 describe('the repair guide has one path per cause (#621)', () => {
   const body = sectionOf('### 3. Name the cause');
-  const rows = body.split('\n').filter((l) => /^\| /.test(l)).slice(1)
-    .map((l) => l.split('|')[1].trim());
+  const rows = firstColumn(body);
 
   test('the table rows are the causes, in order', () => {
     expect(rows).toEqual(CAUSES);

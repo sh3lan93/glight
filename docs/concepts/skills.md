@@ -10,9 +10,11 @@ Understanding skills: how they're installed per host, how guide content is custo
 
 Skills are **native Agent Skills** that tell an AI host *when* to pull Greenlight reasoning and how to drive the workflow. They are thin: their job is to invoke `glight guide <topic>` at the right moment and to drive the device only through `glight` verbs. The substance — the reasoning prose — lives in the installed package as guide content, not in the skill files.
 
-Two main workflows:
+There are four skills:
 - **Generate** — convert natural language into test scenarios (`glight guide generate`)
 - **Execute** — replay scenarios and report results (`glight guide execute`)
+- **Setup** — analyze the project into `config.json` (`glight guide setup`)
+- **Repair** — find why a run failed and propose a tested fix (`glight guide repair`, see [Repair a failing scenario](../guides/repair.md))
 
 ## Installation
 
@@ -20,7 +22,7 @@ Two main workflows:
 
 Skills are installed by `glight init --agent <claude|cursor|gemini|copilot|agents|all>`. This writes the native Agent Skill for each host into that host's conventions (for example `.gemini/skills/` for Gemini CLI), plus slash-commands/rules and an MCP entry for hosts that support it.
 
-In **Claude Code**, init installs the hyphen slash-commands `/glight-generate` and `/glight-execute`. Each command simply runs the matching `glight guide <topic>` and follows it, driving the device through `glight` verbs.
+In **Claude Code**, init installs the hyphen slash-commands `/glight-generate`, `/glight-execute`, `/glight-setup` and `/glight-repair`. Each command simply runs the matching `glight guide <topic>` and follows it, driving the device through `glight` verbs.
 
 There is **no template-interpolation-at-setup step** that writes skill bodies, and **no resume-state file**. Setup records project knowledge into `.glight/config.json`; skills are installed by `init` independently.
 
@@ -32,7 +34,8 @@ The reasoning prose lives in the installed package under `src/guide/content/`:
 src/guide/content/
 ├── generate.md            ├── generate.invariants.md
 ├── execute.md             ├── execute.invariants.md
-└── setup.md               └── setup.invariants.md
+├── setup.md               ├── setup.invariants.md
+└── repair.md              └── repair.invariants.md
 ```
 
 Each topic is one `<topic>.md`, emitted the same way for every workspace. A topic exposed as a skill also has a placeholder-free, OS-free `<topic>.invariants.md`.
@@ -266,7 +269,7 @@ User runs glight init (--agent <host>, or auto-detected)
     ↓
 Native Agent Skill written into the host's conventions
     ↓
-(Claude Code: /glight-generate, /glight-execute, /glight-setup)
+(Claude Code: /glight-generate, /glight-execute, /glight-setup, /glight-repair)
     ↓
 .glight/ workspace and a starter config.json created
     ↓

@@ -1,0 +1,49 @@
+'use strict';
+
+// Docs guard (#622): the repair page exists, is reachable from the nav, the
+// guides index and the FAQ, lists the causes of the repair guide's table, and
+// the stability page names what scenario repair added. The causes are read
+// from the guide, never restated.
+
+const fs = require('fs');
+const path = require('path');
+
+const { REPO_ROOT, shippingDocs } = require('./docs-corpus');
+const { requireSection, firstColumn } = require('./markdown');
+
+const PAGE = 'docs/guides/repair.md';
+const GUIDE = 'src/guide/content/repair.md';
+const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
+const sectionOf = (rel, heading) => requireSection(read(rel), heading, rel);
+
+describe('the repair docs page (#622)', () => {
+  test('exists in the shipping docs', () => {
+    expect(shippingDocs()).toContain(PAGE);
+  });
+
+  test('is in the mkdocs nav', () => {
+    expect(read('mkdocs.yml')).toMatch(/^ +- Repair Command: guides\/repair\.md$/m);
+  });
+
+  test('is linked from the guides index', () => {
+    expect(read('docs/guides/index.md')).toContain('](repair.md)');
+  });
+
+  test("lists the causes of the repair guide's table, in order", () => {
+    const causes = firstColumn(sectionOf(GUIDE, '### 3. Name the cause'));
+    expect(causes.length).toBeGreaterThan(0);
+    expect(firstColumn(sectionOf(PAGE, '## The eight causes'))).toEqual(causes);
+  });
+
+  test('the FAQ answers the renamed button and links the page', () => {
+    const answer = sectionOf('docs/faq.md', '### What happens when a button is renamed?');
+    expect(answer).toContain('](guides/repair.md)');
+  });
+
+  test.each(['run.auto_reach', 'run.reach_wait_ms', 'scenario compare', 'sha256', 'glight-repair'])(
+    'the stability page names %s under scenario repair',
+    (name) => {
+      expect(sectionOf('docs/reference/stability.md', '### Scenario repair (3.5)')).toContain(name);
+    }
+  );
+});

@@ -139,6 +139,7 @@ nav:
       - Setup Command: guides/setup.md
       - Generate Command: guides/generate.md
       - Execute Command: guides/execute.md
+      - Repair Command: guides/repair.md
       - Upgrade to 2.0: guides/upgrade-to-2.md
       - Upgrade to 3.0: guides/upgrade-to-3.md
   - Reference:

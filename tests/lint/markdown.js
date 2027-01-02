@@ -100,4 +100,19 @@ function codeKeyedRows(text) {
   return [...text.matchAll(/^\| `([^`]+)` \|/gm)].map((m) => m[1]);
 }
 
-module.exports = { fencedBlocks, headings, section, requireSection, codeKeyedRows };
+/**
+ * The first cell of every table body row outside a fence, in order. The header
+ * row and the `|---|` line under it are left out. Shared by the guards that
+ * compare the repair guide's cause table (#621, #622).
+ */
+function firstColumn(text) {
+  const lines = text.split('\n');
+  const { inside } = scanFences(lines);
+  const isRow = (i) => i >= 0 && i < lines.length && !inside[i] && lines[i].startsWith('|');
+  const isRule = (i) => isRow(i) && /^\|[\s:|-]+$/.test(lines[i]);
+  return lines
+    .map((l, i) => (isRow(i) && !isRule(i) && !isRule(i + 1) ? l.split('|')[1].trim() : null))
+    .filter((cell) => cell !== null);
+}
+
+module.exports = { fencedBlocks, headings, section, requireSection, codeKeyedRows, firstColumn };
