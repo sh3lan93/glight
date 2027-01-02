@@ -57,7 +57,7 @@ async function exec(steps, {
   const clock = makeFakeClock();
   const ref = {};
   const elements = typeof screens === 'function'
-    ? (n) => screens({ n, t: clock.now(), swipes: ref.bridge.of('swipe').length })
+    ? (n) => screens({ n, t: clock.now(), swipes: strokes(ref.bridge).length })
     : screens;
   const bridge = makeFakeBridge({ elements, screenSize, methods });
   ref.bridge = bridge;
@@ -78,9 +78,14 @@ async function exec(steps, {
 
 // The device calls a step made, without the failure screenshot or the
 // crash probe the runner adds after a failure.
-const DEVICE_READS = new Set(['listElements', 'getScreenSize', 'swipe', 'tap', 'longPress', 'doubleTap']);
+const DEVICE_READS = new Set(['listElements', 'getScreenSize', 'swipe', 'scrollStroke', 'tap', 'longPress', 'doubleTap']);
 const log = (bridge) => bridge.calls.filter((c) => DEVICE_READS.has(c.method))
-  .map((c) => (c.method === 'swipe' ? `swipe ${c.args[0].direction}` : c.method));
+  .map((c) => {
+    if (c.method === 'swipe') return `swipe ${c.args[0].direction}`;
+    return c.method === 'scrollStroke' ? `stroke ${c.args[0].direction}` : c.method;
+  });
+// Every call that moved the page: the reach's strokes, and any swipe.
+const strokes = (bridge) => bridge.calls.filter((c) => c.method === 'swipe' || c.method === 'scrollStroke');
 const LOOK = ['listElements', 'getScreenSize'];
 
 describe('S1: off by default', () => {
@@ -103,7 +108,7 @@ describe('S1: off by default', () => {
     const { bridge, result, clock } = await offRun(run);
     expect(log(bridge).slice(0, 2)).toEqual(LOOK);
     expect(bridge.of('listElements')).toHaveLength(1);
-    expect(bridge.of('swipe')).toEqual([]);
+    expect(strokes(bridge)).toEqual([]);
     expect(clock.now()).toBe(0);
     expect(result.steps_executed[0].error_message).toBe('no element matches target "Checkout" (1 off-screen match ignored); on screen: "Home"');
     expect(result.adjustments).toEqual([]);
@@ -119,25 +124,26 @@ describe('S1: off by default', () => {
 });
 
 describe('S3, S4: a listed target is scrolled to at once', () => {
-  test('S3: below the screen: look, swipe up, look, swipe up, look, look again, tap', async () => {
+  test('S3: below the screen: look, stroke, look until stopped, stroke, look until stopped, look again, tap', async () => {
     const screens = ({ swipes }) => [HOME, checkout([BELOW, NEARER, ON][Math.min(swipes, 2)])];
     const { bridge, status, reached, clock } = await exec([tap()], { screens });
     expect(status).toBe('passed');
-    expect(log(bridge)).toEqual([...LOOK, 'swipe up', ...LOOK, 'swipe up', ...LOOK, ...LOOK, 'tap']);
+    expect(log(bridge)).toEqual([...LOOK, 'stroke up', ...LOOK, ...LOOK, 'stroke up', ...LOOK, ...LOOK, ...LOOK, 'tap']);
     expect(bridge.of('tap')[0].args).toEqual([{ x: 540, y: 1550 }]);
     expect(reached).toEqual([{
       step_id: 't', assertion_id: null, kind: 'reached', by: 'glight', swipes: 2, waited_ms: 0,
       message: 'reached "Checkout" after 2 swipes up (run.auto_reach)',
     }]);
-    // Only the settle look slept: no wait before the first swipe.
-    expect(clock.now()).toBe(500);
+    // Only the reads after a stroke slept (one per stroke until the page
+    // stopped, and the settle look): no wait before the first swipe.
+    expect(clock.now()).toBe(1500);
   });
 
   test('S4: above the screen: every swipe is down', async () => {
     const screens = ({ swipes }) => [HOME, checkout(swipes >= 1 ? ON : ABOVE)];
     const { bridge, status, reached } = await exec([tap()], { screens });
     expect(status).toBe('passed');
-    expect(bridge.of('swipe').map((c) => c.args[0].direction)).toEqual(['down']);
+    expect(strokes(bridge).map((c) => c.args[0].direction)).toEqual(['down']);
     expect(reached[0].message).toBe('reached "Checkout" after 1 swipe down (run.auto_reach)');
   });
 });
@@ -147,7 +153,7 @@ describe('S5, S22, S23: nothing listed: wait, then scroll down the page', () => 
     const screens = ({ t }) => (t >= 1500 ? [HOME, checkout(ON)] : [HOME]);
     const { bridge, status, reached } = await exec([tap()], { screens, run: { reach_wait_ms: 2000 } });
     expect(status).toBe('passed');
-    expect(bridge.of('swipe')).toEqual([]);
+    expect(strokes(bridge)).toEqual([]);
     expect(reached[0]).toMatchObject({ swipes: 0, waited_ms: 1500, message: 'reached "Checkout" after waiting 1500 ms (run.auto_reach)' });
   });
 
@@ -155,7 +161,7 @@ describe('S5, S22, S23: nothing listed: wait, then scroll down the page', () => 
     const screens = ({ swipes }) => (swipes >= 1 ? [HOME, checkout(ON)] : [HOME]);
     const { bridge, status, reached } = await exec([tap()], { screens, run: { reach_wait_ms: 2000, poll_ms: 700 } });
     expect(status).toBe('passed');
-    expect(bridge.of('swipe').map((c) => c.args[0].direction)).toEqual(['up']);
+    expect(strokes(bridge).map((c) => c.args[0].direction)).toEqual(['up']);
     expect(reached[0]).toMatchObject({
       swipes: 1, waited_ms: 2000, message: 'reached "Checkout" after waiting 2000 ms and 1 swipe up (run.auto_reach)',
     });
@@ -182,12 +188,13 @@ describe('S5, S22, S23: nothing listed: wait, then scroll down the page', () => 
     const { bridge, reached, clock } = await exec([tap('Checkout', extra)], { screens, run, timeoutMs });
     expect(reached[0].waited_ms).toBe(wait);
     // The swipe came once the wait was spent: time before it is the wait.
-    const swipeAt = log(bridge).indexOf('swipe up');
+    const swipeAt = log(bridge).indexOf('stroke up');
     expect(swipeAt).toBeGreaterThan(0);
     if (wait === 0) {
-      // A single look, then the swipe, with no poll sleep; then the settle look.
-      expect(log(bridge).slice(0, 3)).toEqual([...LOOK, 'swipe up']);
-      expect(clock.now()).toBe(500);
+      // A single look, then the swipe, with no poll sleep; then the look
+      // that the page stopped and the settle look.
+      expect(log(bridge).slice(0, 3)).toEqual([...LOOK, 'stroke up']);
+      expect(clock.now()).toBe(1000);
     }
   });
 
@@ -254,7 +261,7 @@ describe('S6: every action the setting covers reaches, then does its own job', (
       [step('w', 'wait_for_element', { target: 'Checkout', wait_config: { timeout_ms: 30000 } })], { screens: late }
     );
     expect(reached[0]).toMatchObject({ swipes: 1, waited_ms: 1000 });
-    expect(bridge.of('swipe')).toHaveLength(1);
+    expect(strokes(bridge)).toHaveLength(1);
   });
 
   test('wait_for_element: a partial match listed below does not end its poll early', async () => {
@@ -290,7 +297,7 @@ describe('S8: reaching runs on the last attempt only', () => {
     const { bridge, result, reached } = await exec(
       [tap('Checkout', { retry_policy: { max_attempts: 3, backoff_ms: 100 } })], { screens }
     );
-    expect(log(bridge)).toEqual([...LOOK, ...LOOK, ...LOOK, 'swipe up', ...LOOK, ...LOOK, 'tap']);
+    expect(log(bridge)).toEqual([...LOOK, ...LOOK, ...LOOK, 'stroke up', ...LOOK, ...LOOK, ...LOOK, 'tap']);
     expect(result.steps_executed[0].retry_count).toBe(2);
     expect(reached).toHaveLength(1);
     expect(result.adjustments.map((a) => a.kind).sort()).toEqual(['reached', 'retried']);
@@ -384,58 +391,61 @@ describe('near misses: the element after a scroll is the same element', () => {
 describe('S15, S16: stopping, and what a miss says', () => {
   test('S15(a): the list did not change after a swipe: the loop stops', async () => {
     const { bridge, error } = await exec([tap()], { screens: [[HOME, checkout(BELOW)]] });
-    expect(bridge.of('swipe')).toHaveLength(1);
+    expect(strokes(bridge)).toHaveLength(1);
     expect(error).toBe('no element matches target "Checkout" (1 off-screen match ignored); on screen: "Home" '
       + '(run.auto_reach: after 1 swipe up, no wait; stopped: the screen stopped changing)');
   });
 
   test('S15(a), review round 1: a stale list right after a swipe is looked at again before the loop stops', async () => {
     // A real engine can answer the first look after a swipe with the tree from
-    // before it. The fake answers that look with the old list and the next one
-    // with the new: the loop looks once more, run.poll_ms later, and goes on.
+    // before it. The fake answers that look, and the one that takes the page
+    // for stopped, with the old list and the next ones with the new: the loop
+    // looks once more, run.poll_ms later, and goes on.
     let afterSwipe = 0;
     let seenSwipes = 0;
     const screens = ({ swipes }) => {
       if (swipes !== seenSwipes) { seenSwipes = swipes; afterSwipe = 0; }
       if (swipes === 0) return [HOME, checkout(BELOW)];
       afterSwipe += 1;
-      return afterSwipe === 1 ? [HOME, checkout(BELOW)] : [HOME, checkout(ON)];
+      return afterSwipe <= 2 ? [HOME, checkout(BELOW)] : [HOME, checkout(ON)];
     };
     const { bridge, status, reached, clock } = await exec([tap()], { screens });
     expect(status).toBe('passed');
-    // look, swipe, stale look, the look again, the stopped-moving look, tap.
-    expect(log(bridge)).toEqual([...LOOK, 'swipe up', ...LOOK, ...LOOK, ...LOOK, 'tap']);
+    // look, swipe, two stale looks, the two looks again, the stopped-moving
+    // look, tap.
+    expect(log(bridge)).toEqual([...LOOK, 'stroke up', ...LOOK, ...LOOK, ...LOOK, ...LOOK, ...LOOK, 'tap']);
     expect(bridge.of('tap')[0].args).toEqual([{ x: 540, y: 1550 }]);
     // The look again counts in neither swipes nor waited_ms.
     expect(reached[0]).toMatchObject({ swipes: 1, waited_ms: 0 });
-    // poll_ms (500) before the look again, and before the stopped-moving look.
-    expect(clock.now()).toBe(1000);
+    // poll_ms (500) before the look again, before the stopped-moving look, and
+    // before each second look of the two waits for the page to stop.
+    expect(clock.now()).toBe(2000);
   });
 
   test('S15(a), review round 1: a list still unchanged at the look again stops the loop', async () => {
     const { bridge, error } = await exec([tap()], { screens: [[HOME, checkout(BELOW)]] });
-    expect(bridge.of('swipe')).toHaveLength(1);
-    // The first look, the look after the swipe, and the look again.
-    expect(bridge.of('listElements')).toHaveLength(3);
+    expect(strokes(bridge)).toHaveLength(1);
+    // The first look, then two looks after the swipe and two again.
+    expect(bridge.of('listElements')).toHaveLength(5);
     expect(error).toContain('stopped: the screen stopped changing');
   });
 
   test('S15(b): run.scroll_max_swipes: 3 runs out after exactly 3 swipes', async () => {
     const screens = ({ swipes }) => [HOME, checkout([40, 2400 - swipes, 1040, 2500 - swipes])];
     const { bridge, error } = await exec([tap()], { screens, run: { scroll_max_swipes: 3 } });
-    expect(bridge.of('swipe')).toHaveLength(3);
+    expect(strokes(bridge)).toHaveLength(3);
     expect(error).toContain('(run.auto_reach: after 3 swipes up, no wait; stopped: run.scroll_max_swipes)');
   });
 
   test('S15(c): run.scroll_max_swipes: 0 makes no swipe, after the wait', async () => {
     const { bridge, error } = await exec([tap()], { screens: [[HOME]], run: { scroll_max_swipes: 0, reach_wait_ms: 1000 } });
-    expect(bridge.of('swipe')).toEqual([]);
+    expect(strokes(bridge)).toEqual([]);
     expect(error).toContain('(run.auto_reach: no swipe, waited 1000 ms; stopped: run.scroll_max_swipes)');
   });
 
-  test.each(['swipe', 'listElements'])('S15: a device error in a %s propagates as it was thrown', async (method) => {
+  test.each(['scrollStroke', 'listElements'])('S15: a device error in a %s propagates as it was thrown', async (method) => {
     const methods = {
-      swipe: method === 'swipe' ? () => { throw new Error('device gone'); } : () => null,
+      scrollStroke: method === 'scrollStroke' ? () => { throw new Error('device gone'); } : () => null,
       listElements: (_a, n) => {
         if (method === 'listElements' && n === 2) throw new Error('device gone');
         return [HOME, checkout(BELOW)];
@@ -451,8 +461,8 @@ describe('S15, S16: stopping, and what a miss says', () => {
     const entry = result.failure_evidence.failures[0];
     expect(entry.target_state).toBe('off_screen');
     expect(entry.elements.find((e) => e.text === 'Checkout').bounds).toEqual([40, 2370, 1040, 2470]);
-    // Four looks and three swipes, nothing after the last look.
-    expect(bridge.of('listElements')).toHaveLength(4);
+    // The first look and two after each of three swipes, nothing after.
+    expect(bridge.of('listElements')).toHaveLength(7);
   });
 
   test('S16(b): not in the last list: not_listed', async () => {
@@ -477,7 +487,7 @@ describe('S15, S16: stopping, and what a miss says', () => {
       },
     };
     const { bridge, result } = await exec([tap()], { methods });
-    expect(bridge.of('swipe')).toHaveLength(1);
+    expect(strokes(bridge)).toHaveLength(1);
     expect(result.failure_evidence.failures[0].timed_out).toBe(true);
   });
 });
@@ -487,9 +497,9 @@ describe('S17, S18: up and down only', () => {
     const screens = ({ swipes }) => [box('Allow', [0, 800, 1080, 900]), box('Keyboard', [0, 1400, 1080, 2000]),
       checkout(swipes >= 1 ? [40, 900, 1040, 1000] : BELOW)];
     const { bridge } = await exec([tap()], { screens, run: { reach_wait_ms: 1000 } });
-    const allowed = new Set(['listElements', 'getScreenSize', 'swipe', 'tap']);
+    const allowed = new Set(['listElements', 'getScreenSize', 'scrollStroke', 'tap']);
     expect(bridge.calls.map((c) => c.method).filter((m) => !allowed.has(m))).toEqual([]);
-    expect(bridge.of('swipe').every((c) => ['up', 'down'].includes(c.args[0].direction))).toBe(true);
+    expect(strokes(bridge).every((c) => ['up', 'down'].includes(c.args[0].direction))).toBe(true);
     expect(bridge.of('tap')).toEqual([{ method: 'tap', args: [{ x: 540, y: 950 }] }]);
   });
 
@@ -503,13 +513,13 @@ describe('S17, S18: up and down only', () => {
   test('S18(a): beside the screen, moves on screen at 300 ms: waits, taps, no swipe', async () => {
     const screens = ({ t }) => [HOME, checkout(t >= 300 ? [40, 800, 1040, 900] : BESIDE)];
     const { bridge, reached } = await exec([tap()], { screens, run: { poll_ms: 100 } });
-    expect(bridge.of('swipe')).toEqual([]);
+    expect(strokes(bridge)).toEqual([]);
     expect(reached[0]).toMatchObject({ swipes: 0, waited_ms: 300 });
   });
 
   test('S18(b): stays beside: full wait, scrolls down the page, fails saying it is beside', async () => {
     const { bridge, error } = await exec([tap()], { screens: [[HOME, checkout(BESIDE)]], run: { reach_wait_ms: 1000 } });
-    expect(bridge.of('swipe').map((c) => c.args[0].direction)).toEqual(['up']);
+    expect(strokes(bridge).map((c) => c.args[0].direction)).toEqual(['up']);
     expect(error).toContain('a match is listed beside the screen');
     expect(error).toContain('waited 1000 ms');
   });
@@ -517,9 +527,9 @@ describe('S17, S18: up and down only', () => {
   test('S18(c): a whole match below wins at once over one beside', async () => {
     const screens = ({ swipes }) => [HOME, checkout(BESIDE), checkout(swipes >= 1 ? ON : BELOW)];
     const { bridge, reached, clock } = await exec([tap()], { screens });
-    expect(bridge.of('swipe').map((c) => c.args[0].direction)).toEqual(['up']);
+    expect(strokes(bridge).map((c) => c.args[0].direction)).toEqual(['up']);
     expect(reached[0]).toMatchObject({ swipes: 1, waited_ms: 0 });
-    expect(clock.now()).toBe(500);
+    expect(clock.now()).toBe(1000);
   });
 });
 
@@ -531,21 +541,21 @@ describe('S19, S20, S21: where it never applies', () => {
       screens,
       assertions: [{ id: 'v', after_step: 's', type: 'element_visible', description: 'd', element_description: 'Checkout' }],
     });
-    expect(bridge.of('swipe')).toEqual([]);
+    expect(strokes(bridge)).toEqual([]);
     expect(reached).toEqual([]);
     expect(result.assertion_results[0].status).toBe('failed');
   });
 
   test('S19(b): an element_visible condition reads false: the step is skipped', async () => {
     const { bridge, result } = await exec([tap('Checkout', { condition: { type: 'element_visible', element_description: 'Checkout' } })], { screens });
-    expect(bridge.of('swipe')).toEqual([]);
+    expect(strokes(bridge)).toEqual([]);
     expect(result.steps_executed[0].status).toBe('skipped');
   });
 
   test('S19(c): wait_for_element_gone passes at once', async () => {
     const { bridge, status } = await exec([step('g', 'wait_for_element_gone', { target: 'Checkout' })], { screens });
     expect(status).toBe('passed');
-    expect(bridge.of('swipe')).toEqual([]);
+    expect(strokes(bridge)).toEqual([]);
   });
 
   test.each([
@@ -553,7 +563,7 @@ describe('S19, S20, S21: where it never applies', () => {
     ['(b) on_failure: skip', { on_failure: 'skip' }],
   ])('S20%s: no swipe, no wait, failure_skipped, not reached', async (_name, extra) => {
     const { bridge, result, clock } = await exec([tap('Checkout', extra), step('after', 'tap', { target: 'Home' })], { screens });
-    expect(bridge.of('swipe')).toEqual([]);
+    expect(strokes(bridge)).toEqual([]);
     expect(clock.now()).toBe(0);
     expect(result.adjustments.map((a) => a.kind)).toEqual(['failure_skipped']);
     expect(result.steps_executed[1].status).toBe('passed');
@@ -676,7 +686,7 @@ describe('S33: the exact name listed more than once out of sight', () => {
     ['(b) two below, 300 apart', [save(BELOW), save([40, 2700, 1040, 2800])]],
   ])('%s: fails with no swipe and no wait, naming both', async (_name, listed) => {
     const { bridge, error, clock } = await exec([tap('Save')], { screens: [[HOME, ...listed]] });
-    expect(bridge.of('swipe')).toEqual([]);
+    expect(strokes(bridge)).toEqual([]);
     expect(bridge.of('tap')).toEqual([]);
     expect(clock.now()).toBe(0);
     const [a, b] = listed.map((e) => `"Save" at [${e.bounds.join(',')}]`);
@@ -687,14 +697,14 @@ describe('S33: the exact name listed more than once out of sight', () => {
   test('(c) Save below and Saved addresses above: swipes up towards Save', async () => {
     const screens = ({ swipes }) => [HOME, box('Saved addresses', ABOVE), save(swipes >= 1 ? ON : BELOW)];
     const { bridge, reached } = await exec([tap('Save')], { screens });
-    expect(bridge.of('swipe').map((c) => c.args[0].direction)).toEqual(['up']);
+    expect(strokes(bridge).map((c) => c.args[0].direction)).toEqual(['up']);
     expect(reached).toHaveLength(1);
   });
 
   test('(d) only Saved addresses below: nothing listed: waits, scrolls down, refuses it', async () => {
     const screens = ({ swipes }) => [HOME, box('Saved addresses', swipes >= 1 ? ON : BELOW)];
     const { bridge, error } = await exec([tap('Save')], { screens, run: { reach_wait_ms: 1000 } });
-    expect(bridge.of('swipe')[0].args[0].direction).toBe('up');
+    expect(strokes(bridge)[0].args[0].direction).toBe('up');
     expect(error).toContain('waited 1000 ms');
     expect(error).toContain('refused "Saved addresses": not the whole text or label');
   });
@@ -705,31 +715,33 @@ describe('S33: the exact name listed more than once out of sight', () => {
       : [HOME, save([40, 2400, 1040, 2540]), save([70, 2440, 330, 2510])]);
     const { reached, clock } = await exec([tap('Save')], { screens });
     expect(reached[0].swipes).toBe(1);
-    expect(clock.now()).toBe(500);
+    expect(clock.now()).toBe(1000);
   });
 
   test('two matches that appear after a swipe stop the loop too', async () => {
     const screens = ({ swipes }) => (swipes >= 1 ? [HOME, save(BELOW), save([40, 2700, 1040, 2800])] : [HOME, save(BELOW)]);
     const { bridge, error } = await exec([tap('Save')], { screens });
-    expect(bridge.of('swipe')).toHaveLength(1);
+    expect(strokes(bridge)).toHaveLength(1);
     expect(error).toContain('more than one element matches out of sight');
   });
 });
 
 describe('S34: a reached element is acted on only once it has stopped moving', () => {
-  // After one swipe the element is on screen; `after(k)` is where look k
-  // after that swipe lists it (k = 0 is the look that first accepts it).
+  // After one swipe the element is on screen; `after(k)` is where the look k
+  // after the page was taken for stopped lists it (k = 0 is the two looks that
+  // agree and first accept it).
   const moving = (after, others = () => []) => ({ n, swipes }) => {
     if (swipes === 0) return [HOME, checkout(BELOW)];
-    // List calls: 1 = first look, 2 = after the swipe; k counts from there.
-    const k = n - 2;
+    // List calls: 1 = first look, 2 and 3 = after the swipe, until the page
+    // stops; k counts from there.
+    const k = Math.max(0, n - 3);
     const at = after(k);
     return [HOME, ...(at ? [checkout(at)] : []), ...others(k)];
   };
 
   test('(a) the same bounds: one extra look, then the tap', async () => {
     const { bridge, reached } = await exec([tap()], { screens: moving(() => ON) });
-    expect(log(bridge)).toEqual([...LOOK, 'swipe up', ...LOOK, ...LOOK, 'tap']);
+    expect(log(bridge)).toEqual([...LOOK, 'stroke up', ...LOOK, ...LOOK, ...LOOK, 'tap']);
     expect(reached[0]).toMatchObject({ swipes: 1, waited_ms: 0 });
   });
 
@@ -738,7 +750,7 @@ describe('S34: a reached element is acted on only once it has stopped moving', (
     const { bridge, reached } = await exec([tap()], {
       screens: moving((k) => (k === 0 ? ON : UP), (k) => (k >= 1 ? [box('Delete account', ON)] : [])),
     });
-    expect(bridge.of('listElements')).toHaveLength(4);
+    expect(bridge.of('listElements')).toHaveLength(5);
     expect(bridge.of('tap')[0].args).toEqual([{ x: 540, y: 1430 }]);
     expect(reached[0]).toMatchObject({ swipes: 1, waited_ms: 0 });
   });
@@ -747,8 +759,8 @@ describe('S34: a reached element is acted on only once it has stopped moving', (
     const { bridge, error, reached } = await exec([tap()], { screens: moving((k) => [40, 1500 - k * 10, 1040, 1600 - k * 10]) });
     expect(bridge.of('tap')).toEqual([]);
     expect(reached).toEqual([]);
-    // The first look, the look after the swipe, and 5 extra looks.
-    expect(bridge.of('listElements')).toHaveLength(7);
+    // The first look, the two looks after the swipe, and 5 extra looks.
+    expect(bridge.of('listElements')).toHaveLength(8);
     expect(error).toContain('was still moving after 5 more looks');
   });
 
@@ -764,11 +776,11 @@ describe('S34: a reached element is acted on only once it has stopped moving', (
     // Accepted after swipe 1, gone at the settle look, then reached after swipe 2.
     const screens = ({ n, swipes }) => {
       if (swipes === 0) return [HOME, checkout(BELOW)];
-      if (swipes === 1) return n === 2 ? [HOME, checkout(ON)] : [HOME];
+      if (swipes === 1) return n <= 3 ? [HOME, checkout(ON)] : [HOME];
       return [HOME, checkout([40, 900, 1040, 1000])];
     };
     const { bridge, reached } = await exec([tap()], { screens });
-    expect(log(bridge)).toEqual([...LOOK, 'swipe up', ...LOOK, ...LOOK, 'swipe up', ...LOOK, ...LOOK, 'tap']);
+    expect(log(bridge)).toEqual([...LOOK, 'stroke up', ...LOOK, ...LOOK, ...LOOK, 'stroke up', ...LOOK, ...LOOK, ...LOOK, 'tap']);
     expect(bridge.of('tap')[0].args).toEqual([{ x: 540, y: 950 }]);
     expect(reached[0].swipes).toBe(2);
   });
@@ -784,6 +796,8 @@ describe('S34: a reached element is acted on only once it has stopped moving', (
     const screens = ({ swipes }) => [HOME, checkout(swipes >= 1 ? ON : BELOW)];
     const { bridge } = await exec([step('s', 'scroll_to_element', { target: 'Checkout' })], { screens });
     expect(log(bridge)).toEqual([...LOOK, 'swipe up', ...LOOK]);
+    expect(bridge.of('swipe').map((c) => c.args)).toEqual([[{ direction: 'up' }]]);
+    expect(bridge.of('scrollStroke')).toEqual([]);
   });
 });
 
@@ -792,7 +806,7 @@ describe('an exact match larger than the screen', () => {
     const bounds = [0, -100, 1080, 2100];
     const screens = ({ swipes }) => (swipes >= 1 ? [HOME, checkout(bounds)] : [HOME]);
     const { bridge, error } = await exec([tap()], { screens, run: { reach_wait_ms: 0 } });
-    expect(bridge.of('swipe')).toHaveLength(1);
+    expect(strokes(bridge)).toHaveLength(1);
     expect(bridge.of('tap')).toEqual([]);
     expect(error).toContain('"Checkout" at [0,-100,1080,2100] is larger than the 1080x2000 screen');
   });
@@ -802,7 +816,7 @@ describe('an exact match larger than the screen', () => {
     ['wider, above', [-10, -500, 1090, -400]],
   ])('%s: fails at once, no swipe, pointing to scroll_to_element', async (_name, bounds) => {
     const { bridge, error, clock } = await exec([tap()], { screens: [[HOME, checkout(bounds)]] });
-    expect(bridge.of('swipe')).toEqual([]);
+    expect(strokes(bridge)).toEqual([]);
     expect(bridge.of('tap')).toEqual([]);
     expect(clock.now()).toBe(0);
     expect(error).toContain(`"Checkout" at [${bounds.join(',')}] is larger than the 1080x2000 screen`);
@@ -877,5 +891,76 @@ describe('S25: the swipe and wait numbers reach the HTML and JUnit reports', () 
     const said = 'reached "Checkout" after waiting 2000 ms and 1 swipe up (run.auto_reach)';
     expect(toHtml([result]).html).toContain(said.replace(/"/g, '&quot;'));
     expect(toJUnit([result]).xml).toContain(said);
+  });
+});
+
+describe('#622: after a stroke the reach reads until the page stops', () => {
+  // One swipe up, then the list of read k after it (1-based).
+  const after = (list) => {
+    let k = 0;
+    return ({ swipes }) => (swipes === 0 ? [HOME, checkout(BELOW)] : list((k += 1)));
+  };
+
+  test('it reads, run.poll_ms apart, until two reads in a row agree', async () => {
+    // Reads 1 to 3 after the stroke see the page sliding; 3 and 4 agree.
+    const slide = (k) => [HOME, box(`Row ${Math.min(k, 3)}`, ON), ...(k >= 3 ? [checkout(ON)] : [])];
+    const { bridge, status, clock } = await exec([tap()], { screens: after(slide) });
+    expect(status).toBe('passed');
+    // The first look, 4 reads until stopped, 1 settle look.
+    expect(bridge.of('listElements')).toHaveLength(6);
+    expect(clock.now()).toBe(2000);
+  });
+
+  test('a page that never stops: at most 5 extra reads, and a target on screen is still reached', async () => {
+    // A clock label changes at every read.
+    const animated = (k) => [HOME, box(`00:0${k % 10}`, [0, 300, 100, 340]), checkout(ON)];
+    const { bridge, status, reached, clock } = await exec([tap()], { screens: after(animated) });
+    expect(status).toBe('passed');
+    expect(reached[0]).toMatchObject({ swipes: 1 });
+    // The first look, the look after the stroke, 5 extra reads, 1 settle look.
+    expect(bridge.of('listElements')).toHaveLength(8);
+    expect(clock.now()).toBe(3000);
+    expect(bridge.of('tap')[0].args).toEqual([{ x: 540, y: 1550 }]);
+  });
+
+  test('a target that only the read at the cap lists is accepted', async () => {
+    const late = (k) => [HOME, box(`00:0${k}`, [0, 300, 100, 340]), ...(k >= 6 ? [checkout(ON)] : [])];
+    const { bridge, status, reached } = await exec([tap()], { screens: after(late) });
+    expect(status).toBe('passed');
+    expect(reached[0]).toMatchObject({ swipes: 1 });
+    expect(strokes(bridge)).toHaveLength(1);
+  });
+});
+
+describe('#622: a match cut at the top or bottom edge gets a short stroke', () => {
+  const distances = (bridge) => bridge.of('scrollStroke').map((c) => c.args[0].distance);
+
+  test.each([
+    // Hidden 50 px plus 10% of 2000.
+    ['bottom', 'up', [40, 1950, 1040, 2050], 250],
+    ['top', 'down', [40, -50, 1040, 50], 250],
+    // Hidden 900 px: never more than the usual 40% of the height.
+    ['bottom, mostly hidden', 'up', [40, 1950, 1040, 2900], 800],
+  ])('cut at the %s: swipes %s by the hidden part plus 10%%', async (_edge, direction, cut, distance) => {
+    // The first stroke brings the match to the edge, the short one brings it in.
+    const screens = ({ swipes }) => [HOME, checkout([BELOW, cut, ON][Math.min(swipes, 2)])];
+    const { bridge, status } = await exec([tap()], { screens });
+    expect(status).toBe('passed');
+    expect(bridge.of('scrollStroke').map((c) => c.args)).toEqual([
+      [{ direction: 'up', distance: undefined }], [{ direction, distance }],
+    ]);
+  });
+
+  test('a match out of sight, or cut only at a side, gets the usual stroke', async () => {
+    const screens = ({ swipes }) => [HOME, checkout([BELOW, [1000, 900, 1200, 1000], ON][Math.min(swipes, 2)])];
+    const { bridge } = await exec([tap()], { screens });
+    expect(distances(bridge)).toEqual([undefined, undefined]);
+  });
+
+  test('short strokes count against run.scroll_max_swipes and in the miss', async () => {
+    const screens = ({ swipes }) => [HOME, checkout([BELOW, [40, 1950, 1040, 2060], [40, 1940, 1040, 2050], [40, 1930, 1040, 2040]][Math.min(swipes, 3)])];
+    const { bridge, error } = await exec([tap()], { screens, run: { scroll_max_swipes: 3, reach_wait_ms: 0 } });
+    expect(distances(bridge)).toEqual([undefined, 260, 250]);
+    expect(error).toContain('after 3 swipes up, no wait; stopped: run.scroll_max_swipes');
   });
 });

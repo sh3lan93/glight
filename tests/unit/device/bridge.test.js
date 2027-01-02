@@ -11,6 +11,37 @@ describe('DeviceBridge', () => {
     expect(() => new DeviceBridge({ call: 'nope' })).toThrow(TypeError);
   });
 
+  describe('scrollStroke (the reach\'s stroke, #622)', () => {
+    const recording = () => {
+      const calls = [];
+      const call = async (tool, args) => {
+        calls.push([tool, args]);
+        return tool === 'mobile_get_screen_size' ? 'Screen size is 402x874 pixels' : 'ok';
+      };
+      return { calls, call };
+    };
+
+    test('on mobilecli it drags from the start to the end, with no hold', async () => {
+      const { calls, call } = recording();
+      await new DeviceBridge({ call, engine: 'mobilecli' }).scrollStroke({ direction: 'up' });
+      expect(calls).toEqual([
+        ['mobile_get_screen_size', {}],
+        ['mobile_drag_on_screen', { x1: 201, y1: 611, x2: 201, y2: 262 }],
+      ]);
+    });
+
+    test.each([['legacy'], [null]])('on engine %s it swipes the same stroke', async (engine) => {
+      const { calls, call } = recording();
+      const bridge = new DeviceBridge({ call, engine });
+      await bridge.scrollStroke({ direction: 'up' });
+      await bridge.scrollStroke({ direction: 'down', distance: 127 });
+      expect(calls.filter(([tool]) => tool !== 'mobile_get_screen_size')).toEqual([
+        ['mobile_swipe_on_screen', { direction: 'up', x: 201, y: 611, distance: 349 }],
+        ['mobile_swipe_on_screen', { direction: 'down', x: 201, y: 374, distance: 127 }],
+      ]);
+    });
+  });
+
   describe('listElements', () => {
     test('invokes mobile_list_elements_on_screen and returns normalized agnostic elements', async () => {
       const calls = [];

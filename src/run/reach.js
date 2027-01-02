@@ -26,6 +26,14 @@ const { swipeUntil } = require('./actions/scroll');
 // - When nothing is listed above or below the screen, it waits (the util
 //   poll, at run.poll_ms), then swipes; the swipes are THE scroll loop
 //   (swipeUntil), with its "the list did not change" stop.
+// - Its swipe is DeviceBridge#scrollStroke, a short stroke the page does not
+//   fling from, so no stroke carries a target past the screen (#622). A whole
+//   match cut at the top or bottom edge gets a shorter one: the hidden part
+//   plus 10% of the screen height.
+// - After each stroke the reach reads until the page stops: two reads in a
+//   row, run.poll_ms apart, list the same elements, with at most
+//   MAX_STOP_READS extra reads. On a page that never stops (an animation) the
+//   last read decides like any other, so a reachable target is not missed.
 // - An element accepted after a swipe or during the wait is acted on only
 //   when two looks in a row accept it at the same bounds (settle): a page
 //   keeps sliding after a swipe.
@@ -35,6 +43,8 @@ const { swipeUntil } = require('./actions/scroll');
 
 // How many extra looks settle makes before it calls the element moving.
 const MAX_SETTLE_LOOKS = 5;
+// How many extra reads after a stroke wait for the page to stop.
+const MAX_STOP_READS = 5;
 
 class ReachMissError extends Error {
   constructor(message) {
@@ -234,6 +244,30 @@ function missMessage(step, read, verdict, { directions, waited, stopped }, evalu
 
 // --- The reach ----------------------------------------------------------------
 
+// The read that follows a stroke: the first of two in a row, run.poll_ms
+// apart, that list the same elements, or the last one when MAX_STOP_READS
+// extra reads never agreed.
+async function readStopped(ctx) {
+  let read = await readScreen(ctx);
+  for (let i = 0; i < MAX_STOP_READS; i++) {
+    await ctx.clock.sleep(ctx.settings.pollMs);
+    const next = await readScreen(ctx);
+    const stopped = JSON.stringify(read.elements) === JSON.stringify(next.elements);
+    read = next;
+    if (stopped) break;
+  }
+  return read;
+}
+
+// The stroke length for a match cut at the top or bottom edge: its hidden part
+// plus 10% of the screen height, never more than the usual 40% stroke. Where
+// the engine clips the bounds itself, the hidden part reads as 0.
+function clippedStroke(element, direction, { height }, evaluator) {
+  const b = boundsOf(element, evaluator);
+  const hidden = Math.max(0, direction === 'up' ? b[3] - height : -b[1]);
+  return Math.min(Math.floor(hidden) + Math.floor(height * 0.1), Math.floor(height * 0.4));
+}
+
 const sameBounds = (a, b, evaluator) =>
   JSON.stringify(boundsOf(a.element, evaluator)) === JSON.stringify(boundsOf(b.element, evaluator)) &&
   JSON.stringify(boundsOf(a.outer, evaluator)) === JSON.stringify(boundsOf(b.outer, evaluator));
@@ -293,7 +327,7 @@ async function reachFrom(step, ctx, firstRead, { startedAt = ctx.clock.now(), wa
       verdict = afterWait;
       read = waitRead;
     } else {
-      read = await readScreen(ctx);
+      read = await readStopped(ctx);
       verdict = classify(read, step, evaluator);
     }
     if (verdict.kind === 'accept') {
@@ -304,12 +338,16 @@ async function reachFrom(step, ctx, firstRead, { startedAt = ctx.clock.now(), wa
     if (verdict.kind === 'accept') return { done: true, value: { verdict, read }, elements };
     if (verdict.kind === 'fail') return { done: false, fail: true, verdict, elements };
     const last = directions.length ? directions[directions.length - 1] : 'up';
-    return { done: false, direction: verdict.direction || last, verdict, elements };
+    const distance = verdict.clipped && verdict.direction
+      ? clippedStroke(verdict.clipped, verdict.direction, read.screenSize, evaluator)
+      : undefined;
+    return { done: false, direction: verdict.direction || last, distance, verdict, elements };
   };
   // A list unchanged after a swipe is looked at again, run.poll_ms later,
   // before the loop stops on it (swipeUntil's recheckMs).
   const r = await swipeUntil(ctx, {
     max: settings.scrollMaxSwipes, look, stopWhenUnchanged: true, recheckMs: settings.pollMs,
+    stroke: ({ direction, last }) => ctx.bridge.scrollStroke({ direction, distance: last.distance }),
   });
 
   if (r.done) {
@@ -343,5 +381,5 @@ function listedOutOfSight(read, step, evaluator) {
 }
 
 module.exports = {
-  reachApplies, reachCanApply, letsFail, resolveOrReach, reachFrom, listedOutOfSight, reachWaitFor, classify, ReachMissError, MAX_SETTLE_LOOKS,
+  reachApplies, reachCanApply, letsFail, resolveOrReach, reachFrom, listedOutOfSight, reachWaitFor, classify, ReachMissError, MAX_SETTLE_LOOKS, MAX_STOP_READS,
 };

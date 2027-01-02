@@ -92,6 +92,14 @@ async function recordWhatTheBridgeSends() {
   await bridge.listCrashes();
   await bridge.getCrash('c1');
 
+  // The reach's stroke (#622) differs by engine: a drag on mobilecli, a swipe
+  // on the legacy engine.
+  for (const engine of ['mobilecli', 'legacy']) {
+    const onEngine = new DeviceBridge({ call, engine });
+    await onEngine.scrollStroke({ direction: 'up' });
+    await onEngine.scrollStroke({ direction: 'down', distance: 200 });
+  }
+
   return sent;
 }
 

@@ -4,7 +4,7 @@ const { normalize, parseElements, focusedFields } = require('./element-model');
 const { deviceRecords, normalizeDevices, isIosSimulator } = require('./device-model');
 const { normalizeCrashes, CrashListUnverifiableError, CrashListUnavailableError } = require('./crash-model');
 const { resolveSingleDevice } = require('./device-resolver');
-const { centredSwipe } = require('./swipe-geometry');
+const { centredSwipe, centredStroke } = require('./swipe-geometry');
 const { isAppNotRunning } = require('./app-not-running');
 const { recoverLabels, hasBareControl } = require('./raw-label-recovery');
 const { isTimeoutError } = require('./device-call');
@@ -228,6 +228,19 @@ class DeviceBridge {
     if (y !== undefined) args.y = y;
     if (distance !== undefined) args.distance = distance;
     return this._call('mobile_swipe_on_screen', args);
+  }
+
+  // The stroke of `glight run`'s reach (#619, #622): centred, `distance` px
+  // long (default 40% of the axis), see centredStroke. On mobilecli it is the
+  // engine's drag, which is slow enough not to fling the page; the legacy
+  // engine refuses the drag, and its swipe already takes 1 s. The choice is the
+  // engine's, never the platform's. `swipe` above is unchanged.
+  async scrollStroke({ direction, distance } = {}) {
+    const g = centredStroke(await this.getScreenSize(), direction, distance);
+    if (this._engine === 'mobilecli') {
+      return this._call('mobile_drag_on_screen', { x1: g.x, y1: g.y, x2: g.x2, y2: g.y2 });
+    }
+    return this._call('mobile_swipe_on_screen', { direction, x: g.x, y: g.y, distance: g.distance });
   }
 
   // The current device's record (see deviceRecords): the pinned id
